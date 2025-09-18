@@ -61,7 +61,7 @@ export default function AgendaPage() {
     <div className="flex flex-col lg:flex-row lg:h-screen p-4 gap-4 bg-gray-100">
       <Navbar />
       <Card className="w-full shadow-xl">
-        <CardHeader>
+        {/* <CardHeader>
           <CardTitle className="text-xl font-bold flex justify-center gap-5 items-center">
             <Button onClick={() => changerSemaine(-1, 30)}>
               <ChevronsLeft className="h-1 w-1 m-1" />
@@ -77,7 +77,7 @@ export default function AgendaPage() {
               <ChevronsRight className="h-1 w-1 m-1" />
             </Button>
           </CardTitle>
-        </CardHeader>
+        </CardHeader> */}
         <CardContent className="overflow-x-auto">
           <Agenda planning={planning} startWeek={startWeek} loading={loadingEDT} />
         </CardContent>

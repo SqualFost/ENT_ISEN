@@ -6,6 +6,7 @@ export interface CardItemProps {
   children?: React.ReactNode;
   contenuEtendu?: React.ReactNode;
 }
+
 export type Note = {
   sujet: string;
   nom: string;

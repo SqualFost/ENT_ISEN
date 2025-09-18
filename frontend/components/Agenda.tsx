@@ -59,7 +59,7 @@ export default function Agenda({ planning, startWeek, loading = false }: AgendaP
     <table className="border-collapse border border-gray-300 w-full text-center relative">
       <thead>
         <tr>
-          <th className="bg-gray-200 border border-gray-300 p-2 w-[100px]">
+          <th className="bg-gray-200 border border-gray-300 p-2 w-[50px]">
             Heure
           </th>
           {jours.map((jour, index) => {
@@ -69,7 +69,7 @@ export default function Agenda({ planning, startWeek, loading = false }: AgendaP
             return (
               <th
                 key={jour}
-                className={`border border-gray-300 p-2 w-250 min-w-[250px] max-w-[250px] ${
+                className={`border border-gray-300 p-2 w-[50] ${
                   isCurrentDay
                     ? "bg-blue-100 font-bold text-blue-800"
                     : "bg-gray-200"
@@ -93,7 +93,7 @@ export default function Agenda({ planning, startWeek, loading = false }: AgendaP
       <tbody>
         {heures.map((heure) => (
           <tr key={heure} className="relative">
-            <td className="bg-gray-100 border border-gray-300 p-2 font-medium w-[100px]">
+            <td className="bg-gray-100 border border-gray-300 p-2 font-medium w-[20px]">
               {heure}
             </td>
 
@@ -117,16 +117,12 @@ export default function Agenda({ planning, startWeek, loading = false }: AgendaP
               return (
                 <td
                   key={jour + heure}
-                  className={`border border-gray-300 relative h-20`}
-                  style={{
-                    width: "250px",
-                    minWidth: "250px",
-                    maxWidth: "250px",
-                    backgroundColor: isCurrentDay ? "#f0f9ff" : "transparent",
-                  }}
+                  className={`border border-gray-300 relative h-1 w-[50px] ${
+                    isCurrentDay ? "bg-blue-50" : "bg-white"
+                  }`}
                 >
                   <div className="relative h-full w-full">
-                    {coursDansCellule.map((c, idx) => {
+                    {coursDansCellule.map((c, idx) => { //Bloc bleu des cours
                       const [startTime, endTime] = c.heure.split("-");
                       const start = toMinutes(startTime);
                       const end = toMinutes(endTime);
