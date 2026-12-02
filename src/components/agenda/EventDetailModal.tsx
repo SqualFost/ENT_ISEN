@@ -318,7 +318,7 @@ function EventDetailModalContent({
 
               {/* Metadata List */}
               <dl className="space-y-3 text-sm">
-                {details.rooms.length > 0 && (
+                {Array.isArray(details.rooms) && details.rooms.length > 0 && (
                   <div className="flex items-start gap-3">
                     <MapPin className="mt-0.5 h-4 w-4 shrink-0 text-[var(--text-secondary)]" />
                     <div>
@@ -330,7 +330,7 @@ function EventDetailModalContent({
                   </div>
                 )}
 
-                {details.teachers.length > 0 && (
+                {Array.isArray(details.teachers) && details.teachers.length > 0 && (
                   <div className="flex items-start gap-3">
                     <GraduationCap className="mt-0.5 h-4 w-4 shrink-0 text-[var(--text-secondary)]" />
                     <div>
@@ -344,7 +344,7 @@ function EventDetailModalContent({
                   </div>
                 )}
 
-                {details.groups.length > 0 && (
+                {Array.isArray(details.groups) && details.groups.length > 0 && (
                   <div className="flex items-start gap-3">
                     <Users className="mt-0.5 h-4 w-4 shrink-0 text-[var(--text-secondary)]" />
                     <div>
@@ -384,7 +384,7 @@ function EventDetailModalContent({
               </dl>
 
               {/* Expandable Students List */}
-              {details.students.length > 0 && (
+              {Array.isArray(details.students) && details.students.length > 0 && (
                 <div className="rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-page)]">
                   <button
                     type="button"
