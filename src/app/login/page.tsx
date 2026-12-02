@@ -23,7 +23,15 @@ export default function LoginPage() {
   const [password, setPassword] = useState("");
   const [showPassword, setShowPassword] = useState(false);
   const [isSubmitting, setIsSubmitting] = useState(false);
-  const [error, setError] = useState<string | null>(null);
+  const [error, setError] = useState<string | null>(() => {
+    if (typeof window !== "undefined") {
+      const params = new URLSearchParams(window.location.search);
+      if (params.get("reason") === "expired") {
+        return "Votre session WebAurion a expiré ou le serveur n'a pas répondu à temps. Veuillez vous reconnecter.";
+      }
+    }
+    return null;
+  });
 
   useEffect(() => {
     if (!isLoading && isAuthenticated) {

@@ -124,7 +124,7 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
           err.status === 401)
       ) {
         logout();
-        router.replace("/login");
+        router.replace("/login?reason=expired");
         return true;
       }
       return false;
@@ -265,9 +265,16 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
     }
 
     if (errors.length > 0) {
-      for (const err of errors) {
-        if (handleAuthError(err)) {
-          return;
+      const hasUnauthorized = errors.some(
+        (err) =>
+          err instanceof IsenApiError &&
+          (err.code === "UNAUTHORIZED" || err.status === 401)
+      );
+      if (hasUnauthorized || Object.keys(updatedEntries).length === 0) {
+        for (const err of errors) {
+          if (handleAuthError(err)) {
+            return;
+          }
         }
       }
       throw errors[0];
