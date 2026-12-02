@@ -1,0 +1,59 @@
+@import "tailwindcss";
+@custom-variant dark (&:where(.dark, .dark *));
+
+:root {
+  --isen-navy: #26264c;
+  --isen-header: #26264c;
+  --isen-red: #e70021;
+  --isen-red-hover: #b4001a;
+  --isen-sky: #80b8d3;
+  --bg-page: #f5f6fa;
+  --bg-surface: #ffffff;
+  --border-subtle: #e6e8f0;
+  --text-primary: #1c1e33;
+  --text-secondary: #5c6178;
+  --status-success: #1f8f4e;
+  --status-warning: #d98a00;
+  --status-danger: #dc3545;
+}
+
+.dark {
+  --isen-navy: #80b8d3;
+  --isen-header: #1a1b36;
+  --isen-red: #ff3b52;
+  --isen-red-hover: #e70021;
+  --isen-sky: #5fa2c2;
+  --bg-page: #0f1120;
+  --bg-surface: #181a2e;
+  --border-subtle: #2a2d4a;
+  --text-primary: #f1f3f9;
+  --text-secondary: #a3a8c3;
+  --status-success: #34c774;
+  --status-warning: #f5b038;
+  --status-danger: #ff5c6c;
+}
+
+@theme inline {
+  --font-sans: var(--font-inter), ui-sans-serif, system-ui, sans-serif;
+  --font-display: var(--font-plus-jakarta), ui-sans-serif, system-ui, sans-serif;
+}
+
+html {
+  color-scheme: light;
+}
+
+html.dark {
+  color-scheme: dark;
+}
+
+body {
+  background-color: var(--bg-page);
+  color: var(--text-primary);
+  font-family: var(--font-sans);
+  -webkit-font-smoothing: antialiased;
+  -moz-osx-font-smoothing: grayscale;
+}
+
+.tabular-nums {
+  font-variant-numeric: tabular-nums;
+}

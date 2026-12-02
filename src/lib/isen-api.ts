@@ -1,0 +1,403 @@
+import type {
+  Absence,
+  CacheEntry,
+  ClassNotation,
+  IsenApiErrorCode,
+  LoginRequest,
+  Notation,
+  PersonalInformations,
+  ScheduleEvent,
+  ScheduleEventDetails,
+} from "@/types/isen";
+
+export const ISEN_API_BASE_URL = "https://api-ent.isenengineering.fr/v1";
+export const DEFAULT_TIMEOUT_MS = 25_000;
+export const CACHE_PREFIX = "isen_cache_";
+
+export const CACHE_TTL = {
+  AGENDA: 15 * 60_000,
+  EVENT_DETAILS: 60 * 60_000,
+  NOTATIONS: 30 * 60_000,
+  CLASS_NOTATIONS: 30 * 60_000,
+  ABSENCES: 30 * 60_000,
+  PERSONAL_INFO: 24 * 60 * 60_000,
+} as const;
+
+export class IsenApiError extends Error {
+  readonly status: number;
+  readonly code: IsenApiErrorCode;
+
+  constructor(status: number, code: IsenApiErrorCode, message: string) {
+    super(message);
+    this.name = "IsenApiError";
+    this.status = status;
+    this.code = code;
+    Object.setPrototypeOf(this, IsenApiError.prototype);
+  }
+}
+
+type JsonParseResult = { ok: true; value: unknown } | { ok: false };
+
+function safeParseJson(text: string): JsonParseResult {
+  if (!text || !text.trim()) return { ok: false };
+  try {
+    return { ok: true, value: JSON.parse(text) };
+  } catch {
+    return { ok: false };
+  }
+}
+
+function extractErrorMessage(
+  parsed: unknown,
+  rawText: string,
+  fallback: string
+): string {
+  if (
+    parsed !== null &&
+    typeof parsed === "object" &&
+    "error" in parsed &&
+    typeof (parsed as { error: unknown }).error === "string"
+  ) {
+    const msg = (parsed as { error: string }).error.trim();
+    if (msg) return msg;
+  }
+  const trimmed = rawText.trim();
+  return trimmed || fallback;
+}
+
+function mapStatusToError(
+  status: number,
+  parsed: unknown,
+  rawText: string
+): IsenApiError {
+  switch (status) {
+    case 401:
+      return new IsenApiError(
+        401,
+        "UNAUTHORIZED",
+        extractErrorMessage(parsed, rawText, "Identifiants WebAurion invalides")
+      );
+    case 400:
+      return new IsenApiError(
+        400,
+        "BAD_REQUEST",
+        extractErrorMessage(parsed, rawText, "Requête invalide")
+      );
+    case 500:
+      return new IsenApiError(
+        500,
+        "SESSION_EXPIRED",
+        extractErrorMessage(parsed, rawText, "Session expirée ou invalide")
+      );
+    case 504:
+      return new IsenApiError(
+        504,
+        "TIMEOUT",
+        extractErrorMessage(
+          parsed,
+          rawText,
+          "Le serveur WebAurion met trop de temps à répondre"
+        )
+      );
+    default: {
+      const code: IsenApiErrorCode =
+        status >= 500 ? "SESSION_EXPIRED" : "BAD_REQUEST";
+      return new IsenApiError(
+        status,
+        code,
+        extractErrorMessage(parsed, rawText, `Erreur HTTP ${status}`)
+      );
+    }
+  }
+}
+
+interface RequestOptions {
+  method?: "GET" | "POST";
+  token?: string;
+  body?: unknown;
+  timeoutMs?: number;
+  expectText?: boolean;
+  normalizeNullArray?: boolean;
+}
+
+async function request<T>(
+  path: string,
+  options: RequestOptions = {}
+): Promise<T> {
+  const {
+    method = "GET",
+    token,
+    body,
+    timeoutMs = DEFAULT_TIMEOUT_MS,
+    expectText = false,
+    normalizeNullArray = false,
+  } = options;
+
+  const controller = new AbortController();
+  const timeoutId = setTimeout(() => controller.abort(), timeoutMs);
+
+  const headers: Record<string, string> = {};
+  if (token) {
+    headers["Token"] = token;
+  }
+  if (body !== undefined) {
+    headers["Content-Type"] = "application/json";
+  }
+
+  let res: Response;
+  try {
+    res = await fetch(`${ISEN_API_BASE_URL}${path}`, {
+      method,
+      headers,
+      body: body !== undefined ? JSON.stringify(body) : undefined,
+      signal: controller.signal,
+    });
+  } catch (err) {
+    clearTimeout(timeoutId);
+    if (err instanceof Error && err.name === "AbortError") {
+      throw new IsenApiError(
+        504,
+        "TIMEOUT",
+        "Délai d'attente dépassé lors de la connexion à l'API ISEN"
+      );
+    }
+    throw new IsenApiError(
+      0,
+      "NETWORK",
+      err instanceof Error && err.message
+        ? err.message
+        : "Erreur réseau lors de la connexion à l'API ISEN"
+    );
+  } finally {
+    clearTimeout(timeoutId);
+  }
+
+  const text = await res.text();
+  const parsedResult = safeParseJson(text);
+  const parsedValue = parsedResult.ok ? parsedResult.value : null;
+
+  if (!res.ok) {
+    throw mapStatusToError(res.status, parsedValue, text);
+  }
+
+  if (expectText) {
+    const tokenValue =
+      parsedResult.ok && typeof parsedResult.value === "string"
+        ? parsedResult.value.trim()
+        : text.trim();
+    if (!tokenValue) {
+      throw new IsenApiError(
+        500,
+        "SESSION_EXPIRED",
+        "Jeton d'authentification vide reçu du serveur"
+      );
+    }
+    return tokenValue as unknown as T;
+  }
+
+  if (!parsedResult.ok) {
+    throw new IsenApiError(
+      res.status,
+      "BAD_REQUEST",
+      "Réponse JSON invalide reçue du serveur"
+    );
+  }
+
+  if (parsedResult.value === null && normalizeNullArray) {
+    return [] as unknown as T;
+  }
+
+  return parsedResult.value as T;
+}
+
+export const isenApi = {
+  login(username: string, password: string): Promise<string> {
+    const payload: LoginRequest = { username, password };
+    return request<string>("/token", {
+      method: "POST",
+      body: payload,
+      expectText: true,
+    });
+  },
+
+  getAgenda(
+    token: string,
+    startMs: number | string,
+    endMs: number | string
+  ): Promise<ScheduleEvent[]> {
+    const params = new URLSearchParams({
+      start: String(startMs),
+      end: String(endMs),
+    });
+    return request<ScheduleEvent[]>(`/agenda?${params.toString()}`, {
+      token,
+      normalizeNullArray: true,
+    });
+  },
+
+  getEventDetails(
+    token: string,
+    eventId: string
+  ): Promise<ScheduleEventDetails> {
+    return request<ScheduleEventDetails>(
+      `/agenda/event/${encodeURIComponent(eventId)}`,
+      { token }
+    );
+  },
+
+  getNotations(token: string): Promise<Notation[]> {
+    return request<Notation[]>("/notations", {
+      token,
+      normalizeNullArray: true,
+    });
+  },
+
+  getClassNotations(token: string): Promise<ClassNotation[]> {
+    return request<ClassNotation[]>("/notations/class", {
+      token,
+      normalizeNullArray: true,
+    });
+  },
+
+  getAbsences(token: string): Promise<Absence[]> {
+    return request<Absence[]>("/absences", {
+      token,
+      normalizeNullArray: true,
+    });
+  },
+
+  getPersonalInformations(token: string): Promise<PersonalInformations> {
+    return request<PersonalInformations>("/personal-informations", { token });
+  },
+};
+
+// SSR-safe localStorage TTL Cache Helpers
+
+function getStorage(): Storage | null {
+  if (typeof window === "undefined") return null;
+  try {
+    return window.localStorage ?? null;
+  } catch {
+    return null;
+  }
+}
+
+export function getCacheKey(name: string): string {
+  return `${CACHE_PREFIX}${name}`;
+}
+
+export function getCached<T>(key: string): CacheEntry<T> | null {
+  const storage = getStorage();
+  if (!storage) return null;
+
+  try {
+    const raw = storage.getItem(key);
+    if (!raw) return null;
+
+    const parsed = JSON.parse(raw) as Partial<CacheEntry<T>> | null;
+    if (
+      !parsed ||
+      typeof parsed !== "object" ||
+      typeof parsed.expiresAt !== "number" ||
+      typeof parsed.updatedAt !== "number" ||
+      !("data" in parsed)
+    ) {
+      storage.removeItem(key);
+      return null;
+    }
+
+    if (Date.now() > parsed.expiresAt) {
+      storage.removeItem(key);
+      return null;
+    }
+
+    return parsed as CacheEntry<T>;
+  } catch {
+    try {
+      storage.removeItem(key);
+    } catch {
+      // Ignore storage cleanup failure
+    }
+    return null;
+  }
+}
+
+export function setCached<T>(
+  key: string,
+  data: T,
+  ttlMs: number
+): CacheEntry<T> {
+  const now = Date.now();
+  const entry: CacheEntry<T> = {
+    data,
+    updatedAt: now,
+    expiresAt: now + ttlMs,
+  };
+
+  const storage = getStorage();
+  if (storage) {
+    try {
+      storage.setItem(key, JSON.stringify(entry));
+    } catch {
+      // Ignore QuotaExceededError or private browsing storage restrictions
+    }
+  }
+
+  return entry;
+}
+
+export function invalidateCache(key: string): void {
+  const storage = getStorage();
+  if (!storage) return;
+  try {
+    storage.removeItem(key);
+  } catch {
+    // Ignore storage errors
+  }
+}
+
+export function clearAllCache(): void {
+  const storage = getStorage();
+  if (!storage) return;
+
+  try {
+    const keysToRemove: string[] = [];
+    for (let i = 0; i < storage.length; i++) {
+      const key = storage.key(i);
+      if (key && key.startsWith(CACHE_PREFIX)) {
+        keysToRemove.push(key);
+      }
+    }
+    for (const key of keysToRemove) {
+      storage.removeItem(key);
+    }
+  } catch {
+    // Ignore storage errors
+  }
+}
+
+export async function fetchWithCache<T>(
+  key: string,
+  ttlMs: number,
+  fetcher: () => Promise<T>,
+  forceRefresh = false
+): Promise<{ data: T; updatedAt: number; fromCache: boolean }> {
+  if (!forceRefresh) {
+    const cached = getCached<T>(key);
+    if (cached) {
+      return {
+        data: cached.data,
+        updatedAt: cached.updatedAt,
+        fromCache: true,
+      };
+    }
+  }
+
+  const data = await fetcher();
+  const entry = setCached(key, data, ttlMs);
+  return {
+    data,
+    updatedAt: entry.updatedAt,
+    fromCache: false,
+  };
+}

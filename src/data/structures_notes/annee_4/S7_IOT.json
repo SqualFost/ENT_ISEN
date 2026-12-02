@@ -1,0 +1,263 @@
+[
+    {
+        "ue": "UE1 IA",
+        "ects": 3,
+        "matieres": [
+            {
+                "name": "Generative IA",
+                "code_rattrapage": "",
+                "coeff_matiere": 1,
+                "evaluations": [
+                    {
+                        "name": "Generative IA",
+                        "code": "26_ISEN_MED_ISEN4_S7_GENERATIVE_IA_EXAMEN",
+                        "coeff": 1
+                    }
+                ]
+            },
+            {
+                "name": "Plateforme de DEV",
+                "code_rattrapage": "26_ISEN_MED_ISEN4_S7_PF_DEV_RATTRAPAGE",
+                "coeff_matiere": 1,
+                "evaluations": [
+                    {
+                        "name": "Plateforme de DEV",
+                        "code": "26_ISEN_MED_ISEN4_S7_PF_DEV_EXAMEN",
+                        "coeff": 1
+                    }
+                ]
+            },
+            {
+                "name": "TOOLS IA level 1",
+                "code_rattrapage": "",
+                "coeff_matiere": 1,
+                "evaluations": [
+                    {
+                        "name": "TOOLS IA level 1",
+                        "code": "26_ISEN_MED_ISEN4_S7_TOOLS_IA_LVL1_EXAMEN",
+                        "coeff": 1
+                    }
+                ]
+            }
+        ]
+    },
+    {
+        "ue": "UE2 Microcontrôleur et Interfaces",
+        "ects": 4,
+        "matieres": [
+            {
+                "name": "Sensors",
+                "code_rattrapage": "",
+                "coeff_matiere": 1,
+                "evaluations": [
+                    {
+                        "name": "Sensors",
+                        "code": "26_ISEN_MED_ISEN4_S7_SENSORS_EXAMEN",
+                        "coeff": 1
+                    }
+                ]
+            },
+            {
+                "name": "STM 32 level 1",
+                "code_rattrapage": "",
+                "coeff_matiere": 1,
+                "evaluations": [
+                    {
+                        "name": "STM 32 level 1",
+                        "code": "26_ISEN_MED_ISEN4_S7_STM32_Level1_EXAMEN",
+                        "coeff": 1
+                    }
+                ]
+            },
+            {
+                "name": "STM32 EDGE",
+                "code_rattrapage": "",
+                "coeff_matiere": 1,
+                "evaluations": [
+                    {
+                        "name": "STM32 EDGE",
+                        "code": "26_ISEN_MED_ISEN4_S7_STM32_EDGEAI_EXAMEN",
+                        "coeff": 1
+                    }
+                ]
+            }
+        ]
+    },
+    {
+        "ue": "UE3 Developpement système",
+        "ects": 4,
+        "matieres": [
+            {
+                "name": "Linux Shell",
+                "code_rattrapage": "",
+                "coeff_matiere": 1,
+                "evaluations": [
+                    {
+                        "name": "Linux Shell",
+                        "code": "26_ISEN_MED_ISEN4_S7_LINUX_EXAMEN",
+                        "coeff": 1
+                    }
+                ]
+            },
+            {
+                "name": "Microservice & API IOT",
+                "code_rattrapage": "",
+                "coeff_matiere": 2,
+                "evaluations": [
+                    {
+                        "name": "Examen",
+                        "code": "26_ISEN_MED_ISEN4_S7_MICROSERVICE_API_Examen",
+                        "coeff": 1
+                    },
+                    {
+                        "name": "Projet",
+                        "code": "26_ISEN_MED_ISEN4_S7_MICROSERVICE_API_Projet",
+                        "coeff": 1
+                    }
+                ]
+            }
+        ]
+    },
+    {
+        "ue": "UE4 Ingénierie des systèmes IoT",
+        "ects": 5,
+        "matieres": [
+            {
+                "name": "RTOS",
+                "code_rattrapage": "",
+                "coeff_matiere": 1,
+                "evaluations": [
+                    {
+                        "name": "RTOS",
+                        "code": "26_ISEN_MED_ISEN4_S7_RTOS_EXAMEN",
+                        "coeff": 1
+                    }
+                ]
+            },
+            {
+                "name": "Etude et gestion de la consommation",
+                "code_rattrapage": "",
+                "coeff_matiere": 1,
+                "evaluations": [
+                    {
+                        "name": "Etude et gestion de la consommation",
+                        "code": "26_ISEN_MED_ISEN4_S7_BATTERIE_EXAMEN",
+                        "coeff": 1
+                    }
+                ]
+            },
+            {
+                "name": "Architecture UML IOT",
+                "code_rattrapage": "",
+                "coeff_matiere": 1,
+                "evaluations": [
+                    {
+                        "name": "Architecture UML IOT",
+                        "code": "26_ISEN_MED_ISEN4_S7_ARCHI_UML_EXAMEN",
+                        "coeff": 1
+                    }
+                ]
+            }
+        ]
+    },
+    {
+        "ue": "Projet Technique",
+        "ects": 11,
+        "matieres": [
+            {
+                "name": "Projet technique + workshop Archi IOT",
+                "code_rattrapage": "",
+                "coeff_matiere": 1,
+                "evaluations": [
+                    {
+                        "name": "Soutenance mi-parcours",
+                        "code": "26_ISEN_MED_ISEN4_S7_PROJET_Avancement_MIPAROURS",
+                        "coeff": 1
+                    },
+                    {
+                        "name": "Recette",
+                        "code": "26_ISEN_MED_ISEN4_S7_PROJET_RECETTE",
+                        "coeff": 1
+                    },
+                    {
+                        "name": "Soutenance",
+                        "code": "26_ISEN_MED_ISEN4_S7_PROJET_SOUTENANCE",
+                        "coeff": 1
+                    }
+                ]
+            }
+        ]
+    },
+    {
+        "ue": "SHES",
+        "ects": 2,
+        "matieres": [
+            {
+                "coeff_matiere": 1,
+                "code_rattrapage": "",
+                "name": "Agilité",
+                "evaluations": [
+                    {
+                        "name": "Agilité",
+                        "code": "26_ISEN_MED_ISEN4_S7_SHES_AGILE_PROJECT_MANAGEMENT",
+                        "coeff": 1
+                    }
+                ]
+            },
+            {
+                "coeff_matiere": 1,
+                "code_rattrapage": "",
+                "name": "Projet Personnel et Professionnel",
+                "evaluations": [
+                    {
+                        "name": "Projet Personnel et Professionnel",
+                        "code": "26_ISEN_MED_ISEN4_S7_SHES_COACHING_DNF",
+                        "coeff": 1
+                    }
+                ]
+            },
+            {
+                "coeff_matiere": 1,
+                "code_rattrapage": "",
+                "name": "Prospective et Inovation",
+                "evaluations": [
+                    {
+                        "name": "Prospective et Inovation",
+                        "code": "26_ISEN_MED_ISEN4_S7_SHES_PROSPECTIVE_INNOVATION_EXAMEN",
+                        "coeff": 1
+                    }
+                ]
+            },
+            {
+                "coeff_matiere": 1,
+                "code_rattrapage": "",
+                "name": "Start up et Entreprenariat",
+                "evaluations": [
+                    {
+                        "name": "Start up et Entreprenariat",
+                        "code": "26_ISEN_MED_ISEN4_S7_SHES_ENTREPRENEURSHIP_DEVELOPMENT_OF_STARTUPS_Examen",
+                        "coeff": 1
+                    }
+                ]
+            }
+        ]
+    },
+    {
+        "ue": "Anglais",
+        "ects": 1,
+        "matieres": [
+            {
+                "name": "Anglais_FISE",
+                "code_rattrapage": "",
+                "coeff_matiere": 1,
+                "evaluations": [
+                    {
+                        "name": "Anglais_FISE",
+                        "code": "26_ISEN_MED_ISEN4_S7_ANGLAIS_EXAMEN",
+                        "coeff": 1
+                    }
+                ]
+            }
+        ]
+    }
+]
