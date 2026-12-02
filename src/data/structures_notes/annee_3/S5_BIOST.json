@@ -1,0 +1,267 @@
+[
+  {
+    "ue": "UE1 Electronique Analogique",
+    "ects": 6,
+    "matieres": [
+      {
+        "name": "Electronique Analog",
+        "code_rattrapage": "26_ISEN_MED_ISEN3_S5_RATTRAPAGE_ELEC_ANALOG",
+        "coeff_matiere": 2,
+        "evaluations": [
+          {
+            "name": "Examen mi parcours",
+            "code": "26_ISEN_MED_ISEN3_S5_ELEC_ANALOG_EX_mi-parcours",
+            "coeff": 2
+          },
+          {
+            "name": "QCM educ",
+            "code": "26_ISEN_MED_ISEN3_S5_ELEC_ANALOG_QCM_interm",
+            "coeff": 1
+          },
+          {
+            "name": "Partiel",
+            "code": "26_ISEN_MED_ISEN3_S5_ELEC_ANALOG_EX_FINAL",
+            "coeff": 4
+          }
+        ]
+      },
+      {
+        "name": "TP Elec analog",
+        "coeff_matiere": 1,
+        "evaluations": [
+          {
+            "name": "TP Note",
+            "code": "26_ISEN_MED_ISEN3_S5_ELEC_ANALOG_TP_note",
+            "coeff": 1
+          }
+        ]
+      }
+    ]
+  },
+  {
+    "ue": "UE2 Systèmes Elémentaires",
+    "ects": 3,
+    "matieres": [
+      {
+        "name": "Logique",
+        "code_rattrapage": "26_ISEN_MED_ISEN3_S5_RATTRAPAGE_LOGIQUE",
+        "coeff_matiere": 2,
+        "evaluations": [
+          {
+            "name": "Partiel",
+            "code": "26_ISEN_MED_ISEN3_S5_LOGIQUE",
+            "coeff": 1
+          }
+        ]
+      },
+      {
+        "name": "Architecture des ordis",
+        "code_rattrapage": "26_ISEN_MED_ISEN3_S5_RATTRAPAGE_ARCHI",
+        "coeff_matiere": 1,
+        "evaluations": [
+          {
+            "name": "Partiel",
+            "code": "26_ISEN_MED_ISEN3_S5_ARCHITECTURE_ORDIS",
+            "coeff": 1
+          }
+        ]
+      }
+    ]
+  },
+  {
+    "ue": "UE3 Informatique",
+    "ects": 5,
+    "matieres": [
+      {
+        "name": "Webdev",
+        "code_rattrapage": "26_ISEN_MED_ISEN3_S5_RATTRAPAGE_WEBDEV",
+        "coeff_matiere": 1,
+        "evaluations": [
+          {
+            "name": "Projet",
+            "code": "26_ISEN_MED_ISEN3_S5_WEBDEV_Soutenance",
+            "coeff": 1
+          }
+        ]
+      },
+      {
+        "name": "Réseaux level 1",
+        "code_rattrapage": "26_ISEN_MED_ISEN3_S5_RATTRAPAGE_RESEAUX",
+        "coeff_matiere": 2,
+        "evaluations": [
+          {
+            "name": "TP",
+            "code": "26_ISEN_MED_ISEN3_S5_RESEAUX_CPGE_UE_BIOST",
+            "coeff": 1
+          },
+           {
+            "name": "CC",
+            "code": "26_ISEN_MED_ISEN3_S5_RESEAUX_CC_CPGE_UE_BIOST",
+            "coeff": 1
+          }
+        ]
+      }
+    ]
+  },
+  {
+    "ue": "UE4 Gestion de Données",
+    "ects": 4,
+    "matieres": [
+      {
+        "name": "Base De Données",
+        "code_rattrapage": "26_ISEN_MED_ISEN3_S5_RATTRAPAGE_BDD",
+        "coeff_matiere": 2,
+        "evaluations": [
+          {
+            "name": "Partiel",
+            "code": "26_ISEN_MED_ISEN3_S5_BDD",
+            "coeff": 7
+          },
+          {
+            "name": "Contrôle Continu",
+            "code": "26_ISEN_MED_ISEN3_S5_BDD_CC",
+            "coeff": 3
+          }
+        ]
+      },
+      {
+        "name": "Maths Proba/Stats",
+        "code_rattrapage": "26_ISEN_MED_ISEN3_S5_RATTRAPAGE_MATHS_PROBA_STAT",
+        "coeff_matiere": 2,
+        "evaluations": [
+          {
+            "name": "Partiel",
+            "code": "26_ISEN_MED_ISEN3_S5_MATHS_PROBA_STAT",
+            "coeff": 9
+          },
+          {
+            "name": "QCM educ",
+            "code": "26_ISEN_MED_ISEN3_S5_MATHS_PROBA_STAT_CC_final",
+            "coeff": 1
+          }
+        ]
+      }
+    ]
+  },
+  {
+    "ue": "UE5 Ingénierie Systemes",
+    "ects": 5,
+    "matieres": [
+      {
+        "name": "Algorithmie Avancée",
+        "code_rattrapage": "26_ISEN_MED_ISEN3_S5_RATTRAPAGE_ALGO_AVANCE",
+        "coeff_matiere": 2,
+        "evaluations": [
+          {
+            "name": "Partiel Algo",
+            "code": "26_ISEN_MED_ISEN3_S5_ALGO_AVANCE",
+            "coeff": 1
+          }
+        ]
+      },
+      {
+        "name": "Automatique",
+        "code_rattrapage": "26_ISEN_MED_ISEN3_S5_RATTRAPAGE_AUTOMATIQUE",
+        "coeff_matiere": 1,
+        "evaluations": [
+          {
+            "name": "Partiel Auto",
+            "code": "26_ISEN_MED_ISEN3_S5_AUTOMATIQUE",
+            "coeff": 1
+          }
+        ]
+      },
+      {
+        "name": "Biomécanique",
+        "code_rattrapage": "26_ISEN_MED_ISEN3_S5_RATTRAPAGE_BIOMECANIQUE",
+        "coeff_matiere": 1,
+        "evaluations": [
+          {
+            "name": "Oral + Tp",
+            "code": "26_ISEN_MED_ISEN3_S5_BIOMECANIQUE_PROJET",
+            "coeff": 1
+          }
+        ]
+      }
+    ]
+  },
+  {
+    "ue": "UE6 Dév. Personnel (SHES et LV2)",
+    "ects": 5,
+    "matieres": [
+      {
+        "name": "Créativité 4.0",
+        "coeff_matiere": 1,
+        "evaluations": [
+          {
+            "name": "Créativité 4.0",
+            "code": "26_ISEN_MED_ISEN3_S5_SHES_CREATIVITE",
+            "coeff": 1
+          }
+        ]
+      },
+      {
+        "name": "Gestion de projet",
+        "coeff_matiere": 1,
+        "evaluations": [
+          {
+            "name": "Rendu",
+            "code": "26_ISEN_MED_ISEN3_S5_SHES_GESTION_PROJET_Fondamentaux",
+            "coeff": 1
+          }
+        ]
+      },
+      {
+        "name": "Agilité",
+        "coeff_matiere": 1,
+        "evaluations": [
+          {
+            "name": "QCM",
+            "code": "26_ISEN_MED_ISEN3_S5_SHES_GESTION_PROJET_Agilite",
+            "coeff": 1
+          }
+        ]
+      },
+      {
+        "name": "Communication de l'ingénieur",
+        "coeff_matiere": 1,
+        "evaluations": [
+          {
+            "name": "Communication de l'ingénieur",
+            "code": "26_ISEN_MED_ISEN3_S5_SHES_COMMUNICATION_ING",
+            "coeff": 1
+          }
+        ]
+      },
+      {
+        "name": "LV2 + anglais renforcé",
+        "coeff_matiere": 1,
+        "evaluations": [
+          {
+            "name": "Contrôle continu",
+            "code": "26_ISEN_MED_ISEN3_S5_LV2",
+            "coeff": 1
+          }
+        ]
+      }
+    ]
+  },
+  {
+    "ue": "UE7 Anglais",
+    "ects": 2,
+    "matieres": [
+      {
+        "name": "Anglais",
+        "code_rattrapage": "26_ISEN_MED_ISEN3_S5_RATTRAPAGE_ANGLAIS",
+        "coeff_matiere": 1,
+        "evaluations": [
+          {
+            "name": "Partiel + Contrôle continu",
+            "code": "26_ISEN_MED_ISEN3_S5_ANGLAIS",
+            "coeff": 1
+          }
+        ]
+      }
+    ]
+  }
+]

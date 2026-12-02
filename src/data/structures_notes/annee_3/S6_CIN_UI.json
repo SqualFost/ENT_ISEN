@@ -1,0 +1,315 @@
+[
+  {
+    "ue": "UE1 Electronique Analogique",
+    "ects": 5,
+    "matieres": [
+      {
+        "name": "Projet Elec Analog",
+        "coeff_matiere": 1,
+        "evaluations": [
+          {
+            "name": "note",
+            "code": "26_ISEN_MED_ISEN3_S6_ELEC_PROJET_revue_finale_NP",
+            "coeff": 1
+          }
+        ]
+      },
+      {
+        "name": "STM32",
+        "coeff_matiere": 2,
+        "evaluations": [
+          {
+            "name": "note",
+            "code": "26_ISEN_MED_ISEN3_S6_STM32_examen",
+            "coeff": 1
+          }
+        ]
+      },
+      {
+        "name": "VHDL + VHDL Projet",
+        "coeff_matiere": 1,
+        "evaluations": [
+          {
+            "name": "note",
+            "code": "26_ISEN_MED_ISEN3_S6_VHDL_NP",
+            "coeff": 1
+          }
+        ]
+      }
+    ]
+  },
+  {
+    "ue": "UE2 Informatique",
+    "ects": 3,
+    "matieres": [
+      {
+        "name": "Systèmes d'exploitation",
+        "coeff_matiere": 1,
+        "evaluations": [
+          {
+            "name": "note",
+            "code": "26_ISEN_MED_ISEN3_S6_SYSTM_EXPLOIT",
+            "coeff": 1
+          }
+        ]
+      },
+      {
+        "name": "Erlang",
+        "coeff_matiere": 2,
+        "evaluations": [
+          {
+            "name": "Cotrole continu",
+            "code": "26_ISEN_MED_ISEN3_S6_Erlang_CC",
+            "coeff": 0.26
+          },
+          {
+            "name": "Projet",
+            "code": "26_ISEN_MED_ISEN3_S6_Erlang_Projet",
+            "coeff": 0.3
+          },
+          {
+            "name": "Examen",
+            "code": "26_ISEN_MED_ISEN3_S6_Erlang_Examen",
+            "coeff": 0.45
+          }
+        ]
+      }
+    ]
+  },
+  {
+    "ue": "UE3 Physique Appliquée",
+    "ects": 5,
+    "matieres": [
+      {
+        "name": "Physique quantique",
+        "coeff_matiere": 1,
+        "evaluations": [
+          {
+            "name": "Partiel",
+            "code": "26_ISEN_MED_ISEN3_S6_PHYS_QUANTIQUE_examen",
+            "coeff": 1
+          }
+        ]
+      },
+      {
+        "name": "THS",
+        "coeff_matiere": 2,
+        "evaluations": [
+          {
+            "name": "Partiel",
+            "code": "26_ISEN_MED_ISEN3_S6_THS_examen",
+            "coeff": 1
+          }
+        ]
+      },
+      {
+        "name": "Modulation",
+        "coeff_matiere": 2,
+        "evaluations": [
+           {
+            "name": "Partiel",
+            "code": "26_ISEN_MED_ISEN3_S6_MODULATION",
+            "coeff": 0.6
+          },
+           {
+            "name": "TP",
+            "code": "26_ISEN_MED_ISEN3_S6_MODULATION_TP_NP",
+            "coeff": 0.4
+          }
+        ]
+      }
+    ]
+  },
+  {
+    "ue": "UE4 Garage Week",
+    "ects": 2,
+    "matieres": [
+      {
+        "name": "GarageWeek",
+        "coeff_matiere": 1,
+        "evaluations": [
+          {
+            "name": "note",
+            "code": "26_ISEN_MED_ISEN3_S6_GARAGE_WEEK",
+            "coeff": 1
+          }
+        ]
+      }
+    ]
+  },
+  {
+    "ue": "UE5 IA",
+    "ects": 3,
+    "matieres": [
+      {
+        "name": "Projet IA JAVA THS",
+        "coeff_matiere": 1,
+        "evaluations": [
+          {
+            "name": "Livrable",
+            "code": "26_ISEN_MED_ISEN3_S6_IA_THS_JAVA_PROJET_Livrables_NP",
+            "coeff": 0.35
+          },
+          {
+            "name": "Oral",
+            "code": "26_ISEN_MED_ISEN3_S6_IA_THS_JAVA_PROJET_Recette_NP",
+            "coeff": 0.4
+          },{
+            "name": "Examen",
+            "code": "26_ISEN_MED_ISEN3_S6_IA_THS_JAVA_PROJET_examen",
+            "coeff": 0.26
+          }
+        ]
+      },
+      {
+        "name": "IA Toolbox",
+        "coeff_matiere": 1,
+        "evaluations": [
+          {
+            "name": "Rendu",
+            "code": "26_ISEN_MED_ISEN3_S6_IA_Toolbox_Projet_NP",
+            "coeff": 1
+          }
+        ]
+      },
+      {
+        "name": "Introduction IA RNA",
+        "coeff_matiere": 2,
+        "evaluations": [
+          {
+            "name": "Partiel",
+            "code": "26_ISEN_MED_ISEN3_S6_IA_RNA",
+            "coeff": 1
+          }
+        ]
+      }
+    ]
+  },
+  {
+    "ue": "UE6 Developpement",
+    "ects": 5,
+    "matieres": [
+      {
+        "name": "Réseaux 2",
+        "coeff_matiere": 1,
+        "evaluations": [
+          {
+            "name": "CC",
+            "code": "26_ISEN_MED_ISEN3_S6_RESEAU_CC",
+            "coeff": 1
+          },
+           {
+            "name": "Exam",
+            "code": "26_ISEN_MED_ISEN3_S6_RESEAU_examen_final",
+            "coeff": 1
+          }
+        ]
+      },
+      {
+        "name": "Linux",
+        "coeff_matiere": 1,
+        "evaluations": [
+          {
+            "name": "Cotrole continu",
+            "code": "26_ISEN_MED_ISEN3_S6_LINUX_CC",
+            "coeff": 1
+          },
+          {
+            "name": "Examen",
+            "code": "26_ISEN_MED_ISEN3_S6_LINUX_examen",
+            "coeff": 1
+          }
+        ]
+      }
+    ]
+  },
+  {
+    "ue": "UE7 Dev. Personnel (SHES et LV2)",
+    "ects": 5,
+    "matieres": [
+      {
+        "name": "Design UX et Innovation Entrepreneuriale",
+        "coeff_matiere": 1,
+        "evaluations": [
+          {
+            "name": "note",
+            "code": "26_ISEN_MED_ISEN3_S6_SHES_UX_DESIGN_NP",
+            "coeff": 1
+          }
+        ]
+      },
+      {
+        "name": "IA et recherches",
+        "coeff_matiere": 1,
+        "evaluations": [
+          {
+            "name": "note",
+            "code": "26_ISEN_MED_ISEN3_S6_SHES_IA_ET_RECHERCHES_NP",
+            "coeff": 1
+          }
+        ]
+      },
+      {
+        "name": "L'ingénieur face à l'Anthropocène",
+        "coeff_matiere": 1,
+        "evaluations": [
+          {
+            "name": "note",
+            "code": "26_ISEN_MED_ISEN3_S6_SHES_INGENIEUR_ET_ANTHROPOCENE_NP",
+            "coeff": 1
+          }
+        ]
+      },
+      {
+        "name": "DD-RSE",
+        "coeff_matiere": 1,
+        "evaluations": [
+          {
+            "name": "note",
+            "code": "26_ISEN_MED_ISEN3_S6_SHES_DD_RSE_NP",
+            "coeff": 1
+          }
+        ]
+      },
+      {
+        "name": "Start up challenge : Serious Game",
+        "coeff_matiere": 1,
+        "evaluations": [
+          {
+            "name": "note",
+            "code": "26_ISEN_MED_ISEN3_S6_SHES_STARTUP_CHALLENGE_NP",
+            "coeff": 1
+          }
+        ]
+      },
+      {
+        "name": "LV2 * + anglais renforcé",
+        "coeff_matiere": 1,
+        "evaluations": [
+          {
+            "name": "note",
+            "code": "26_ISEN_MED_ISEN3_S6_LV2_",
+            "coeff": 1
+          }
+        ]
+      }
+    ]
+  },
+  {
+    "ue": "UE8 Anglais",
+    "ects": 2,
+    "matieres": [
+      {
+        "name": "Anglais",
+        "coeff_matiere": 1,
+        "evaluations": [
+          {
+            "name": "note",
+            "code": "26_ISEN_MED_ISEN3_S6_ANGLAIS_certifications",
+            "coeff": 1
+          }
+        ]
+      }
+    ]
+  }
+]
