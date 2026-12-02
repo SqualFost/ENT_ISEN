@@ -79,12 +79,24 @@ export default function LoginPage() {
   };
 
   return (
-    <div className="flex min-h-screen flex-col items-center justify-center bg-[var(--bg-page)] px-4 py-8 text-[var(--text-primary)]">
-      <div className="w-full max-w-md overflow-hidden rounded-2xl border border-[var(--border-subtle)] bg-[var(--bg-surface)] shadow-xl">
+    <div className="relative flex min-h-screen flex-col items-center justify-center overflow-hidden bg-[#1a1c38] px-4 py-8 text-[var(--text-primary)]">
+      {/* Blurred ISEN Toulon campus background */}
+      <div
+        aria-hidden="true"
+        className="pointer-events-none absolute inset-0 bg-cover bg-center bg-no-repeat blur-[6px] scale-105 brightness-90"
+        style={{ backgroundImage: "url('/images/login-bg.jpg')" }}
+      />
+      {/* Harmonized ISEN Navy gradient overlay */}
+      <div
+        aria-hidden="true"
+        className="pointer-events-none absolute inset-0 bg-gradient-to-br from-[#26264c]/75 via-[#1e2040]/65 to-[#12142b]/85 dark:from-[#0f1120]/85 dark:via-[#16182e]/80 dark:to-[#0a0b16]/90"
+      />
+
+      <div className="relative z-10 w-full max-w-md overflow-hidden rounded-2xl border border-white/40 bg-white/95 shadow-2xl backdrop-blur-xl dark:border-white/10 dark:bg-[#181a2e]/92">
         {/* ISEN Navy Header */}
-        <div className="bg-[#26264c] px-6 py-7 text-white dark:bg-[#14162b]">
+        <div className="bg-gradient-to-r from-[#26264c] to-[#1b1d3d] px-6 py-7 text-white dark:from-[#14162b] dark:to-[#1e2140]">
           <div className="flex items-center gap-3.5">
-            <div className="flex h-12 w-12 shrink-0 items-center justify-center rounded-xl bg-[#e70021] font-display text-base font-bold tracking-tight text-white shadow-md">
+            <div className="flex h-12 w-12 shrink-0 items-center justify-center rounded-xl bg-[#e70021] font-display text-base font-bold tracking-tight text-white shadow-lg shadow-[#e70021]/30">
               ISEN
             </div>
             <div>
@@ -92,7 +104,7 @@ export default function LoginPage() {
                 ENT ISEN Méditerranée
               </h1>
               <p className="text-sm text-[#80b8d3]">
-                Connexion WebAurion
+                Connexion WebAurion · Campus Toulon &amp; Marseille
               </p>
             </div>
           </div>
