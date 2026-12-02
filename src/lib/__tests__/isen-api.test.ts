@@ -399,7 +399,7 @@ describe("isenApi", () => {
       await expect(isenApi.login("u", "p")).resolves.toBe("quoted-tok-xyz");
     });
 
-    it("maps 403/404 to BAD_REQUEST and 502 to SESSION_EXPIRED", async () => {
+    it("maps 403/404 to BAD_REQUEST and 502 to TIMEOUT", async () => {
       mockFetch
         .mockResolvedValueOnce(new Response("Forbidden", { status: 403 }))
         .mockResolvedValueOnce(new Response("Not found", { status: 404 }))
@@ -415,7 +415,7 @@ describe("isenApi", () => {
       });
       await expect(isenApi.getNotations("t")).rejects.toMatchObject({
         status: 502,
-        code: "SESSION_EXPIRED",
+        code: "TIMEOUT",
       });
     });
 

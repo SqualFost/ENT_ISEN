@@ -11,7 +11,7 @@ import type {
 } from "@/types/isen";
 
 export const ISEN_API_BASE_URL = "https://api-ent.isenengineering.fr/v1";
-export const DEFAULT_TIMEOUT_MS = 25_000;
+export const DEFAULT_TIMEOUT_MS = 60_000;
 export const CACHE_PREFIX = "isen_cache_";
 
 export const CACHE_TTL = {
@@ -89,9 +89,11 @@ function mapStatusToError(
         "SESSION_EXPIRED",
         extractErrorMessage(parsed, rawText, "Session expirée ou invalide")
       );
+    case 502:
+    case 503:
     case 504:
       return new IsenApiError(
-        504,
+        status,
         "TIMEOUT",
         extractErrorMessage(
           parsed,
@@ -101,7 +103,7 @@ function mapStatusToError(
       );
     default: {
       const code: IsenApiErrorCode =
-        status >= 500 ? "SESSION_EXPIRED" : "BAD_REQUEST";
+        status >= 500 ? "TIMEOUT" : "BAD_REQUEST";
       return new IsenApiError(
         status,
         code,

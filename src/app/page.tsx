@@ -144,43 +144,80 @@ export default function DashboardPage() {
       setError(null);
       const { startMs, endMs } = getCurrentWeekBounds();
       try {
+        const results = await Promise.allSettled([
+          fetchWithCache(
+            getCacheKey("personal_info"),
+            CACHE_TTL.PERSONAL_INFO,
+            () => isenApi.getPersonalInformations(token)
+          ),
+          fetchWithCache(
+            getCacheKey(`agenda_${startMs}_${endMs}`),
+            CACHE_TTL.AGENDA,
+            () => isenApi.getAgenda(token, startMs, endMs)
+          ),
+          fetchWithCache(
+            getCacheKey("notations"),
+            CACHE_TTL.NOTATIONS,
+            () => isenApi.getNotations(token)
+          ),
+          fetchWithCache(
+            getCacheKey("class_notations"),
+            CACHE_TTL.CLASS_NOTATIONS,
+            () => isenApi.getClassNotations(token)
+          ),
+          fetchWithCache(
+            getCacheKey("absences"),
+            CACHE_TTL.ABSENCES,
+            () => isenApi.getAbsences(token)
+          ),
+        ]);
+
         const [personalRes, agendaRes, notationsRes, classRes, absencesRes] =
-          await Promise.all([
-            fetchWithCache(
-              getCacheKey("personal_info"),
-              CACHE_TTL.PERSONAL_INFO,
-              () => isenApi.getPersonalInformations(token)
-            ),
-            fetchWithCache(
-              getCacheKey(`agenda_${startMs}_${endMs}`),
-              CACHE_TTL.AGENDA,
-              () => isenApi.getAgenda(token, startMs, endMs)
-            ),
-            fetchWithCache(
-              getCacheKey("notations"),
-              CACHE_TTL.NOTATIONS,
-              () => isenApi.getNotations(token)
-            ),
-            fetchWithCache(
-              getCacheKey("class_notations"),
-              CACHE_TTL.CLASS_NOTATIONS,
-              () => isenApi.getClassNotations(token)
-            ),
-            fetchWithCache(
-              getCacheKey("absences"),
-              CACHE_TTL.ABSENCES,
-              () => isenApi.getAbsences(token)
-            ),
-          ]);
+          results;
+
+        const rejected = results
+          .filter((r): r is PromiseRejectedResult => r.status === "rejected")
+          .map((r) => r.reason);
+
+        const anyFulfilled = results.some((r) => r.status === "fulfilled");
+        const hasUnauthorized = rejected.some(
+          (err) =>
+            err instanceof IsenApiError &&
+            (err.code === "UNAUTHORIZED" || err.status === 401)
+        );
+
+        if (hasUnauthorized || !anyFulfilled) {
+          for (const err of rejected) {
+            if (handleAuthError(err)) return;
+          }
+          if (!cancelled && rejected.length > 0) {
+            const firstErr = rejected[0];
+            setError(
+              firstErr instanceof IsenApiError
+                ? firstErr.message
+                : "Impossible de charger les données du tableau de bord."
+            );
+          }
+          return;
+        }
 
         if (!cancelled) {
           setFetchedData({
-            personalInfo: personalRes.data,
-            agenda: agendaRes.data,
-            notations: notationsRes.data,
-            classNotations: classRes.data,
-            absences: absencesRes.data,
+            personalInfo:
+              personalRes.status === "fulfilled" ? personalRes.value.data : null,
+            agenda: agendaRes.status === "fulfilled" ? agendaRes.value.data : [],
+            notations:
+              notationsRes.status === "fulfilled" ? notationsRes.value.data : [],
+            classNotations:
+              classRes.status === "fulfilled" ? classRes.value.data : [],
+            absences:
+              absencesRes.status === "fulfilled" ? absencesRes.value.data : [],
           });
+          if (rejected.length > 0) {
+            setError(
+              "Certaines données WebAurion n'ont pas pu être récupérées (délai dépassé ou erreur temporaire)."
+            );
+          }
         }
       } catch (err) {
         if (handleAuthError(err)) return;

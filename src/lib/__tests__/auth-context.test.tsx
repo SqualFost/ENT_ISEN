@@ -211,7 +211,7 @@ describe("AuthContext", () => {
     expect(mockReplace).not.toHaveBeenCalled();
 
     expect(ctx.handleAuthError(new IsenApiError(401, "UNAUTHORIZED", "unauth"))).toBe(true);
-    expect(mockReplace).toHaveBeenCalledWith("/login");
+    expect(mockReplace).toHaveBeenCalledWith("/login?reason=expired");
     expect((hookState.contextValue as AuthContextValue).isAuthenticated).toBe(false);
   });
 
