@@ -15,12 +15,14 @@ import {
   clearAllCache,
   getCacheKey,
   isenApi,
+  resetRevalidationTracker,
   setCached,
 } from "@/lib/isen-api";
 import { clearSavedCursus } from "@/lib/cursus-storage";
 
 const TOKEN_STORAGE_KEY = "isen_token";
 const DEMO_STORAGE_KEY = "isen_demo";
+const LAST_USER_STORAGE_KEY = "isen_last_user";
 
 export interface AuthContextValue {
   token: string | null;
@@ -75,6 +77,15 @@ function readStoredDemo(): boolean {
   }
 }
 
+function readStoredLastUser(): string | null {
+  if (typeof window === "undefined") return null;
+  try {
+    return window.localStorage.getItem(LAST_USER_STORAGE_KEY);
+  } catch {
+    return null;
+  }
+}
+
 export function AuthProvider({ children }: { children: React.ReactNode }) {
   const router = useRouter();
   const isHydrated = useSyncExternalStore(
@@ -96,7 +107,7 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
     clearAllCache();
   }, []);
 
-  const logout = useCallback(() => {
+  const expireSession = useCallback(() => {
     sessionGenRef.current += 1;
     setToken(null);
     setIsDemo(false);
@@ -107,8 +118,17 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
     } catch {
       // Ignore localStorage errors
     }
+  }, []);
+
+  const logout = useCallback(() => {
+    expireSession();
+    try {
+      window.localStorage.removeItem(LAST_USER_STORAGE_KEY);
+    } catch {
+      // Ignore localStorage errors
+    }
     clearSessionStorageKeys();
-  }, [clearSessionStorageKeys]);
+  }, [expireSession, clearSessionStorageKeys]);
 
   const handleAuthError = useCallback(
     (err: unknown): boolean => {
@@ -118,26 +138,34 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
           err.code === "UNAUTHORIZED" ||
           err.status === 401)
       ) {
-        logout();
+        expireSession();
         router.replace("/login?reason=expired");
         return true;
       }
       return false;
     },
-    [logout, router]
+    [expireSession, router]
   );
 
   const login = useCallback(
     async (username: string, password: string) => {
       const gen = sessionGenRef.current;
+      const normalizedUser = username.trim().toLowerCase();
+      const previousUser = readStoredLastUser();
       const newToken = await isenApi.login(username, password);
       if (sessionGenRef.current !== gen) {
         return;
       }
       sessionGenRef.current += 1;
-      clearSessionStorageKeys();
+      const isSameUser = Boolean(previousUser && previousUser === normalizedUser);
+      if (isSameUser) {
+        resetRevalidationTracker();
+      } else {
+        clearSessionStorageKeys();
+      }
       try {
         window.localStorage.setItem(TOKEN_STORAGE_KEY, newToken);
+        window.localStorage.setItem(LAST_USER_STORAGE_KEY, normalizedUser);
         window.localStorage.removeItem(DEMO_STORAGE_KEY);
       } catch {
         // Ignore localStorage errors
@@ -155,6 +183,7 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
     try {
       window.localStorage.setItem(DEMO_STORAGE_KEY, "1");
       window.localStorage.removeItem(TOKEN_STORAGE_KEY);
+      window.localStorage.removeItem(LAST_USER_STORAGE_KEY);
     } catch {
       // Ignore localStorage errors
     }

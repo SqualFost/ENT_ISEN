@@ -16,8 +16,9 @@ import { useAuth } from "@/context/AuthContext";
 import {
   CACHE_TTL,
   IsenApiError,
-  fetchWithCache,
+  fetchWithSWR,
   getCacheKey,
+  getCachedEntry,
   isenApi,
 } from "@/lib/isen-api";
 import { DEMO_ABSENCES } from "@/lib/demo-data";
@@ -65,6 +66,7 @@ export default function AbsencesPage() {
 
   const [fetchedAbsences, setFetchedAbsences] = useState<Absence[]>([]);
   const [isFetching, setIsFetching] = useState(false);
+  const [isRevalidating, setIsRevalidating] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [retryTick, setRetryTick] = useState(0);
 
@@ -76,20 +78,51 @@ export default function AbsencesPage() {
 
     let cancelled = false;
     const load = async () => {
-      setIsFetching(true);
+      const cacheKey = getCacheKey("absences");
+      const cached = getCachedEntry<Absence[]>(cacheKey);
+      if (cached) {
+        setFetchedAbsences(cached.data);
+        setIsFetching(false);
+      } else {
+        setIsFetching(true);
+      }
+      setIsRevalidating(false);
       setError(null);
+
       try {
-        const res = await fetchWithCache(
-          getCacheKey("absences"),
+        const res = await fetchWithSWR(
+          cacheKey,
           CACHE_TTL.ABSENCES,
-          () => isenApi.getAbsences(token)
+          () => isenApi.getAbsences(token),
+          {
+            onRevalidate: ({ data, changed }) => {
+              if (!cancelled && changed) {
+                setFetchedAbsences(data);
+              }
+            },
+            onRevalidateError: (err) => {
+              if (!cancelled) {
+                handleAuthError(err);
+              }
+            },
+          }
         );
         if (!cancelled) {
-          setFetchedAbsences(res.data);
+          if (!cached) {
+            setFetchedAbsences(res.data);
+          }
+          if (res.isRevalidating && res.revalidationPromise) {
+            setIsRevalidating(true);
+            void res.revalidationPromise.finally(() => {
+              if (!cancelled) {
+                setIsRevalidating(false);
+              }
+            });
+          }
         }
       } catch (err) {
         if (handleAuthError(err)) return;
-        if (!cancelled) {
+        if (!cancelled && !cached) {
           setError(
             err instanceof IsenApiError
               ? err.message
@@ -172,7 +205,7 @@ export default function AbsencesPage() {
   }, [absences, filter, searchQuery]);
 
   return (
-    <AppShell title="Absences">
+    <AppShell title="Absences" isRefreshing={isRevalidating}>
       <div className="space-y-5">
         {error && (
           <div

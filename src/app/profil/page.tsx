@@ -27,8 +27,9 @@ import {
   CACHE_TTL,
   IsenApiError,
   clearAllCache,
-  fetchWithCache,
+  fetchWithSWR,
   getCacheKey,
+  getCachedEntry,
   isenApi,
 } from "@/lib/isen-api";
 import { DEMO_NOTATIONS, DEMO_PERSONAL_INFORMATIONS } from "@/lib/demo-data";
@@ -191,6 +192,7 @@ export default function ProfilPage() {
   );
   const [fetchedNotations, setFetchedNotations] = useState<Notation[]>([]);
   const [isFetching, setIsFetching] = useState(false);
+  const [isRevalidating, setIsRevalidating] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [retryTick, setRetryTick] = useState(0);
   const [cacheCleared, setCacheCleared] = useState(false);
@@ -215,20 +217,51 @@ export default function ProfilPage() {
 
     let cancelled = false;
     const load = async () => {
-      setIsFetching(true);
+      const cacheKey = getCacheKey("personal_info");
+      const cached = getCachedEntry<PersonalInformations>(cacheKey);
+      if (cached) {
+        setFetchedInfo(cached.data);
+        setIsFetching(false);
+      } else {
+        setIsFetching(true);
+      }
+      setIsRevalidating(false);
       setError(null);
+
       try {
-        const res = await fetchWithCache(
-          getCacheKey("personal_info"),
+        const res = await fetchWithSWR(
+          cacheKey,
           CACHE_TTL.PERSONAL_INFO,
-          () => isenApi.getPersonalInformations(token)
+          () => isenApi.getPersonalInformations(token),
+          {
+            onRevalidate: ({ data, changed }) => {
+              if (!cancelled && changed) {
+                setFetchedInfo(data);
+              }
+            },
+            onRevalidateError: (err) => {
+              if (!cancelled) {
+                handleAuthError(err);
+              }
+            },
+          }
         );
         if (!cancelled) {
-          setFetchedInfo(res.data);
+          if (!cached) {
+            setFetchedInfo(res.data);
+          }
+          if (res.isRevalidating && res.revalidationPromise) {
+            setIsRevalidating(true);
+            void res.revalidationPromise.finally(() => {
+              if (!cancelled) {
+                setIsRevalidating(false);
+              }
+            });
+          }
         }
       } catch (err) {
         if (handleAuthError(err)) return;
-        if (!cancelled) {
+        if (!cancelled && !cached) {
           setError(
             err instanceof IsenApiError
               ? err.message
@@ -261,17 +294,36 @@ export default function ProfilPage() {
 
     let cancelled = false;
     const loadNotations = async () => {
+      const cacheKey = getCacheKey("notations");
+      const cached = getCachedEntry<Notation[]>(cacheKey);
+      if (cached) {
+        setFetchedNotations(cached.data);
+      }
       try {
-        const res = await fetchWithCache(
-          getCacheKey("notations"),
+        const res = await fetchWithSWR(
+          cacheKey,
           CACHE_TTL.NOTATIONS,
-          () => isenApi.getNotations(token)
+          () => isenApi.getNotations(token),
+          {
+            onRevalidate: ({ data, changed }) => {
+              if (!cancelled && changed) {
+                setFetchedNotations(data);
+              }
+            },
+            onRevalidateError: (err) => {
+              if (!cancelled) {
+                handleAuthError(err);
+              }
+            },
+          }
         );
-        if (!cancelled) {
+        if (!cancelled && !cached) {
           setFetchedNotations(res.data);
         }
       } catch (err) {
-        handleAuthError(err);
+        if (!cached) {
+          handleAuthError(err);
+        }
       }
     };
 
@@ -384,7 +436,7 @@ export default function ProfilPage() {
   };
 
   return (
-    <AppShell title="Profil">
+    <AppShell title="Profil" isRefreshing={isRevalidating}>
       <div className="space-y-6">
         {error && (
           <div

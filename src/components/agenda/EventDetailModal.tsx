@@ -21,8 +21,9 @@ import { useAuth } from "@/context/AuthContext";
 import {
   CACHE_TTL,
   IsenApiError,
-  fetchWithCache,
+  fetchWithSWR,
   getCacheKey,
+  getCachedEntry,
   isenApi,
 } from "@/lib/isen-api";
 import { getDemoEventDetails } from "@/lib/demo-data";
@@ -198,20 +199,39 @@ function EventDetailModalContent({
 
     let cancelled = false;
     const load = async () => {
+      const cacheKey = getCacheKey(`event_${eventId}`);
+      const cached = getCachedEntry<ScheduleEventDetails>(cacheKey);
+      if (cached) {
+        setFetchedDetails(cached.data);
+        setFetchedForId(eventId);
+      }
       setError(null);
       try {
-        const res = await fetchWithCache(
-          getCacheKey(`event_${eventId}`),
+        const res = await fetchWithSWR(
+          cacheKey,
           CACHE_TTL.EVENT_DETAILS,
-          () => isenApi.getEventDetails(token, eventId)
+          () => isenApi.getEventDetails(token, eventId),
+          {
+            onRevalidate: ({ data, changed }) => {
+              if (!cancelled && changed) {
+                setFetchedDetails(data);
+                setFetchedForId(eventId);
+              }
+            },
+            onRevalidateError: (err) => {
+              if (!cancelled) {
+                handleAuthError(err);
+              }
+            },
+          }
         );
-        if (!cancelled) {
+        if (!cancelled && !cached) {
           setFetchedDetails(res.data);
           setFetchedForId(eventId);
         }
       } catch (err) {
         if (handleAuthError(err)) return;
-        if (!cancelled) {
+        if (!cancelled && !cached) {
           setFetchedForId(eventId);
           setError(
             err instanceof IsenApiError

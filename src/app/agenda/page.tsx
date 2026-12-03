@@ -22,8 +22,9 @@ import { useAuth } from "@/context/AuthContext";
 import {
   CACHE_TTL,
   IsenApiError,
-  fetchWithCache,
+  fetchWithSWR,
   getCacheKey,
+  getCachedEntry,
   isenApi,
 } from "@/lib/isen-api";
 import { getDemoAgenda } from "@/lib/demo-data";
@@ -174,6 +175,7 @@ export default function AgendaPage() {
   const [fetchedEvents, setFetchedEvents] = useState<ScheduleEvent[]>([]);
   const [isFetching, setIsFetching] = useState(false);
   const [isRefreshing, setIsRefreshing] = useState(false);
+  const [isRevalidating, setIsRevalidating] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [forceTick, setForceTick] = useState(0);
   const forceRefreshRef = useRef(false);
@@ -191,21 +193,57 @@ export default function AgendaPage() {
 
     let cancelled = false;
     const load = async () => {
-      setIsFetching(true);
+      const cacheKey = getCacheKey(
+        `agenda_${weekBounds.startMs}_${weekBounds.endMs}`
+      );
+      const cached = !shouldForce
+        ? getCachedEntry<ScheduleEvent[]>(cacheKey)
+        : null;
+
+      if (cached) {
+        setFetchedEvents(cached.data);
+        setIsFetching(false);
+      } else {
+        setIsFetching(true);
+      }
+      setIsRevalidating(false);
       setError(null);
+
       try {
-        const res = await fetchWithCache(
-          getCacheKey(`agenda_${weekBounds.startMs}_${weekBounds.endMs}`),
+        const res = await fetchWithSWR(
+          cacheKey,
           CACHE_TTL.AGENDA,
           () => isenApi.getAgenda(token, weekBounds.startMs, weekBounds.endMs),
-          shouldForce
+          {
+            forceRefresh: shouldForce,
+            onRevalidate: ({ data, changed }) => {
+              if (!cancelled && changed) {
+                setFetchedEvents(data);
+              }
+            },
+            onRevalidateError: (err) => {
+              if (!cancelled) {
+                handleAuthError(err);
+              }
+            },
+          }
         );
         if (!cancelled) {
-          setFetchedEvents(res.data);
+          if (!cached) {
+            setFetchedEvents(res.data);
+          }
+          if (res.isRevalidating && res.revalidationPromise) {
+            setIsRevalidating(true);
+            void res.revalidationPromise.finally(() => {
+              if (!cancelled) {
+                setIsRevalidating(false);
+              }
+            });
+          }
         }
       } catch (err) {
         if (handleAuthError(err)) return;
-        if (!cancelled) {
+        if (!cancelled && !cached) {
           setError(
             err instanceof IsenApiError
               ? err.message
@@ -301,7 +339,7 @@ export default function AgendaPage() {
     <AppShell
       title="Agenda"
       onRefresh={handleRefreshWeek}
-      isRefreshing={isRefreshing}
+      isRefreshing={isRefreshing || isRevalidating}
     >
       <div className="space-y-4">
         {/* Week Navigation Bar */}

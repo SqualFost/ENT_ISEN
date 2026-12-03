@@ -84,7 +84,7 @@ vi.mock("next/navigation", () => ({
 }));
 
 import { AuthProvider, useAuth, type AuthContextValue } from "@/context/AuthContext";
-import { IsenApiError, getCacheKey, getCached, isenApi } from "@/lib/isen-api";
+import { IsenApiError, getCacheKey, getCached, isenApi, setCached } from "@/lib/isen-api";
 
 function createMockStorage(): Storage {
   const store = new Map<string, string>();
@@ -289,5 +289,55 @@ describe("AuthContext", () => {
     expect(ctx.lastUpdated.agenda).toBeTypeOf("number");
     expect(ctx.lastUpdated.absences).toBeUndefined();
     expect(mockReplace).not.toHaveBeenCalled();
+  });
+
+  it("preserves cache and cursus across 401 expiry and same-user re-login, but clears on different user or logout", async () => {
+    vi.spyOn(isenApi, "login")
+      .mockResolvedValueOnce("tok-user-a-1")
+      .mockResolvedValueOnce("tok-user-a-2")
+      .mockResolvedValueOnce("tok-user-b-1");
+
+    renderAuthProvider();
+    let ctx = hookState.contextValue as AuthContextValue;
+
+    await ctx.login("Lucas.Martin", "pass1");
+    ctx = hookState.contextValue as AuthContextValue;
+
+    setCached(getCacheKey("notations"), [{ code: "TEST", note: "15" }], 60_000);
+    mockStorage.setItem(
+      "isen_selected_cursus",
+      JSON.stringify({ year: "N4", semester: "S7", major: "DEV" })
+    );
+
+    // 401 Session expiry should keep cache + cursus + isen_last_user
+    expect(ctx.handleAuthError(new IsenApiError(401, "UNAUTHORIZED", "expired"))).toBe(true);
+    expect(mockStorage.getItem("isen_token")).toBeNull();
+    expect(mockStorage.getItem("isen_last_user")).toBe("lucas.martin");
+    expect(getCached(getCacheKey("notations"))?.data).toEqual([
+      { code: "TEST", note: "15" },
+    ]);
+
+    // Same user re-logs in (case/whitespace insensitive) -> cache & cursus preserved!
+    await ctx.login(" lucas.martin ", "pass1");
+    ctx = hookState.contextValue as AuthContextValue;
+    expect(ctx.token).toBe("tok-user-a-2");
+    expect(getCached(getCacheKey("notations"))?.data).toEqual([
+      { code: "TEST", note: "15" },
+    ]);
+    expect(mockStorage.getItem("isen_selected_cursus")).not.toBeNull();
+
+    // Different user logs in -> cache & cursus cleared!
+    await ctx.login("alice.dupont", "pass2");
+    ctx = hookState.contextValue as AuthContextValue;
+    expect(ctx.token).toBe("tok-user-b-1");
+    expect(getCached(getCacheKey("notations"))).toBeNull();
+    expect(mockStorage.getItem("isen_selected_cursus")).toBeNull();
+    expect(mockStorage.getItem("isen_last_user")).toBe("alice.dupont");
+
+    // Explicit logout -> clears cache and isen_last_user
+    setCached(getCacheKey("notations"), [{ code: "B", note: "18" }], 60_000);
+    ctx.logout();
+    expect(getCached(getCacheKey("notations"))).toBeNull();
+    expect(mockStorage.getItem("isen_last_user")).toBeNull();
   });
 });

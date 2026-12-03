@@ -6,12 +6,16 @@ import {
   IsenApiError,
   clearAllCache,
   fetchWithCache,
+  fetchWithSWR,
   getCacheKey,
   getCached,
+  getCachedEntry,
   getIsenApiBaseUrl,
+  hasDataChanged,
   invalidateCache,
   isenApi,
   resetRequestQueueForTests,
+  resetRevalidationTracker,
   setCached,
 } from "@/lib/isen-api";
 
@@ -48,6 +52,7 @@ describe("isenApi", () => {
 
   beforeEach(() => {
     resetRequestQueueForTests();
+    resetRevalidationTracker();
     mockFetch = vi.fn();
     globalThis.fetch = mockFetch as unknown as typeof fetch;
 
@@ -283,7 +288,7 @@ describe("isenApi", () => {
       expect(cached?.expiresAt).toBeGreaterThan(cached!.updatedAt);
     });
 
-    it("getCached evicts expired entries and returns null", () => {
+    it("getCached returns null on expired entries while getCachedEntry preserves stale data for SWR", () => {
       const key = getCacheKey("expired_item");
       const nowSpy = vi.spyOn(Date, "now");
       nowSpy.mockReturnValue(1_000);
@@ -291,7 +296,11 @@ describe("isenApi", () => {
 
       nowSpy.mockReturnValue(2_000);
       expect(getCached(key)).toBeNull();
-      expect(mockStorage.getItem(key)).toBeNull();
+      const staleEntry = getCachedEntry<{ ok: boolean }>(key);
+      expect(staleEntry).not.toBeNull();
+      expect(staleEntry?.isStale).toBe(true);
+      expect(staleEntry?.data).toEqual({ ok: true });
+      expect(mockStorage.getItem(key)).not.toBeNull();
     });
 
     it("getCached handles malformed JSON safely and removes corrupt key", () => {
@@ -520,6 +529,81 @@ describe("isenApi", () => {
       });
 
       expect(getIsenApiBaseUrl()).toBe("http://172.16.127.13:8080/v1");
+    });
+
+    it("fetchWithSWR serves fresh cache without network call, revalidates stale/new-session cache in background, and detects changes", async () => {
+      expect(hasDataChanged({ a: 1 }, { a: 1 })).toBe(false);
+      expect(hasDataChanged({ a: 1 }, { a: 2 })).toBe(true);
+
+      const key = getCacheKey("swr_notes");
+      const nowSpy = vi.spyOn(Date, "now");
+      nowSpy.mockReturnValue(10_000);
+
+      // 1. Cold cache -> fetches synchronously
+      const fetcher = vi
+        .fn()
+        .mockResolvedValueOnce([{ note: "12" }])
+        .mockResolvedValueOnce([{ note: "12" }])
+        .mockResolvedValueOnce([{ note: "15" }])
+        .mockRejectedValueOnce(new IsenApiError(504, "TIMEOUT", "offline"));
+
+      const cold = await fetchWithSWR(key, 60_000, fetcher);
+      expect(cold.fromCache).toBe(false);
+      expect(cold.isRevalidating).toBe(false);
+      expect(cold.data).toEqual([{ note: "12" }]);
+      expect(fetcher).toHaveBeenCalledTimes(1);
+
+      // 2. Fresh hit in same session -> no network call
+      nowSpy.mockReturnValue(20_000);
+      const fresh = await fetchWithSWR(key, 60_000, fetcher);
+      expect(fresh.fromCache).toBe(true);
+      expect(fresh.isRevalidating).toBe(false);
+      expect(fresh.data).toEqual([{ note: "12" }]);
+      expect(fetcher).toHaveBeenCalledTimes(1);
+
+      // 3. Page reopened (tracker reset) with age >= 60s -> serves cache immediately & revalidates once (unchanged)
+      resetRevalidationTracker();
+      nowSpy.mockReturnValue(75_000);
+      const onRevalidateUnchanged = vi.fn();
+      const reopened = await fetchWithSWR(key, 60_000, fetcher, {
+        onRevalidate: onRevalidateUnchanged,
+      });
+      expect(reopened.fromCache).toBe(true);
+      expect(reopened.isStale).toBe(true);
+      expect(reopened.isRevalidating).toBe(true);
+      expect(reopened.data).toEqual([{ note: "12" }]);
+      await reopened.revalidationPromise;
+      expect(onRevalidateUnchanged).toHaveBeenCalledWith(
+        expect.objectContaining({ changed: false, data: [{ note: "12" }] })
+      );
+
+      // 4. Stale cache with updated API payload -> changed: true
+      nowSpy.mockReturnValue(200_000);
+      const onRevalidateChanged = vi.fn();
+      const updated = await fetchWithSWR(key, 60_000, fetcher, {
+        onRevalidate: onRevalidateChanged,
+      });
+      expect(updated.data).toEqual([{ note: "12" }]);
+      await updated.revalidationPromise;
+      expect(onRevalidateChanged).toHaveBeenCalledWith(
+        expect.objectContaining({ changed: true, data: [{ note: "15" }] })
+      );
+      expect(getCachedEntry<Array<{ note: string }>>(key)?.data).toEqual([
+        { note: "15" },
+      ]);
+
+      // 5. Background error keeps existing cached data intact
+      nowSpy.mockReturnValue(400_000);
+      const onRevalidateError = vi.fn();
+      const errored = await fetchWithSWR(key, 60_000, fetcher, {
+        onRevalidateError,
+      });
+      expect(errored.data).toEqual([{ note: "15" }]);
+      await errored.revalidationPromise;
+      expect(onRevalidateError).toHaveBeenCalledTimes(1);
+      expect(getCachedEntry<Array<{ note: string }>>(key)?.data).toEqual([
+        { note: "15" },
+      ]);
     });
   });
 });
