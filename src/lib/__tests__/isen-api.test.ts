@@ -8,8 +8,10 @@ import {
   fetchWithCache,
   getCacheKey,
   getCached,
+  getIsenApiBaseUrl,
   invalidateCache,
   isenApi,
+  resetRequestQueueForTests,
   setCached,
 } from "@/lib/isen-api";
 
@@ -45,6 +47,7 @@ describe("isenApi", () => {
   let mockStorage: Storage;
 
   beforeEach(() => {
+    resetRequestQueueForTests();
     mockFetch = vi.fn();
     globalThis.fetch = mockFetch as unknown as typeof fetch;
 
@@ -449,6 +452,74 @@ describe("isenApi", () => {
       expect(entry.data).toEqual([1]);
       expect(() => invalidateCache(getCacheKey("ssr"))).not.toThrow();
       expect(() => clearAllCache()).not.toThrow();
+    });
+
+    it("maps PrimeFaces 500 scraping error to TIMEOUT (not SESSION_EXPIRED) and retries once", async () => {
+      const primeFacesErr = JSON.stringify({
+        error: "expected element type <partial-response> but have <html>",
+      });
+      mockFetch
+        .mockResolvedValueOnce(new Response(primeFacesErr, { status: 500 }))
+        .mockResolvedValueOnce(
+          new Response(JSON.stringify([{ code: "26_OK", note: "14" }]), {
+            status: 200,
+          })
+        );
+
+      const res = await isenApi.getNotations("tok-retry");
+      expect(res).toEqual([{ code: "26_OK", note: "14" }]);
+      expect(mockFetch).toHaveBeenCalledTimes(2);
+
+      mockFetch
+        .mockResolvedValueOnce(new Response(primeFacesErr, { status: 500 }))
+        .mockResolvedValueOnce(new Response(primeFacesErr, { status: 500 }));
+
+      await expect(isenApi.getNotations("tok-fail")).rejects.toMatchObject({
+        status: 500,
+        code: "TIMEOUT",
+      });
+    });
+
+    it("serializes concurrent GET requests per token and deduplicates identical in-flight paths", async () => {
+      let activeCount = 0;
+      let maxConcurrent = 0;
+
+      mockFetch.mockImplementation(async (url: string) => {
+        activeCount += 1;
+        maxConcurrent = Math.max(maxConcurrent, activeCount);
+        await new Promise((r) => setTimeout(r, 15));
+        activeCount -= 1;
+        return new Response(JSON.stringify(url.includes("personal") ? { name: "X" } : []), {
+          status: 200,
+        });
+      });
+
+      const [a, b, c, d] = await Promise.all([
+        isenApi.getNotations("tok-serial"),
+        isenApi.getNotations("tok-serial"), // identical path -> deduped
+        isenApi.getAbsences("tok-serial"),
+        isenApi.getPersonalInformations("tok-serial"),
+      ]);
+
+      expect(a).toEqual([]);
+      expect(b).toEqual([]);
+      expect(c).toEqual([]);
+      expect(d).toEqual({ name: "X" });
+      expect(maxConcurrent).toBe(1);
+      expect(mockFetch).toHaveBeenCalledTimes(3);
+    });
+
+    it("resolves LAN API URL dynamically from window.location.hostname when NEXT_PUBLIC_ISEN_API_URL is unset", () => {
+      Object.defineProperty(globalThis, "window", {
+        value: {
+          localStorage: mockStorage,
+          location: { protocol: "http:", hostname: "172.16.127.13" },
+        },
+        configurable: true,
+        writable: true,
+      });
+
+      expect(getIsenApiBaseUrl()).toBe("http://172.16.127.13:8080/v1");
     });
   });
 });

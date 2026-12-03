@@ -51,14 +51,24 @@ function detectCourseType(
   if (cls.includes("est-exam")) return "EXAM";
   if (cls.includes("est-projet")) return "PROJET";
 
-  const seg = (titleTypeSegment ?? "").trim().toUpperCase();
-  if (seg === "CM") return "CM";
-  if (seg === "TD") return "TD";
-  if (seg === "TP") return "TP";
-  if (seg === "EXAM" || seg === "DS" || seg === "PARTIEL" || seg === "EXAMEN") {
+  const seg = (titleTypeSegment ?? "")
+    .normalize("NFD")
+    .replace(/[\u0300-\u036f]/g, "")
+    .trim()
+    .toUpperCase();
+  if (seg === "CM" || seg.includes("COURS MAGISTRAL")) return "CM";
+  if (seg === "TD" || seg.includes("TRAVAUX DIRIG")) return "TD";
+  if (seg === "TP" || seg.includes("TRAVAUX PRATIQ")) return "TP";
+  if (
+    seg === "EXAM" ||
+    seg === "DS" ||
+    seg === "PARTIEL" ||
+    seg.includes("EXAMEN") ||
+    seg.includes("EPREUVE")
+  ) {
     return "EXAM";
   }
-  if (seg === "PROJET" || seg === "PROJECT") return "PROJET";
+  if (seg.includes("PROJET") || seg.includes("PROJECT")) return "PROJET";
 
   return "AUTRE";
 }
@@ -98,7 +108,13 @@ export function parseScheduleEvent(event: ScheduleEvent): ParsedScheduleEvent {
   let room = "";
   let titleTypeSegment: string | undefined;
 
-  if (parts.length >= 7) {
+  const durationToken = parts[5]?.trim() ?? "";
+  if (parts.length >= 6 && /^\(\d+h\d+\)$/i.test(durationToken)) {
+    courseName = parts[2]?.trim() || rawTitle.trim();
+    room = parts[3]?.trim() || "";
+    titleTypeSegment = parts[4]?.trim();
+    teacher = "";
+  } else if (parts.length >= 7) {
     courseName = parts[2]?.trim() || rawTitle.trim();
     teacher = [parts[3]?.trim(), parts[4]?.trim()].filter(Boolean).join(" ");
     room = parts[5]?.trim() || "";

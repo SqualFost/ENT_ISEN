@@ -34,19 +34,49 @@ export interface EventDetailModalProps {
   onClose: () => void;
 }
 
-function formatEventDateTime(startIso: string, endIso: string): {
+function parseFrenchEventPart(
+  raw?: string
+): { dateText: string; timeText: string } | null {
+  if (typeof raw !== "string") return null;
+  const trimmed = raw.trim();
+  if (!trimmed) return null;
+  const m = trimmed.match(/^(?:Du|Au)?\s*(.+?)\s+[àa]\s+(\d{1,2}:\d{2})/i);
+  if (!m) return null;
+  const rawDate = m[1].trim();
+  const dateText = rawDate.charAt(0).toUpperCase() + rawDate.slice(1);
+  return { dateText, timeText: m[2].trim() };
+}
+
+function formatEventDateTime(
+  startIso?: string,
+  endIso?: string
+): {
   dateLabel: string;
   timeLabel: string;
 } {
-  const start = new Date(startIso);
-  const end = new Date(endIso);
-  if (Number.isNaN(start.getTime()) || Number.isNaN(end.getTime())) {
-    return { dateLabel: "Date inconnue", timeLabel: "—" };
+  if (typeof startIso === "string" && typeof endIso === "string") {
+    const start = new Date(startIso);
+    const end = new Date(endIso);
+    if (!Number.isNaN(start.getTime()) && !Number.isNaN(end.getTime())) {
+      const rawDate = format(start, "EEEE d MMMM yyyy", { locale: fr });
+      const dateLabel = rawDate.charAt(0).toUpperCase() + rawDate.slice(1);
+      const timeLabel = `${format(start, "HH:mm")} – ${format(end, "HH:mm")}`;
+      return { dateLabel, timeLabel };
+    }
   }
-  const rawDate = format(start, "EEEE d MMMM yyyy", { locale: fr });
-  const dateLabel = rawDate.charAt(0).toUpperCase() + rawDate.slice(1);
-  const timeLabel = `${format(start, "HH:mm")} – ${format(end, "HH:mm")}`;
-  return { dateLabel, timeLabel };
+
+  const startFr = parseFrenchEventPart(startIso);
+  const endFr = parseFrenchEventPart(endIso);
+  if (startFr || endFr) {
+    const dateLabel = startFr?.dateText || endFr?.dateText || "Date inconnue";
+    const timeLabel =
+      startFr && endFr
+        ? `${startFr.timeText} – ${endFr.timeText}`
+        : startFr?.timeText || endFr?.timeText || "—";
+    return { dateLabel, timeLabel };
+  }
+
+  return { dateLabel: "Date inconnue", timeLabel: "—" };
 }
 
 function getFocusableElements(container: HTMLElement): HTMLElement[] {
@@ -205,13 +235,27 @@ function EventDetailModalContent({
       ? fetchedDetails
       : null;
 
-  const timeInfo = details
-    ? formatEventDateTime(details.start, details.end)
-    : null;
+  const rooms = Array.isArray(details?.rooms) ? details.rooms : [];
+  const teachers = Array.isArray(details?.teachers) ? details.teachers : [];
+  const groups = Array.isArray(details?.groups) ? details.groups : [];
+  const students = Array.isArray(details?.students) ? details.students : [];
+
+  const isEmptyDetails =
+    !details ||
+    (!details.courseName &&
+      !details.subject &&
+      !details.start &&
+      rooms.length === 0 &&
+      teachers.length === 0);
+
+  const timeInfo =
+    details && !isEmptyDetails
+      ? formatEventDateTime(details.start, details.end)
+      : null;
 
   return (
     <div
-      className="fixed inset-0 z-50 flex items-end justify-center bg-black/50 p-0 backdrop-blur-xs sm:items-center sm:p-4"
+      className="fixed inset-0 z-50 flex items-end justify-center bg-[#0b0e18]/65 p-0 backdrop-blur-xs sm:items-center sm:p-4"
       role="dialog"
       aria-modal="true"
       aria-labelledby="event-detail-title"
@@ -220,32 +264,32 @@ function EventDetailModalContent({
       <div
         ref={dialogRef}
         tabIndex={-1}
-        className="relative flex max-h-[90vh] w-full flex-col overflow-hidden rounded-t-2xl border border-[var(--border-subtle)] bg-[var(--bg-surface)] text-[var(--text-primary)] shadow-2xl outline-none sm:max-w-lg sm:rounded-2xl"
+        className="relative flex max-h-[90vh] w-full flex-col overflow-hidden rounded-t-2xl border border-[var(--border-subtle)] bg-[var(--bg-surface)] text-[var(--text-primary)] shadow-[0_24px_60px_-8px_rgba(11,14,24,0.45)] outline-none sm:max-w-lg sm:rounded-2xl"
         onClick={(e) => e.stopPropagation()}
       >
         {/* Header */}
-        <div className="flex items-start justify-between gap-3 border-b border-[var(--border-subtle)] bg-[#26264c] px-5 py-4 text-white dark:bg-[#14162b]">
+        <div className="flex items-start justify-between gap-3 border-b border-white/10 bg-[#1e2042] px-5 py-4 text-white dark:bg-[#131827] dark:border-[var(--border-subtle)]">
           <div className="min-w-0 flex-1">
             <div className="mb-1.5 flex flex-wrap items-center gap-2">
               {details?.type && (
-                <span className="inline-flex items-center rounded-md bg-white/15 px-2 py-0.5 text-xs font-semibold uppercase tracking-wide text-[#80b8d3]">
+                <span className="mono-num inline-flex items-center rounded border border-[#80b8d3]/35 bg-[#80b8d3]/15 px-2 py-0.5 text-[11px] font-semibold uppercase tracking-wide text-[#80b8d3]">
                   {details.type}
                 </span>
               )}
               {details?.status && (
-                <span className="inline-flex items-center rounded-md bg-emerald-500/20 px-2 py-0.5 text-xs font-medium text-emerald-200">
+                <span className="mono-num inline-flex items-center rounded border border-[#34c774]/30 bg-[#34c774]/15 px-2 py-0.5 text-[11px] font-medium text-[#34c774]">
                   {details.status}
                 </span>
               )}
               {details?.isPaper && (
-                <span className="inline-flex items-center rounded-md bg-[#e70021]/90 px-2 py-0.5 text-xs font-semibold text-white">
+                <span className="mono-num inline-flex items-center rounded bg-[#e70021] px-2 py-0.5 text-[11px] font-semibold text-white">
                   Épreuve papier
                 </span>
               )}
             </div>
             <h2
               id="event-detail-title"
-              className="font-display text-lg font-bold leading-snug text-white"
+              className="font-display text-lg font-bold leading-snug text-white [overflow-wrap:anywhere]"
             >
               {details
                 ? details.courseName || details.subject || "Détail du cours"
@@ -260,7 +304,7 @@ function EventDetailModalContent({
             type="button"
             onClick={onClose}
             aria-label="Fermer"
-            className="flex min-h-[44px] min-w-[44px] shrink-0 items-center justify-center rounded-xl text-white/80 transition-colors hover:bg-white/10 hover:text-white cursor-pointer"
+            className="flex min-h-[44px] min-w-[44px] shrink-0 items-center justify-center rounded-lg text-white/80 transition-colors hover:bg-white/10 hover:text-white cursor-pointer"
           >
             <X className="h-5 w-5" />
           </button>
@@ -278,7 +322,7 @@ function EventDetailModalContent({
           ) : error ? (
             <div
               role="alert"
-              className="flex flex-col items-center gap-3 rounded-xl border border-red-200 bg-red-50 p-5 text-center text-red-800 dark:border-red-900/50 dark:bg-red-950/40 dark:text-red-200"
+              className="flex flex-col items-center gap-3 rounded-xl border border-[#e70021]/30 bg-[var(--status-danger-soft)] p-5 text-center text-[var(--status-danger)]"
             >
               <AlertCircle className="h-6 w-6 shrink-0" />
               <p className="text-sm font-medium">{error}</p>
@@ -288,28 +332,31 @@ function EventDetailModalContent({
                   setFetchedForId(null);
                   setRetryTick((t) => t + 1);
                 }}
-                className="inline-flex min-h-[44px] items-center gap-2 rounded-xl bg-[#e70021] px-4 py-2 text-sm font-semibold text-white transition-colors hover:bg-[#b4001a] cursor-pointer"
+                className="inline-flex min-h-[44px] items-center gap-2 rounded-lg bg-[#e70021] px-4 py-2 text-sm font-semibold text-white transition-colors hover:bg-[#b4001a] cursor-pointer"
               >
                 <RefreshCw className="h-4 w-4" />
                 Réessayer
               </button>
             </div>
-          ) : !details ? (
+          ) : isEmptyDetails ? (
             <div className="py-8 text-center text-sm text-[var(--text-secondary)]">
-              Aucun détail disponible pour cet événement.
+              Détails indisponibles pour ce créneau (ouvrez la semaine
+              correspondante dans l&apos;agenda).
             </div>
           ) : (
             <div className="space-y-4">
               {/* Date & Time */}
               {timeInfo && (
-                <div className="grid grid-cols-1 gap-3 rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-page)] p-3.5 sm:grid-cols-2">
+                <div className="grid grid-cols-1 gap-3 rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-elevated)] p-3.5 sm:grid-cols-2">
                   <div className="flex items-center gap-2.5 text-sm">
-                    <Calendar className="h-4 w-4 shrink-0 text-[#e70021]" />
-                    <span className="font-medium">{timeInfo.dateLabel}</span>
+                    <Calendar className="h-4 w-4 shrink-0 text-[#e70021] dark:text-[#ff3b52]" />
+                    <span className="font-medium text-[var(--text-primary)]">
+                      {timeInfo.dateLabel}
+                    </span>
                   </div>
                   <div className="flex items-center gap-2.5 text-sm">
-                    <Clock className="h-4 w-4 shrink-0 text-[#80b8d3]" />
-                    <span className="font-semibold tabular-nums">
+                    <Clock className="h-4 w-4 shrink-0 text-[#3a8fb7] dark:text-[#80b8d3]" />
+                    <span className="mono-num font-semibold text-[var(--text-primary)]">
                       {timeInfo.timeLabel}
                     </span>
                   </div>
@@ -317,65 +364,71 @@ function EventDetailModalContent({
               )}
 
               {/* Metadata List */}
-              <dl className="space-y-3 text-sm">
-                {Array.isArray(details.rooms) && details.rooms.length > 0 && (
-                  <div className="flex items-start gap-3">
-                    <MapPin className="mt-0.5 h-4 w-4 shrink-0 text-[var(--text-secondary)]" />
-                    <div>
-                      <dt className="text-xs font-medium text-[var(--text-secondary)]">
+              <dl className="divide-y divide-[var(--border-subtle)] rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-surface)] text-sm">
+                {rooms.length > 0 && (
+                  <div className="flex items-start gap-3 px-4 py-3">
+                    <MapPin className="mt-0.5 h-4 w-4 shrink-0 text-[var(--text-muted)]" />
+                    <div className="min-w-0">
+                      <dt className="text-[11px] font-semibold uppercase tracking-wider text-[var(--text-muted)]">
                         Salle(s)
                       </dt>
-                      <dd className="font-medium">{details.rooms.join(", ")}</dd>
-                    </div>
-                  </div>
-                )}
-
-                {Array.isArray(details.teachers) && details.teachers.length > 0 && (
-                  <div className="flex items-start gap-3">
-                    <GraduationCap className="mt-0.5 h-4 w-4 shrink-0 text-[var(--text-secondary)]" />
-                    <div>
-                      <dt className="text-xs font-medium text-[var(--text-secondary)]">
-                        Enseignant(s)
-                      </dt>
-                      <dd className="font-medium">
-                        {details.teachers.join(", ")}
+                      <dd className="mt-0.5 font-medium text-[var(--text-primary)] [overflow-wrap:anywhere]">
+                        {rooms.join(", ")}
                       </dd>
                     </div>
                   </div>
                 )}
 
-                {Array.isArray(details.groups) && details.groups.length > 0 && (
-                  <div className="flex items-start gap-3">
-                    <Users className="mt-0.5 h-4 w-4 shrink-0 text-[var(--text-secondary)]" />
-                    <div>
-                      <dt className="text-xs font-medium text-[var(--text-secondary)]">
+                {teachers.length > 0 && (
+                  <div className="flex items-start gap-3 px-4 py-3">
+                    <GraduationCap className="mt-0.5 h-4 w-4 shrink-0 text-[var(--text-muted)]" />
+                    <div className="min-w-0">
+                      <dt className="text-[11px] font-semibold uppercase tracking-wider text-[var(--text-muted)]">
+                        Enseignant(s)
+                      </dt>
+                      <dd className="mt-0.5 font-medium text-[var(--text-primary)] [overflow-wrap:anywhere]">
+                        {teachers.join(", ")}
+                      </dd>
+                    </div>
+                  </div>
+                )}
+
+                {groups.length > 0 && (
+                  <div className="flex items-start gap-3 px-4 py-3">
+                    <Users className="mt-0.5 h-4 w-4 shrink-0 text-[var(--text-muted)]" />
+                    <div className="min-w-0">
+                      <dt className="text-[11px] font-semibold uppercase tracking-wider text-[var(--text-muted)]">
                         Groupe(s)
                       </dt>
-                      <dd className="font-medium">{details.groups.join(", ")}</dd>
+                      <dd className="mt-0.5 font-medium text-[var(--text-primary)] [overflow-wrap:anywhere]">
+                        {groups.join(", ")}
+                      </dd>
                     </div>
                   </div>
                 )}
 
                 {details.module && (
-                  <div className="flex items-start gap-3">
-                    <BookOpen className="mt-0.5 h-4 w-4 shrink-0 text-[var(--text-secondary)]" />
-                    <div>
-                      <dt className="text-xs font-medium text-[var(--text-secondary)]">
+                  <div className="flex items-start gap-3 px-4 py-3">
+                    <BookOpen className="mt-0.5 h-4 w-4 shrink-0 text-[var(--text-muted)]" />
+                    <div className="min-w-0">
+                      <dt className="text-[11px] font-semibold uppercase tracking-wider text-[var(--text-muted)]">
                         Module
                       </dt>
-                      <dd className="font-medium">{details.module}</dd>
+                      <dd className="mt-0.5 font-medium text-[var(--text-primary)] [overflow-wrap:anywhere]">
+                        {details.module}
+                      </dd>
                     </div>
                   </div>
                 )}
 
                 {details.description && (
-                  <div className="flex items-start gap-3">
-                    <FileText className="mt-0.5 h-4 w-4 shrink-0 text-[var(--text-secondary)]" />
-                    <div>
-                      <dt className="text-xs font-medium text-[var(--text-secondary)]">
+                  <div className="flex items-start gap-3 px-4 py-3">
+                    <FileText className="mt-0.5 h-4 w-4 shrink-0 text-[var(--text-muted)]" />
+                    <div className="min-w-0">
+                      <dt className="text-[11px] font-semibold uppercase tracking-wider text-[var(--text-muted)]">
                         Description
                       </dt>
-                      <dd className="whitespace-pre-line text-[var(--text-primary)]">
+                      <dd className="mt-0.5 whitespace-pre-line text-[var(--text-primary)] [overflow-wrap:anywhere]">
                         {details.description}
                       </dd>
                     </div>
@@ -384,8 +437,8 @@ function EventDetailModalContent({
               </dl>
 
               {/* Expandable Students List */}
-              {Array.isArray(details.students) && details.students.length > 0 && (
-                <div className="rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-page)]">
+              {students.length > 0 && (
+                <div className="overflow-hidden rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-elevated)]">
                   <button
                     type="button"
                     onClick={() => setShowStudents((prev) => !prev)}
@@ -393,20 +446,18 @@ function EventDetailModalContent({
                     className="flex min-h-[44px] w-full items-center justify-between px-4 py-2.5 text-sm font-medium text-[var(--text-primary)] transition-colors hover:bg-[var(--border-subtle)]/40 cursor-pointer"
                   >
                     <span className="flex items-center gap-2">
-                      <Users className="h-4 w-4 text-[var(--text-secondary)]" />
-                      <span>
-                        Étudiants inscrits ({details.students.length})
-                      </span>
+                      <Users className="h-4 w-4 text-[var(--text-muted)]" />
+                      <span>Étudiants inscrits ({students.length})</span>
                     </span>
                     {showStudents ? (
-                      <ChevronUp className="h-4 w-4 text-[var(--text-secondary)]" />
+                      <ChevronUp className="h-4 w-4 text-[var(--text-muted)]" />
                     ) : (
-                      <ChevronDown className="h-4 w-4 text-[var(--text-secondary)]" />
+                      <ChevronDown className="h-4 w-4 text-[var(--text-muted)]" />
                     )}
                   </button>
                   {showStudents && (
-                    <ul className="max-h-48 divide-y divide-[var(--border-subtle)] overflow-y-auto border-t border-[var(--border-subtle)] px-4 py-1 text-sm">
-                      {details.students.map((student, idx) => (
+                    <ul className="max-h-48 divide-y divide-[var(--border-subtle)] overflow-y-auto border-t border-[var(--border-subtle)] bg-[var(--bg-surface)] px-4 py-1 text-sm">
+                      {students.map((student, idx) => (
                         <li key={`${student}-${idx}`} className="py-2">
                           {student}
                         </li>

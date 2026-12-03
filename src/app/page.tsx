@@ -17,6 +17,11 @@ import {
 } from "lucide-react";
 import { AppShell } from "@/components/layout/AppShell";
 import { EventDetailModal } from "@/components/agenda/EventDetailModal";
+import {
+  COURSE_TYPE_STYLES,
+  CourseTypeBadge,
+  EctsSegmentedBar,
+} from "@/components/ui/AcademicWidgets";
 import { useAuth } from "@/context/AuthContext";
 import {
   CACHE_TTL,
@@ -35,7 +40,6 @@ import {
 import {
   getCurrentOrNextCourse,
   groupEventsByDay,
-  type CourseColorKey,
 } from "@/lib/agenda-parser";
 import {
   autoDetectCursus,
@@ -43,6 +47,7 @@ import {
   parseGradeValue,
   stripYearPrefix,
 } from "@/lib/grades-engine";
+import { useSavedCursus } from "@/lib/cursus-storage";
 import { getStructure } from "@/data/structures_notes";
 import type {
   Absence,
@@ -60,7 +65,14 @@ interface DashboardData {
   absences: Absence[];
 }
 
-function getCurrentWeekBounds(): { startMs: number; endMs: number } {
+const MINI_CAL_DAYS = ["L", "M", "M", "J", "V", "S"];
+
+function getCurrentWeekBounds(): {
+  monday: Date;
+  startMs: number;
+  endMs: number;
+  days: Date[];
+} {
   const now = new Date();
   const monday = new Date(now.getFullYear(), now.getMonth(), now.getDate());
   const day = monday.getDay();
@@ -72,7 +84,20 @@ function getCurrentWeekBounds(): { startMs: number; endMs: number } {
   sunday.setDate(monday.getDate() + 6);
   sunday.setHours(23, 59, 59, 999);
 
-  return { startMs: monday.getTime(), endMs: sunday.getTime() };
+  const days = Array.from({ length: 6 }, (_, i) => {
+    const d = new Date(monday);
+    d.setDate(monday.getDate() + i);
+    return d;
+  });
+
+  return { monday, startMs: monday.getTime(), endMs: sunday.getTime(), days };
+}
+
+function toDateKey(date: Date): string {
+  const y = date.getFullYear();
+  const m = String(date.getMonth() + 1).padStart(2, "0");
+  const d = String(date.getDate()).padStart(2, "0");
+  return `${y}-${m}-${d}`;
 }
 
 function parseFrenchDateMs(dateStr: unknown): number {
@@ -110,15 +135,6 @@ function isAbsenceJustified(reason: unknown): boolean {
   return true;
 }
 
-const COURSE_BADGE_STYLES: Record<CourseColorKey, string> = {
-  cm: "bg-[#26264c]/10 text-[#26264c] dark:bg-[#80b8d3]/15 dark:text-[#80b8d3]",
-  td: "bg-sky-500/12 text-sky-700 dark:bg-sky-400/15 dark:text-sky-300",
-  tp: "bg-emerald-500/12 text-emerald-700 dark:bg-emerald-400/15 dark:text-emerald-300",
-  exam: "bg-[#e70021]/12 text-[#e70021] dark:bg-[#ff3b52]/15 dark:text-[#ff3b52]",
-  projet: "bg-amber-500/12 text-amber-700 dark:bg-amber-400/15 dark:text-amber-300",
-  autre: "bg-slate-500/12 text-slate-700 dark:bg-slate-400/15 dark:text-slate-300",
-};
-
 export default function DashboardPage() {
   const {
     token,
@@ -134,6 +150,12 @@ export default function DashboardPage() {
   const [error, setError] = useState<string | null>(null);
   const [retryTick, setRetryTick] = useState(0);
   const [selectedEventId, setSelectedEventId] = useState<string | null>(null);
+  const [nowMs, setNowMs] = useState<number>(() => Date.now());
+
+  useEffect(() => {
+    const id = window.setInterval(() => setNowMs(Date.now()), 60_000);
+    return () => window.clearInterval(id);
+  }, []);
 
   useEffect(() => {
     if (isLoading || !isAuthenticated || isDemo || !token) return;
@@ -279,52 +301,83 @@ export default function DashboardPage() {
     return raw.charAt(0).toUpperCase() + raw.slice(1);
   }, []);
 
+  const currentWeek = useMemo(() => getCurrentWeekBounds(), []);
+  const todayKey = useMemo(() => toDateKey(new Date()), []);
+
   const currentOrNext = useMemo(
     () => getCurrentOrNextCourse(data.agenda),
     [data.agenda]
   );
 
-  const todayCourses = useMemo(() => {
-    const now = new Date();
-    const todayKey = `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, "0")}-${String(now.getDate()).padStart(2, "0")}`;
-    const grouped = groupEventsByDay(data.agenda);
-    return grouped[todayKey] ?? [];
-  }, [data.agenda]);
+  const courseProgressPct = useMemo(() => {
+    if (currentOrNext.status !== "current" || !currentOrNext.event) return null;
+    const startMs = currentOrNext.event.start.getTime();
+    const endMs = currentOrNext.event.end.getTime();
+    const total = endMs - startMs;
+    if (total <= 0) return null;
+    const elapsed = nowMs - startMs;
+    return Math.max(4, Math.min(100, Math.round((elapsed / total) * 100)));
+  }, [currentOrNext, nowMs]);
+
+  const groupedByDay = useMemo(
+    () => groupEventsByDay(data.agenda),
+    [data.agenda]
+  );
+
+  const todayCourses = useMemo(
+    () => groupedByDay[todayKey] ?? [],
+    [groupedByDay, todayKey]
+  );
+
+  const savedCursus = useSavedCursus();
 
   const detectedCursus = useMemo(
     () => autoDetectCursus(data.notations),
     [data.notations]
   );
 
+  const activeCursus = useMemo(
+    () => savedCursus ?? detectedCursus,
+    [savedCursus, detectedCursus]
+  );
+
   const gradeResult = useMemo(() => {
-    if (!detectedCursus) return null;
+    if (!activeCursus) return null;
     const structure = getStructure(
-      detectedCursus.year,
-      detectedCursus.semester,
-      detectedCursus.major
+      activeCursus.year,
+      activeCursus.semester,
+      activeCursus.major
     );
     if (structure.length === 0) return null;
     return computeGrades(structure, {
       notations: data.notations,
       classNotations: data.classNotations,
       showRattrapages: false,
-      semesterFilter: detectedCursus.semester,
+      semesterFilter: activeCursus.semester,
     });
-  }, [detectedCursus, data.notations, data.classNotations]);
+  }, [activeCursus, data.notations, data.classNotations]);
 
   const absenceStats = useMemo(() => {
     let totalMinutes = 0;
     let unjustified = 0;
+    let justified = 0;
     for (const abs of data.absences) {
       totalMinutes += parseDurationMinutes(abs.duration);
       if (!isAbsenceJustified(abs.reason)) {
         unjustified += 1;
+      } else {
+        justified += 1;
       }
     }
+    const total = data.absences.length;
+    const justifiedPct =
+      total > 0 ? Math.round((justified / total) * 100) : 100;
     return {
-      total: data.absences.length,
+      total,
       durationLabel: formatTotalMinutes(totalMinutes),
       unjustified,
+      justified,
+      justifiedPct,
     };
   }, [data.absences]);
 
@@ -344,22 +397,25 @@ export default function DashboardPage() {
         value: parseGradeValue(n.note),
         dateMs: parseFrenchDateMs(n.date),
       }))
-      .filter((item): item is { notation: Notation; value: number; dateMs: number } =>
-        item.value !== null
+      .filter(
+        (item): item is { notation: Notation; value: number; dateMs: number } =>
+          item.value !== null
       )
       .sort((a, b) => b.dateMs - a.dateMs)
-      .slice(0, 4)
+      .slice(0, 5)
       .map((item) => {
         const code =
           typeof item.notation.code === "string"
             ? item.notation.code.trim()
             : "";
+        const classAvg =
+          (code
+            ? classAvgMap.get(code) ?? classAvgMap.get(stripYearPrefix(code))
+            : undefined) ?? null;
         return {
           ...item,
-          classAvg:
-            (code
-              ? classAvgMap.get(code) ?? classAvgMap.get(stripYearPrefix(code))
-              : undefined) ?? null,
+          classAvg,
+          deltaVsClass: classAvg !== null ? item.value - classAvg : null,
         };
       });
   }, [data.notations, data.classNotations]);
@@ -369,44 +425,44 @@ export default function DashboardPage() {
   return (
     <AppShell title="Accueil">
       <div className="space-y-6">
-        {/* Greeting Banner */}
-        <section className="relative overflow-hidden rounded-2xl bg-[#26264c] px-5 py-6 text-white shadow-md dark:bg-[#14162b] sm:px-6">
-          <div className="relative z-10 flex flex-col gap-1 sm:flex-row sm:items-center sm:justify-between">
-            <div>
-              <h2 className="font-display text-2xl font-bold tracking-tight text-white">
-                {firstName ? `Bonjour ${firstName}` : "Bonjour"}
-              </h2>
-              <p className="mt-1 text-sm text-[#80b8d3]">{todayFormatted}</p>
-            </div>
-            {detectedCursus && (
-              <div className="mt-2 inline-flex w-fit items-center gap-2 rounded-xl bg-white/10 px-3 py-1.5 text-xs font-medium text-white/90 sm:mt-0">
-                <GraduationCap className="h-4 w-4 text-[#80b8d3]" />
-                <span>
-                  {detectedCursus.year} · {detectedCursus.semester} ·{" "}
-                  {detectedCursus.major}
-                </span>
-              </div>
-            )}
+        {/* Editorial Greeting Header */}
+        <section className="flex flex-col gap-3 border-b border-[var(--border-subtle)] pb-4 sm:flex-row sm:items-end sm:justify-between">
+          <div>
+            <p className="text-[11px] font-semibold uppercase tracking-[0.07em] text-[var(--text-muted)]">
+              {todayFormatted}
+            </p>
+            <h2 className="mt-1 font-display text-2xl font-bold tracking-tight text-[var(--text-primary)] sm:text-[28px]">
+              {firstName ? `Bonjour ${firstName}` : "Bonjour"}
+            </h2>
           </div>
-          <div
-            aria-hidden="true"
-            className="pointer-events-none absolute -right-10 -top-10 h-36 w-36 rounded-full bg-[#e70021]/20 blur-2xl"
-          />
+
+          {activeCursus && (
+            <Link
+              href="/profil"
+              className="inline-flex w-fit items-center gap-2 rounded-lg border border-[var(--border-subtle)] bg-[var(--bg-surface)] px-3 py-1.5 shadow-xs transition-colors hover:border-[var(--border-strong)] hover:bg-[var(--bg-elevated)]"
+            >
+              <GraduationCap className="h-4 w-4 shrink-0 text-[#3a8fb7] dark:text-[#80b8d3]" />
+              <span className="mono-num text-xs font-semibold text-[var(--text-primary)]">
+                {activeCursus.year} · {activeCursus.semester} ·{" "}
+                {activeCursus.major}
+              </span>
+            </Link>
+          )}
         </section>
 
         {error && (
           <div
             role="alert"
-            className="flex flex-col items-start justify-between gap-3 rounded-2xl border border-red-200 bg-red-50 p-4 text-sm text-red-800 sm:flex-row sm:items-center dark:border-red-900/50 dark:bg-red-950/40 dark:text-red-200"
+            className="flex flex-col items-start justify-between gap-3 rounded-xl border border-[#e70021]/30 bg-[var(--status-danger-soft)] p-4 text-sm text-[var(--status-danger)] sm:flex-row sm:items-center"
           >
             <div className="flex items-center gap-2.5">
-              <AlertCircle className="h-5 w-5 shrink-0 text-[#e70021]" />
+              <AlertCircle className="h-5 w-5 shrink-0" />
               <span>{error}</span>
             </div>
             <button
               type="button"
               onClick={() => setRetryTick((t) => t + 1)}
-              className="inline-flex min-h-[44px] shrink-0 items-center gap-2 rounded-xl bg-[#e70021] px-4 py-2 text-xs font-semibold text-white hover:bg-[#b4001a] cursor-pointer"
+              className="inline-flex min-h-[44px] shrink-0 items-center gap-2 rounded-lg bg-[#e70021] px-4 py-2 text-xs font-semibold text-white hover:bg-[#b4001a] cursor-pointer"
             >
               <RefreshCw className="h-3.5 w-3.5" />
               Réessayer
@@ -414,9 +470,9 @@ export default function DashboardPage() {
           </div>
         )}
 
-        {/* Current / Next Course Card */}
+        {/* ROW 1: Full-Width Current / Next Course */}
         <section aria-label="Cours en cours ou à venir">
-          <div className="mb-3 flex items-center justify-between">
+          <div className="mb-2.5 flex items-center justify-between">
             <h3 className="font-display text-base font-bold text-[var(--text-primary)]">
               {currentOrNext.status === "current"
                 ? "Cours en cours"
@@ -424,7 +480,7 @@ export default function DashboardPage() {
             </h3>
             <Link
               href="/agenda"
-              className="inline-flex min-h-[44px] items-center gap-1 text-xs font-semibold text-[#e70021] hover:underline dark:text-[#ff3b52]"
+              className="inline-flex min-h-[44px] items-center gap-1.5 text-xs font-semibold text-[#e70021] hover:underline dark:text-[#ff3b52]"
             >
               <span>Voir l&apos;agenda</span>
               <ArrowRight className="h-3.5 w-3.5" />
@@ -432,227 +488,392 @@ export default function DashboardPage() {
           </div>
 
           {isFetching && !fetchedData && !isDemo ? (
-            <div className="h-28 animate-pulse rounded-2xl border border-[var(--border-subtle)] bg-[var(--bg-surface)]" />
+            <div className="h-36 animate-pulse rounded-2xl border border-[var(--border-subtle)] bg-[var(--bg-surface)]" />
           ) : currentOrNext.event ? (
             <button
               type="button"
               onClick={() => setSelectedEventId(currentOrNext.event!.id)}
-              className="w-full rounded-2xl border border-[var(--border-subtle)] bg-[var(--bg-surface)] p-4 text-left shadow-xs transition-all hover:border-[#26264c]/40 hover:shadow-md dark:hover:border-[#80b8d3]/40 cursor-pointer"
+              className={`surface-card group flex w-full flex-col justify-between rounded-2xl border-l-4 ${
+                COURSE_TYPE_STYLES[currentOrNext.event.colorKey].border
+              } p-5 text-left transition-all hover:border-[var(--border-strong)] cursor-pointer`}
             >
               <div className="flex flex-wrap items-center justify-between gap-2">
-                <div className="flex items-center gap-2">
+                <div className="flex flex-wrap items-center gap-2">
                   <span
-                    className={`inline-flex items-center rounded-lg px-2.5 py-1 text-xs font-semibold ${
+                    className={`mono-num inline-flex items-center gap-1.5 rounded px-2 py-0.5 text-[11px] font-bold uppercase tracking-wide ${
                       currentOrNext.status === "current"
                         ? "bg-[#e70021] text-white"
-                        : "bg-[#26264c] text-white dark:bg-[#80b8d3] dark:text-[#0f1120]"
+                        : "bg-[#26264c] text-white dark:bg-[#80b8d3] dark:text-[#0b0e18]"
                     }`}
                   >
+                    {currentOrNext.status === "current" && (
+                      <span
+                        aria-hidden="true"
+                        className="h-1.5 w-1.5 rounded-full bg-white"
+                      />
+                    )}
                     {currentOrNext.status === "current"
                       ? "En cours"
                       : "À venir"}
                   </span>
-                  <span
-                    className={`inline-flex items-center rounded-lg px-2 py-1 text-xs font-semibold ${
-                      COURSE_BADGE_STYLES[currentOrNext.event.colorKey]
-                    }`}
-                  >
-                    {currentOrNext.event.type}
-                  </span>
+                  <CourseTypeBadge
+                    type={currentOrNext.event.type}
+                    colorKey={currentOrNext.event.colorKey}
+                  />
                 </div>
-                <span className="text-sm font-semibold tabular-nums text-[var(--text-primary)]">
-                  {currentOrNext.event.startTime} – {currentOrNext.event.endTime}
+
+                <span className="mono-num text-sm font-semibold text-[var(--text-primary)]">
+                  {currentOrNext.event.startTime} –{" "}
+                  {currentOrNext.event.endTime}
                 </span>
               </div>
 
-              <p className="mt-2.5 font-display text-lg font-bold text-[var(--text-primary)]">
-                {currentOrNext.event.courseName}
-              </p>
+              <div className="mt-3 flex flex-col gap-2 sm:flex-row sm:items-center sm:justify-between">
+                <p className="font-display text-xl font-bold leading-snug text-[var(--text-primary)] transition-colors group-hover:text-[#e70021] dark:group-hover:text-[#ff3b52]">
+                  {currentOrNext.event.courseName}
+                </p>
 
-              <div className="mt-2 flex flex-wrap items-center gap-x-4 gap-y-1 text-xs text-[var(--text-secondary)]">
-                {currentOrNext.event.room && (
-                  <span className="inline-flex items-center gap-1.5">
-                    <MapPin className="h-3.5 w-3.5" />
-                    {currentOrNext.event.room}
-                  </span>
-                )}
-                {currentOrNext.event.teacher && (
-                  <span className="inline-flex items-center gap-1.5">
-                    <User className="h-3.5 w-3.5" />
-                    {currentOrNext.event.teacher}
-                  </span>
-                )}
+                <div className="flex flex-wrap items-center gap-x-5 gap-y-1.5 text-xs text-[var(--text-secondary)]">
+                  {currentOrNext.event.room && (
+                    <span className="inline-flex items-center gap-1.5 font-medium text-[var(--text-primary)]">
+                      <MapPin className="h-3.5 w-3.5 text-[#e70021] dark:text-[#ff3b52]" />
+                      {currentOrNext.event.room}
+                    </span>
+                  )}
+                  {currentOrNext.event.teacher && (
+                    <span className="inline-flex items-center gap-1.5">
+                      <User className="h-3.5 w-3.5 text-[var(--text-muted)]" />
+                      {currentOrNext.event.teacher}
+                    </span>
+                  )}
+                </div>
               </div>
+
+              {courseProgressPct !== null && (
+                <div className="mt-4 space-y-1">
+                  <div className="flex items-center justify-between text-[11px]">
+                    <span className="text-[var(--text-muted)]">
+                      Progression de la séance
+                    </span>
+                    <span className="mono-num font-semibold text-[var(--text-primary)]">
+                      {courseProgressPct}%
+                    </span>
+                  </div>
+                  <div className="h-1.5 w-full overflow-hidden rounded-full bg-[var(--bg-elevated)]">
+                    <div
+                      className="h-full rounded-full bg-[#e70021] dark:bg-[#ff3b52]"
+                      style={{ width: `${courseProgressPct}%` }}
+                    />
+                  </div>
+                </div>
+              )}
             </button>
           ) : (
-            <div className="rounded-2xl border border-[var(--border-subtle)] bg-[var(--bg-surface)] p-5 text-center text-sm text-[var(--text-secondary)]">
-              Aucun cours à venir cette semaine.
+            <div className="surface-card flex flex-col items-center justify-center gap-2 rounded-2xl p-6 text-center text-sm text-[var(--text-secondary)]">
+              <Calendar className="h-5 w-5 text-[var(--text-muted)]" />
+              <span>Aucun cours à venir cette semaine.</span>
             </div>
           )}
         </section>
 
-        {/* Quick KPIs */}
+        {/* ROW 2: Moyenne & ECTS + Absences (2 equal columns) */}
         <section
           aria-label="Indicateurs clés"
-          className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-3"
+          className="grid grid-cols-1 items-stretch gap-5 md:grid-cols-2"
         >
           {/* Moyenne & ECTS */}
           <Link
             href="/notes"
-            className="group flex flex-col justify-between rounded-2xl border border-[var(--border-subtle)] bg-[var(--bg-surface)] p-5 shadow-xs transition-all hover:border-[#26264c]/40 hover:shadow-md dark:hover:border-[#80b8d3]/40"
+            className="surface-card group flex h-full flex-col justify-between rounded-2xl p-5 transition-colors hover:border-[var(--border-strong)]"
           >
-            <div className="flex items-center justify-between">
-              <span className="text-xs font-semibold uppercase tracking-wider text-[var(--text-secondary)]">
-                Moyenne &amp; ECTS
-              </span>
-              <GraduationCap className="h-5 w-5 text-[#26264c] dark:text-[#80b8d3]" />
+            <div className="flex items-start justify-between gap-3">
+              <div>
+                <p className="text-[10px] font-semibold uppercase tracking-[0.08em] text-[var(--text-muted)]">
+                  Moyenne &amp; ECTS
+                </p>
+                <div className="mt-2.5 flex items-baseline gap-2">
+                  <span className="mono-num text-[34px] font-bold leading-none tracking-tight text-[var(--text-primary)]">
+                    {gradeResult?.stats.moyenne !== null &&
+                    gradeResult?.stats.moyenne !== undefined
+                      ? gradeResult.stats.moyenne.toFixed(2)
+                      : "—"}
+                  </span>
+                  <span className="mono-num text-sm text-[var(--text-secondary)]">
+                    / 20
+                  </span>
+                </div>
+              </div>
+              <div className="flex items-center gap-2">
+                <GraduationCap className="h-5 w-5 shrink-0 text-[#3a8fb7] dark:text-[#80b8d3]" />
+                <ArrowRight className="h-4 w-4 text-[var(--text-muted)] transition-transform group-hover:translate-x-0.5" />
+              </div>
             </div>
-            <div className="mt-3 flex items-baseline gap-2">
-              <span className="font-display text-3xl font-bold tabular-nums text-[var(--text-primary)]">
-                {gradeResult?.stats.moyenne !== null &&
-                gradeResult?.stats.moyenne !== undefined
-                  ? gradeResult.stats.moyenne.toFixed(2)
-                  : "—"}
-              </span>
-              <span className="text-sm text-[var(--text-secondary)]">/ 20</span>
-            </div>
-            <div className="mt-2 flex items-center justify-between text-xs text-[var(--text-secondary)]">
-              <span className="tabular-nums">
-                {gradeResult
-                  ? `${gradeResult.stats.ects} / ${gradeResult.stats.totalEcts} ECTS validés`
-                  : "Cursus non détecté"}
-              </span>
-              <ArrowRight className="h-3.5 w-3.5 transition-transform group-hover:translate-x-0.5" />
+
+            <div className="mt-5">
+              {gradeResult ? (
+                <EctsSegmentedBar
+                  ues={gradeResult.ues}
+                  ects={gradeResult.stats.ects}
+                  totalEcts={gradeResult.stats.totalEcts}
+                  surface="default"
+                />
+              ) : (
+                <p className="text-xs text-[var(--text-secondary)]">
+                  Cursus non détecté — ouvrez Profil pour sélectionner votre
+                  cursus.
+                </p>
+              )}
             </div>
           </Link>
 
           {/* Absences */}
           <Link
             href="/absences"
-            className="group flex flex-col justify-between rounded-2xl border border-[var(--border-subtle)] bg-[var(--bg-surface)] p-5 shadow-xs transition-all hover:border-[#26264c]/40 hover:shadow-md dark:hover:border-[#80b8d3]/40"
+            className="surface-card group flex h-full flex-col justify-between rounded-2xl p-5 transition-colors hover:border-[var(--border-strong)]"
           >
-            <div className="flex items-center justify-between">
-              <span className="text-xs font-semibold uppercase tracking-wider text-[var(--text-secondary)]">
-                Absences
-              </span>
-              <Clock className="h-5 w-5 text-[#e70021] dark:text-[#ff3b52]" />
+            <div className="flex items-start justify-between gap-3">
+              <div>
+                <p className="text-[10px] font-semibold uppercase tracking-[0.08em] text-[var(--text-muted)]">
+                  Absences
+                </p>
+                <div className="mt-2.5 flex items-baseline gap-2.5">
+                  <span className="mono-num text-[34px] font-bold leading-none tracking-tight text-[var(--text-primary)]">
+                    {absenceStats.total}
+                  </span>
+                  <span className="mono-num text-sm font-medium text-[var(--text-secondary)]">
+                    ({absenceStats.durationLabel})
+                  </span>
+                </div>
+              </div>
+              <div className="flex items-center gap-2">
+                <Clock className="h-5 w-5 text-[#e70021] dark:text-[#ff3b52]" />
+                <ArrowRight className="h-4 w-4 text-[var(--text-muted)] transition-transform group-hover:translate-x-0.5" />
+              </div>
             </div>
-            <div className="mt-3 flex items-baseline gap-2.5">
-              <span className="font-display text-3xl font-bold tabular-nums text-[var(--text-primary)]">
-                {absenceStats.total}
-              </span>
-              <span className="text-sm font-medium tabular-nums text-[var(--text-secondary)]">
-                ({absenceStats.durationLabel})
-              </span>
-            </div>
-            <div className="mt-2 flex items-center justify-between text-xs">
-              <span
-                className={
-                  absenceStats.unjustified > 0
-                    ? "font-semibold text-[#dc3545] dark:text-[#ff5c6c]"
-                    : "text-[#1f8f4e] dark:text-[#34c774]"
-                }
-              >
-                {absenceStats.unjustified > 0
-                  ? `${absenceStats.unjustified} injustifiée${absenceStats.unjustified > 1 ? "s" : ""}`
-                  : "Toutes justifiées"}
-              </span>
-              <ArrowRight className="h-3.5 w-3.5 text-[var(--text-secondary)] transition-transform group-hover:translate-x-0.5" />
-            </div>
-          </Link>
 
-          {/* Dernières notes */}
-          <Link
-            href="/notes"
-            className="group flex flex-col justify-between rounded-2xl border border-[var(--border-subtle)] bg-[var(--bg-surface)] p-5 shadow-xs transition-all hover:border-[#26264c]/40 hover:shadow-md sm:col-span-2 lg:col-span-1 dark:hover:border-[#80b8d3]/40"
-          >
-            <div className="flex items-center justify-between">
-              <span className="text-xs font-semibold uppercase tracking-wider text-[var(--text-secondary)]">
-                Dernières notes
-              </span>
-              <BookOpen className="h-5 w-5 text-[#80b8d3]" />
+            <div className="mt-5 space-y-2.5 rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-elevated)] px-3.5 py-2.5">
+              <div className="flex items-center justify-between text-xs">
+                <span
+                  className={
+                    absenceStats.unjustified > 0
+                      ? "font-semibold text-[var(--status-danger)]"
+                      : "font-medium text-[var(--status-success)]"
+                  }
+                >
+                  {absenceStats.unjustified > 0
+                    ? `${absenceStats.unjustified} injustifiée${absenceStats.unjustified > 1 ? "s" : ""}`
+                    : "Toutes justifiées"}
+                </span>
+                <span className="mono-num text-[var(--text-secondary)]">
+                  {absenceStats.justified} justifiée
+                  {absenceStats.justified > 1 ? "s" : ""}
+                </span>
+              </div>
+
+              <div className="h-2 w-full overflow-hidden rounded-full bg-[var(--status-danger-soft)]">
+                <div
+                  className="h-full rounded-full bg-[var(--status-success)]"
+                  style={{ width: `${absenceStats.justifiedPct}%` }}
+                />
+              </div>
             </div>
-            {recentGrades.length > 0 ? (
-              <ul className="mt-3 space-y-2">
-                {recentGrades.map((item, idx) => (
-                  <li
-                    key={`${item.notation.code}-${idx}`}
-                    className="flex items-center justify-between gap-2 text-xs"
-                  >
-                    <span className="truncate font-medium text-[var(--text-primary)]">
-                      {item.notation.name}
-                    </span>
-                    <span className="shrink-0 font-semibold tabular-nums text-[var(--text-primary)]">
-                      {item.value.toFixed(2)}
-                      {item.classAvg !== null && (
-                        <span className="ml-1.5 font-normal text-[var(--text-secondary)]">
-                          (cl. {item.classAvg.toFixed(1)})
-                        </span>
-                      )}
-                    </span>
-                  </li>
-                ))}
-              </ul>
-            ) : (
-              <p className="mt-3 text-xs text-[var(--text-secondary)]">
-                Aucune note récente.
-              </p>
-            )}
           </Link>
         </section>
 
-        {/* Today's Schedule Preview */}
-        <section aria-label="Programme du jour">
-          <div className="mb-3 flex items-center justify-between">
-            <h3 className="font-display text-base font-bold text-[var(--text-primary)]">
-              Aujourd&apos;hui
-            </h3>
-            <span className="text-xs text-[var(--text-secondary)] tabular-nums">
-              {todayCourses.length} cours
-            </span>
-          </div>
+        {/* ROW 3: Equal-Height Mini Calendrier + Dernières notes */}
+        <section
+          aria-label="Programme du jour et dernières notes"
+          className="grid grid-cols-1 items-stretch gap-5 lg:grid-cols-2"
+        >
+          {/* Mini Calendrier (Aujourd'hui) */}
+          <div className="surface-card flex h-full flex-col overflow-hidden rounded-2xl">
+            <div className="flex items-center justify-between gap-3 border-b border-[var(--border-subtle)] px-5 py-3.5">
+              <div className="flex items-center gap-2.5">
+                <Calendar className="h-4 w-4 text-[#e70021] dark:text-[#ff3b52]" />
+                <h3 className="font-display text-base font-bold text-[var(--text-primary)]">
+                  Aujourd&apos;hui
+                </h3>
+                <span className="mono-num rounded border border-[var(--border-subtle)] bg-[var(--bg-elevated)] px-2 py-0.5 text-[11px] font-medium text-[var(--text-secondary)]">
+                  {todayCourses.length} cours
+                </span>
+              </div>
+              <Link
+                href="/agenda"
+                className="inline-flex min-h-[36px] items-center gap-1 text-xs font-semibold text-[#e70021] hover:underline dark:text-[#ff3b52]"
+              >
+                <span>Agenda</span>
+                <ArrowRight className="h-3.5 w-3.5" />
+              </Link>
+            </div>
 
-          {todayCourses.length > 0 ? (
-            <div className="space-y-2.5">
-              {todayCourses.map((ev) => (
-                <button
-                  key={ev.id}
-                  type="button"
-                  onClick={() => setSelectedEventId(ev.id)}
-                  className="flex min-h-[44px] w-full items-center justify-between gap-3 rounded-2xl border border-[var(--border-subtle)] bg-[var(--bg-surface)] px-4 py-3 text-left transition-colors hover:border-[#26264c]/40 dark:hover:border-[#80b8d3]/40 cursor-pointer"
-                >
-                  <div className="flex min-w-0 items-center gap-3">
-                    <div className="shrink-0 text-xs font-semibold tabular-nums text-[var(--text-secondary)]">
-                      <div>{ev.startTime}</div>
-                      <div>{ev.endTime}</div>
-                    </div>
-                    <div className="h-8 w-0.5 shrink-0 rounded-full bg-[var(--border-subtle)]" />
-                    <div className="min-w-0">
-                      <p className="truncate text-sm font-semibold text-[var(--text-primary)]">
-                        {ev.courseName}
-                      </p>
-                      <p className="truncate text-xs text-[var(--text-secondary)]">
-                        {[ev.room, ev.teacher].filter(Boolean).join(" · ") ||
-                          "Détails"}
-                      </p>
-                    </div>
-                  </div>
-                  <span
-                    className={`shrink-0 rounded-lg px-2 py-0.5 text-xs font-semibold ${
-                      COURSE_BADGE_STYLES[ev.colorKey]
+            {/* Compact Read-Only Week Strip */}
+            <div className="grid grid-cols-6 gap-1.5 border-b border-[var(--border-subtle)] bg-[var(--bg-elevated)]/65 px-4 py-2.5">
+              {currentWeek.days.map((dayDate, idx) => {
+                const key = toDateKey(dayDate);
+                const isToday = key === todayKey;
+                const hasEvents = (groupedByDay[key]?.length ?? 0) > 0;
+                return (
+                  <div
+                    key={key}
+                    className={`flex flex-col items-center justify-center rounded-lg py-1.5 ${
+                      isToday
+                        ? "bg-[#1e2042] text-white dark:bg-[#e70021]"
+                        : "text-[var(--text-secondary)]"
                     }`}
                   >
-                    {ev.type}
-                  </span>
-                </button>
-              ))}
+                    <span className="text-[10px] font-semibold uppercase">
+                      {MINI_CAL_DAYS[idx]}
+                    </span>
+                    <span className="mono-num text-xs font-bold">
+                      {dayDate.getDate()}
+                    </span>
+                    <span
+                      className={`mt-0.5 h-1 w-1 rounded-full ${
+                        hasEvents
+                          ? isToday
+                            ? "bg-[#80b8d3] dark:bg-white"
+                            : "bg-[#3a8fb7] dark:bg-[#80b8d3]"
+                          : "bg-transparent"
+                      }`}
+                    />
+                  </div>
+                );
+              })}
             </div>
-          ) : (
-            <div className="flex items-center justify-center gap-2 rounded-2xl border border-[var(--border-subtle)] bg-[var(--bg-surface)] p-6 text-sm text-[var(--text-secondary)]">
-              <Calendar className="h-4 w-4" />
-              <span>Aucun cours prévu aujourd&apos;hui.</span>
+
+            {todayCourses.length > 0 ? (
+              <div className="flex-1 divide-y divide-[var(--border-subtle)]">
+                {todayCourses.map((ev) => {
+                  const st = COURSE_TYPE_STYLES[ev.colorKey];
+                  return (
+                    <button
+                      key={ev.id}
+                      type="button"
+                      onClick={() => setSelectedEventId(ev.id)}
+                      className="flex min-h-[56px] w-full items-center justify-between gap-3 px-5 py-3.5 text-left transition-colors hover:bg-[var(--bg-elevated)] cursor-pointer"
+                    >
+                      <div className="flex min-w-0 items-center gap-3.5">
+                        <div className="mono-num w-12 shrink-0 text-xs font-semibold text-[var(--text-secondary)]">
+                          <div className="text-[var(--text-primary)]">
+                            {ev.startTime}
+                          </div>
+                          <div>{ev.endTime}</div>
+                        </div>
+                        <div
+                          aria-hidden="true"
+                          className={`h-9 w-[3px] shrink-0 rounded-full ${st.rail}`}
+                        />
+                        <div className="min-w-0">
+                          <p className="truncate font-display text-sm font-semibold text-[var(--text-primary)]">
+                            {ev.courseName}
+                          </p>
+                          <p className="mt-0.5 truncate text-xs text-[var(--text-secondary)]">
+                            {[ev.room, ev.teacher].filter(Boolean).join(" · ") ||
+                              "Voir les détails"}
+                          </p>
+                        </div>
+                      </div>
+                      <CourseTypeBadge
+                        type={ev.type}
+                        colorKey={ev.colorKey}
+                        className="shrink-0"
+                      />
+                    </button>
+                  );
+                })}
+              </div>
+            ) : (
+              <div className="flex flex-1 items-center justify-center gap-2 p-8 text-sm text-[var(--text-secondary)]">
+                <Calendar className="h-4 w-4 text-[var(--text-muted)]" />
+                <span>Aucun cours prévu aujourd&apos;hui.</span>
+              </div>
+            )}
+          </div>
+
+          {/* Dernières notes (Equal-Height Box) */}
+          <div className="surface-card flex h-full flex-col overflow-hidden rounded-2xl">
+            <div className="flex items-center justify-between gap-3 border-b border-[var(--border-subtle)] px-5 py-3.5">
+              <div className="flex items-center gap-2.5">
+                <BookOpen className="h-4 w-4 text-[#3a8fb7] dark:text-[#80b8d3]" />
+                <h3 className="font-display text-base font-bold text-[var(--text-primary)]">
+                  Dernières notes
+                </h3>
+              </div>
+              <Link
+                href="/notes"
+                className="inline-flex min-h-[36px] items-center gap-1 text-xs font-semibold text-[#3a8fb7] hover:underline dark:text-[#80b8d3]"
+              >
+                <span>Voir les notes</span>
+                <ArrowRight className="h-3.5 w-3.5" />
+              </Link>
             </div>
-          )}
+
+            {recentGrades.length > 0 ? (
+              <div className="flex flex-1 flex-col justify-between">
+                <ul className="divide-y divide-[var(--border-subtle)]">
+                  {recentGrades.map((item, idx) => (
+                    <li
+                      key={`${item.notation.code}-${idx}`}
+                      className="flex items-center justify-between gap-3 px-5 py-3.5"
+                    >
+                      <div className="min-w-0">
+                        <p className="truncate text-sm font-semibold text-[var(--text-primary)]">
+                          {item.notation.name}
+                        </p>
+                        {item.notation.date && (
+                          <p className="mono-num mt-0.5 text-[11px] text-[var(--text-muted)]">
+                            {item.notation.date}
+                          </p>
+                        )}
+                      </div>
+                      <div className="flex shrink-0 items-center gap-2">
+                        {item.deltaVsClass !== null && (
+                          <span
+                            className={`mono-num rounded px-1.5 py-0.5 text-[10px] font-semibold ${
+                              item.deltaVsClass >= 0
+                                ? "bg-[var(--status-success-soft)] text-[var(--status-success)]"
+                                : "bg-[var(--status-warning-soft)] text-[var(--status-warning)]"
+                            }`}
+                          >
+                            {item.deltaVsClass >= 0 ? "+" : ""}
+                            {item.deltaVsClass.toFixed(1)}
+                          </span>
+                        )}
+                        <div className="text-right">
+                          <span className="mono-num text-base font-bold text-[var(--text-primary)]">
+                            {item.value.toFixed(2)}
+                          </span>
+                          <span className="mono-num text-xs text-[var(--text-muted)]">
+                            {" "}
+                            /20
+                          </span>
+                          {item.classAvg !== null && (
+                            <p className="mono-num text-[11px] text-[var(--text-muted)]">
+                              cl. {item.classAvg.toFixed(1)}
+                            </p>
+                          )}
+                        </div>
+                      </div>
+                    </li>
+                  ))}
+                </ul>
+
+                <div className="border-t border-[var(--border-subtle)] bg-[var(--bg-elevated)]/50 px-5 py-3">
+                  <Link
+                    href="/notes"
+                    className="inline-flex items-center gap-1.5 text-xs font-medium text-[var(--text-secondary)] hover:text-[var(--text-primary)]"
+                  >
+                    <span>Ouvrir le simulateur et toutes les UE</span>
+                    <ArrowRight className="h-3.5 w-3.5" />
+                  </Link>
+                </div>
+              </div>
+            ) : (
+              <div className="flex flex-1 items-center justify-center p-8 text-sm text-[var(--text-secondary)]">
+                Aucune note récente.
+              </div>
+            )}
+          </div>
         </section>
       </div>
 

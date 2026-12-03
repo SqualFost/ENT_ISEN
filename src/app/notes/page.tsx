@@ -1,6 +1,7 @@
 "use client";
 
 import React, { useEffect, useMemo, useState } from "react";
+import Link from "next/link";
 import {
   GraduationCap,
   SlidersHorizontal,
@@ -16,6 +17,10 @@ import {
   AlertTriangle,
 } from "lucide-react";
 import { AppShell } from "@/components/layout/AppShell";
+import {
+  ClassRangeBar,
+  EctsSegmentedBar,
+} from "@/components/ui/AcademicWidgets";
 import { useAuth } from "@/context/AuthContext";
 import {
   CACHE_TTL,
@@ -29,8 +34,6 @@ import {
   getMajors,
   getSemesters,
   getStructure,
-  getYears,
-  resolveStructureKey,
   type StructureSelection,
 } from "@/data/structures_notes";
 import {
@@ -38,120 +41,21 @@ import {
   computeGrades,
   parseGradeValue,
   stripYearPrefix,
-  type ClassStats,
   type ComputedEvaluation,
   type ComputedUe,
 } from "@/lib/grades-engine";
+import {
+  resolveActiveCursus,
+  saveCursus,
+  useSavedCursus,
+} from "@/lib/cursus-storage";
 import type { ClassNotation, Notation } from "@/types/isen";
-
-const CURSUS_STORAGE_KEY = "isen_selected_cursus";
-
-function readSavedCursus(): StructureSelection | null {
-  if (typeof window === "undefined") return null;
-  try {
-    const raw = window.localStorage.getItem(CURSUS_STORAGE_KEY);
-    if (!raw) return null;
-    const parsed = JSON.parse(raw) as Partial<StructureSelection> | null;
-    if (
-      parsed &&
-      typeof parsed.year === "string" &&
-      typeof parsed.semester === "string" &&
-      typeof parsed.major === "string" &&
-      resolveStructureKey(parsed.year, parsed.semester, parsed.major)
-    ) {
-      return {
-        year: parsed.year,
-        semester: parsed.semester,
-        major: parsed.major,
-      };
-    }
-    return null;
-  } catch {
-    return null;
-  }
-}
-
-function saveCursus(selection: StructureSelection): void {
-  if (typeof window === "undefined") return;
-  try {
-    window.localStorage.setItem(CURSUS_STORAGE_KEY, JSON.stringify(selection));
-  } catch {
-    // Ignore localStorage errors
-  }
-}
-
-function getFallbackCursus(): StructureSelection {
-  const years = getYears();
-  const year = years[0] ?? "";
-  const semesters = getSemesters(year);
-  const semester = semesters[0] ?? "";
-  const majors = getMajors(year, semester);
-  const major = majors[0] ?? "";
-  return { year, semester, major };
-}
 
 function parseFrenchDateMs(dateStr: unknown): number {
   if (typeof dateStr !== "string") return 0;
   const m = dateStr.trim().match(/^(\d{2})\/(\d{2})\/(\d{4})$/);
   if (!m) return 0;
   return new Date(Number(m[3]), Number(m[2]) - 1, Number(m[1])).getTime();
-}
-
-function ClassStatsBar({
-  stats,
-  studentNote,
-}: {
-  stats: ClassStats;
-  studentNote: number | null;
-}) {
-  const min = stats.min;
-  const avg = stats.avg;
-  const max = stats.max;
-  if (min === null && avg === null && max === null) return null;
-
-  return (
-    <div className="mt-2 rounded-xl bg-[var(--bg-page)] px-3 py-2 text-xs">
-      <div className="flex flex-wrap items-center justify-between gap-2 text-[var(--text-secondary)]">
-        <span className="tabular-nums">
-          Min : <strong className="text-[var(--text-primary)]">{min !== null ? min.toFixed(2) : "—"}</strong>
-        </span>
-        <span className="tabular-nums">
-          Moy. classe :{" "}
-          <strong className="text-[var(--text-primary)]">
-            {avg !== null ? avg.toFixed(2) : "—"}
-          </strong>
-        </span>
-        <span className="tabular-nums">
-          Max : <strong className="text-[var(--text-primary)]">{max !== null ? max.toFixed(2) : "—"}</strong>
-        </span>
-      </div>
-      <div className="relative mt-1.5 h-1.5 w-full overflow-hidden rounded-full bg-[var(--border-subtle)]">
-        {min !== null && max !== null && max > min && (
-          <div
-            className="absolute top-0 bottom-0 rounded-full bg-[#80b8d3]/50"
-            style={{
-              left: `${(min / 20) * 100}%`,
-              width: `${((max - min) / 20) * 100}%`,
-            }}
-          />
-        )}
-        {avg !== null && (
-          <div
-            className="absolute top-0 bottom-0 w-1 -translate-x-1/2 rounded-full bg-[#26264c] dark:bg-[#80b8d3]"
-            style={{ left: `${(avg / 20) * 100}%` }}
-            title={`Moyenne classe : ${avg.toFixed(2)}`}
-          />
-        )}
-        {studentNote !== null && (
-          <div
-            className="absolute top-0 bottom-0 w-1.5 -translate-x-1/2 rounded-full bg-[#e70021]"
-            style={{ left: `${(studentNote / 20) * 100}%` }}
-            title={`Votre note : ${studentNote.toFixed(2)}`}
-          />
-        )}
-      </div>
-    </div>
-  );
 }
 
 function EvaluationRow({
@@ -173,6 +77,7 @@ function EvaluationRow({
       : overrideValue !== undefined && overrideValue !== null
         ? String(overrideValue)
         : "";
+  const teachersList = Array.isArray(ev.teachers) ? ev.teachers : [];
 
   return (
     <div className="rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-surface)] p-3.5">
@@ -182,31 +87,31 @@ function EvaluationRow({
             <span className="text-sm font-semibold text-[var(--text-primary)] [overflow-wrap:anywhere]">
               {ev.name}
             </span>
-            <span className="rounded-md bg-[var(--bg-page)] px-2 py-0.5 text-[11px] font-medium tabular-nums text-[var(--text-secondary)]">
+            <span className="mono-num rounded border border-[var(--border-subtle)] bg-[var(--bg-elevated)] px-1.5 py-0.5 text-[11px] font-medium text-[var(--text-secondary)]">
               Coeff {ev.coeff}
             </span>
             {ev.source === "simulation" && (
-              <span className="rounded-md bg-[#80b8d3]/20 px-2 py-0.5 text-[11px] font-semibold text-[#26264c] dark:text-[#80b8d3]">
+              <span className="mono-num rounded border border-[#3a8fb7]/35 bg-[var(--isen-sky-soft)] px-1.5 py-0.5 text-[11px] font-semibold text-[#256a8a] dark:text-[#80b8d3]">
                 Simulation
               </span>
             )}
             {ev.source === "retake" && (
-              <span className="rounded-md bg-amber-500/15 px-2 py-0.5 text-[11px] font-semibold text-amber-700 dark:text-amber-300">
+              <span className="mono-num rounded bg-[var(--status-warning-soft)] px-1.5 py-0.5 text-[11px] font-semibold text-[var(--status-warning)]">
                 Rattrapage
               </span>
             )}
             {ev.source === "missing" && (
-              <span className="rounded-md bg-[var(--bg-page)] px-2 py-0.5 text-[11px] font-medium text-[var(--text-secondary)]">
+              <span className="mono-num rounded bg-[var(--bg-elevated)] px-1.5 py-0.5 text-[11px] font-medium text-[var(--text-muted)]">
                 Manquante
               </span>
             )}
           </div>
 
-          {(ev.date || ev.teachers?.length || ev.comments) && (
+          {(ev.date || teachersList.length > 0 || ev.comments) && (
             <div className="mt-1 space-y-0.5 text-xs text-[var(--text-secondary)]">
-              {(ev.date || (ev.teachers && ev.teachers.length > 0)) && (
+              {(ev.date || teachersList.length > 0) && (
                 <p className="[overflow-wrap:anywhere]">
-                  {[ev.date, ev.teachers?.join(", ")].filter(Boolean).join(" · ")}
+                  {[ev.date, teachersList.join(", ")].filter(Boolean).join(" · ")}
                 </p>
               )}
               {ev.comments && (
@@ -231,32 +136,35 @@ function EvaluationRow({
                 placeholder={ev.apiNote !== null ? ev.apiNote.toFixed(2) : "—"}
                 value={displayValue}
                 onChange={(e) => onOverrideChange(ev.id, e.target.value)}
-                className="min-h-[44px] w-20 rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-page)] px-2.5 text-center text-sm font-semibold tabular-nums text-[var(--text-primary)] focus:border-[#26264c] focus:outline-none focus:ring-2 focus:ring-[#80b8d3]/40 dark:focus:border-[#80b8d3]"
+                className="mono-num min-h-[44px] w-20 rounded-xl border border-[var(--border-strong)] bg-[var(--bg-elevated)] px-2.5 text-center text-sm font-semibold text-[var(--text-primary)] focus:border-[#3a8fb7] focus:outline-none focus:ring-2 focus:ring-[#80b8d3]/35 dark:focus:border-[#80b8d3]"
               />
             </div>
           )}
 
-          <div className="min-w-[64px] text-right">
+          <div className="min-w-[70px] text-right">
             <span
-              className={`font-display text-lg font-bold tabular-nums ${
+              className={`mono-num text-lg font-bold ${
                 ev.effectiveNote === null
-                  ? "text-[var(--text-secondary)]"
+                  ? "text-[var(--text-muted)]"
                   : ev.effectiveNote < 6
-                    ? "text-[#dc3545] dark:text-[#ff5c6c]"
+                    ? "text-[var(--status-danger)]"
                     : ev.effectiveNote >= 10
-                      ? "text-[#1f8f4e] dark:text-[#34c774]"
-                      : "text-[#d98a00] dark:text-[#f5b038]"
+                      ? "text-[var(--status-success)]"
+                      : "text-[var(--status-warning)]"
               }`}
             >
               {ev.effectiveNote !== null ? ev.effectiveNote.toFixed(2) : "—"}
             </span>
-            <span className="text-xs text-[var(--text-secondary)]"> /20</span>
+            <span className="mono-num text-xs text-[var(--text-muted)]">
+              {" "}
+              /20
+            </span>
           </div>
         </div>
       </div>
 
       {ev.classStats && (
-        <ClassStatsBar stats={ev.classStats} studentNote={ev.effectiveNote} />
+        <ClassRangeBar stats={ev.classStats} studentNote={ev.effectiveNote} />
       )}
     </div>
   );
@@ -279,45 +187,53 @@ function UeAccordion({
   overrides: Record<string, number | null>;
   onOverrideChange: (evalId: string, raw: string) => void;
 }) {
+  const borderAccent = ue.isValidated
+    ? "border-l-[var(--status-success)]"
+    : ue.isComplete
+      ? "border-l-[var(--status-danger)]"
+      : "border-l-[#3a8fb7] dark:border-l-[#80b8d3]";
+
   return (
-    <div className="overflow-hidden rounded-2xl border border-[var(--border-subtle)] bg-[var(--bg-surface)] shadow-xs">
+    <div
+      className={`surface-card overflow-hidden rounded-2xl border-l-[3px] ${borderAccent}`}
+    >
       <button
         type="button"
         onClick={onToggle}
         aria-expanded={isExpanded}
-        className="flex min-h-[56px] w-full items-center justify-between gap-3 px-4 py-3.5 text-left transition-colors hover:bg-[var(--bg-page)]/60 cursor-pointer sm:px-5"
+        className="flex min-h-[60px] w-full items-center justify-between gap-3 px-4 py-3.5 text-left transition-colors hover:bg-[var(--bg-elevated)] cursor-pointer sm:px-5"
       >
         <div className="min-w-0 flex-1">
           <div className="flex flex-wrap items-center gap-2">
-            <h3 className="font-display text-base font-bold text-[var(--text-primary)]">
+            <h3 className="font-display text-base font-bold text-[var(--text-primary)] [overflow-wrap:anywhere]">
               {ue.ue}
             </h3>
-            <span className="rounded-md bg-[var(--bg-page)] px-2 py-0.5 text-xs font-semibold tabular-nums text-[var(--text-secondary)]">
+            <span className="mono-num rounded border border-[var(--border-subtle)] bg-[var(--bg-elevated)] px-2 py-0.5 text-[11px] font-semibold text-[var(--text-secondary)]">
               {ue.ects} ECTS
             </span>
             {ue.isValidated ? (
-              <span className="inline-flex items-center gap-1 rounded-md bg-emerald-500/12 px-2 py-0.5 text-xs font-semibold text-[#1f8f4e] dark:text-[#34c774]">
+              <span className="inline-flex items-center gap-1 rounded bg-[var(--status-success-soft)] px-2 py-0.5 text-xs font-semibold text-[var(--status-success)]">
                 <CheckCircle2 className="h-3.5 w-3.5" />
                 Validée
               </span>
             ) : ue.isComplete ? (
-              <span className="inline-flex items-center gap-1 rounded-md bg-red-500/12 px-2 py-0.5 text-xs font-semibold text-[#dc3545] dark:text-[#ff5c6c]">
+              <span className="inline-flex items-center gap-1 rounded bg-[var(--status-danger-soft)] px-2 py-0.5 text-xs font-semibold text-[var(--status-danger)]">
                 <XCircle className="h-3.5 w-3.5" />
                 Non validée
               </span>
             ) : (
-              <span className="inline-flex items-center gap-1 rounded-md bg-amber-500/12 px-2 py-0.5 text-xs font-semibold text-[#d98a00] dark:text-[#f5b038]">
+              <span className="inline-flex items-center gap-1 rounded bg-[var(--status-warning-soft)] px-2 py-0.5 text-xs font-semibold text-[var(--status-warning)]">
                 <Clock className="h-3.5 w-3.5" />
                 En cours
               </span>
             )}
             {ue.retakeApplied && (
-              <span className="rounded-md bg-amber-500/15 px-2 py-0.5 text-xs font-semibold text-amber-700 dark:text-amber-300">
+              <span className="rounded bg-[var(--status-warning-soft)] px-2 py-0.5 text-xs font-semibold text-[var(--status-warning)]">
                 Plafonnée à 10
               </span>
             )}
             {ue.hasEliminatoryNote && (
-              <span className="inline-flex items-center gap-1 rounded-md bg-red-500/15 px-2 py-0.5 text-xs font-semibold text-[#dc3545] dark:text-[#ff5c6c]">
+              <span className="inline-flex items-center gap-1 rounded bg-[var(--status-danger-soft)] px-2 py-0.5 text-xs font-semibold text-[var(--status-danger)]">
                 <AlertTriangle className="h-3.5 w-3.5" />
                 Note &lt; 6
               </span>
@@ -327,44 +243,49 @@ function UeAccordion({
 
         <div className="flex shrink-0 items-center gap-3">
           <div className="text-right">
-            <span className="font-display text-lg font-bold tabular-nums text-[var(--text-primary)]">
+            <span className="mono-num text-lg font-bold text-[var(--text-primary)]">
               {ue.moyenne !== null ? ue.moyenne.toFixed(2) : "—"}
             </span>
-            <span className="text-xs text-[var(--text-secondary)]"> /20</span>
+            <span className="mono-num text-xs text-[var(--text-muted)]">
+              {" "}
+              /20
+            </span>
           </div>
           {isExpanded ? (
-            <ChevronUp className="h-5 w-5 text-[var(--text-secondary)]" />
+            <ChevronUp className="h-5 w-5 text-[var(--text-muted)]" />
           ) : (
-            <ChevronDown className="h-5 w-5 text-[var(--text-secondary)]" />
+            <ChevronDown className="h-5 w-5 text-[var(--text-muted)]" />
           )}
         </div>
       </button>
 
       {isExpanded && (
-        <div className="space-y-4 border-t border-[var(--border-subtle)] bg-[var(--bg-page)]/50 p-4 sm:p-5">
+        <div className="space-y-4 border-t border-[var(--border-subtle)] bg-[var(--bg-elevated)]/65 p-4 sm:p-5">
           {ue.matieres.map((matiere) => (
             <div key={matiere.id} className="space-y-2.5">
               <div className="flex flex-wrap items-center justify-between gap-2">
                 <div className="flex flex-wrap items-center gap-2">
-                  <h4 className="text-sm font-bold text-[var(--text-primary)]">
+                  <h4 className="font-display text-sm font-bold text-[var(--text-primary)] [overflow-wrap:anywhere]">
                     {matiere.name}
                   </h4>
-                  <span className="text-xs font-medium tabular-nums text-[var(--text-secondary)]">
+                  <span className="mono-num text-xs font-medium text-[var(--text-muted)]">
                     Coeff {matiere.coeff}
                   </span>
                   {matiere.retakeApplied && (
-                    <span className="rounded-md bg-amber-500/15 px-2 py-0.5 text-[11px] font-semibold text-amber-700 dark:text-amber-300">
+                    <span className="rounded bg-[var(--status-warning-soft)] px-2 py-0.5 text-[11px] font-semibold text-[var(--status-warning)]">
                       Rattrapage appliqué
                     </span>
                   )}
                   {matiere.isEliminatory && (
-                    <span className="rounded-md bg-red-500/15 px-2 py-0.5 text-[11px] font-semibold text-[#dc3545] dark:text-[#ff5c6c]">
+                    <span className="rounded bg-[var(--status-danger-soft)] px-2 py-0.5 text-[11px] font-semibold text-[var(--status-danger)]">
                       Éliminatoire (&lt; 6)
                     </span>
                   )}
                 </div>
-                <span className="text-sm font-bold tabular-nums text-[var(--text-primary)]">
-                  {matiere.moyenne !== null ? `${matiere.moyenne.toFixed(2)} /20` : "—"}
+                <span className="mono-num text-sm font-bold text-[var(--text-primary)]">
+                  {matiere.moyenne !== null
+                    ? `${matiere.moyenne.toFixed(2)} /20`
+                    : "—"}
                 </span>
               </div>
 
@@ -406,9 +327,7 @@ export default function NotesPage() {
   const [error, setError] = useState<string | null>(null);
   const [retryTick, setRetryTick] = useState(0);
 
-  const [userSelection, setUserSelection] = useState<StructureSelection | null>(
-    () => readSavedCursus()
-  );
+  const savedCursus = useSavedCursus();
   const [isSimulatorMode, setIsSimulatorMode] = useState(false);
   const [showRattrapages, setShowRattrapages] = useState(false);
   const [overrides, setOverrides] = useState<Record<string, number | null>>({});
@@ -486,29 +405,36 @@ export default function NotesPage() {
     [notations]
   );
 
-  const activeSelection: StructureSelection = useMemo(() => {
-    if (
-      userSelection &&
-      resolveStructureKey(
-        userSelection.year,
-        userSelection.semester,
-        userSelection.major
-      )
-    ) {
-      return userSelection;
-    }
-    return detectedCursus ?? getFallbackCursus();
-  }, [userSelection, detectedCursus]);
+  const activeSelection = useMemo(
+    () => resolveActiveCursus(savedCursus, detectedCursus),
+    [savedCursus, detectedCursus]
+  );
 
-  const years = useMemo(() => getYears(), []);
   const semesters = useMemo(
     () => getSemesters(activeSelection.year),
     [activeSelection.year]
   );
-  const majors = useMemo(
-    () => getMajors(activeSelection.year, activeSelection.semester),
-    [activeSelection.year, activeSelection.semester]
-  );
+
+  const handleSemesterChange = (nextSem: string) => {
+    const nextMajors = getMajors(activeSelection.year, nextSem);
+    const nextMajor = nextMajors.includes(activeSelection.major)
+      ? activeSelection.major
+      : (nextMajors.find(
+          (m) =>
+            m.includes(activeSelection.major) ||
+            activeSelection.major.includes(m)
+        ) ??
+          nextMajors[0] ??
+          "");
+    const next: StructureSelection = {
+      year: activeSelection.year,
+      semester: nextSem,
+      major: nextMajor,
+    };
+    saveCursus(next);
+    setOverrides({});
+    setDrafts({});
+  };
 
   const structure = useMemo(
     () =>
@@ -539,47 +465,6 @@ export default function NotesPage() {
       activeSelection.semester,
     ]
   );
-
-  const handleYearChange = (nextYear: string) => {
-    const nextSemesters = getSemesters(nextYear);
-    const nextSem = nextSemesters[0] ?? "";
-    const nextMajors = getMajors(nextYear, nextSem);
-    const nextMajor = nextMajors[0] ?? "";
-    const next: StructureSelection = {
-      year: nextYear,
-      semester: nextSem,
-      major: nextMajor,
-    };
-    setUserSelection(next);
-    saveCursus(next);
-    setOverrides({});
-    setDrafts({});
-  };
-
-  const handleSemesterChange = (nextSem: string) => {
-    const nextMajors = getMajors(activeSelection.year, nextSem);
-    const nextMajor = nextMajors[0] ?? "";
-    const next: StructureSelection = {
-      year: activeSelection.year,
-      semester: nextSem,
-      major: nextMajor,
-    };
-    setUserSelection(next);
-    saveCursus(next);
-    setOverrides({});
-    setDrafts({});
-  };
-
-  const handleMajorChange = (nextMajor: string) => {
-    const next: StructureSelection = {
-      ...activeSelection,
-      major: nextMajor,
-    };
-    setUserSelection(next);
-    saveCursus(next);
-    setOverrides({});
-    setDrafts({});
-  };
 
   const handleOverrideChange = (evalId: string, raw: string) => {
     const normalized = raw.trim().replace(",", ".");
@@ -643,7 +528,9 @@ export default function NotesPage() {
           name.toLowerCase().includes(q) ||
           code.toLowerCase().includes(q) ||
           comments.toLowerCase().includes(q) ||
-          teachers.some((t) => typeof t === "string" && t.toLowerCase().includes(q))
+          teachers.some(
+            (t) => typeof t === "string" && t.toLowerCase().includes(q)
+          )
         );
       });
   }, [notations, searchQuery]);
@@ -656,16 +543,16 @@ export default function NotesPage() {
         {error && (
           <div
             role="alert"
-            className="flex flex-col items-start justify-between gap-3 rounded-2xl border border-red-200 bg-red-50 p-4 text-sm text-red-800 sm:flex-row sm:items-center dark:border-red-900/50 dark:bg-red-950/40 dark:text-red-200"
+            className="flex flex-col items-start justify-between gap-3 rounded-xl border border-[#e70021]/30 bg-[var(--status-danger-soft)] p-4 text-sm text-[var(--status-danger)] sm:flex-row sm:items-center"
           >
             <div className="flex items-center gap-2.5">
-              <AlertCircle className="h-5 w-5 shrink-0 text-[#e70021]" />
+              <AlertCircle className="h-5 w-5 shrink-0" />
               <span>{error}</span>
             </div>
             <button
               type="button"
               onClick={() => setRetryTick((t) => t + 1)}
-              className="inline-flex min-h-[44px] shrink-0 items-center gap-2 rounded-xl bg-[#e70021] px-4 py-2 text-xs font-semibold text-white hover:bg-[#b4001a] cursor-pointer"
+              className="inline-flex min-h-[44px] shrink-0 items-center gap-2 rounded-lg bg-[#e70021] px-4 py-2 text-xs font-semibold text-white hover:bg-[#b4001a] cursor-pointer"
             >
               <RefreshCw className="h-3.5 w-3.5" />
               Réessayer
@@ -673,205 +560,177 @@ export default function NotesPage() {
           </div>
         )}
 
-        {/* Cursus Selectors */}
+        {/* Summary Command Banner & Simulator Toggle */}
         <section
-          aria-label="Sélection du cursus"
-          className="grid grid-cols-1 gap-3 rounded-2xl border border-[var(--border-subtle)] bg-[var(--bg-surface)] p-4 shadow-xs sm:grid-cols-3"
+          aria-label="Résumé du semestre"
+          className="surface-card space-y-4 rounded-2xl p-4 sm:p-5"
         >
-          <div>
-            <label
-              htmlFor="select-year"
-              className="mb-1 block text-xs font-semibold text-[var(--text-secondary)]"
-            >
-              Année
-            </label>
-            <select
-              id="select-year"
-              value={activeSelection.year}
-              onChange={(e) => handleYearChange(e.target.value)}
-              className="min-h-[44px] w-full rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-page)] px-3 text-sm font-medium text-[var(--text-primary)] focus:border-[#26264c] focus:outline-none dark:focus:border-[#80b8d3]"
-            >
-              {years.map((y) => (
-                <option key={y} value={y}>
-                  {y}
-                </option>
-              ))}
-            </select>
+          {/* Row 1: Active Cursus Link */}
+          <Link
+            href="/profil"
+            className="flex w-full flex-wrap items-center justify-center gap-2 rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-elevated)] px-3 py-2 text-center text-xs font-medium text-[var(--text-primary)] transition-colors hover:border-[var(--border-strong)]"
+          >
+            <GraduationCap className="h-3.5 w-3.5 shrink-0 text-[#3a8fb7] dark:text-[#80b8d3]" />
+            <span className="mono-num">
+              {activeSelection.year} · {activeSelection.semester} ·{" "}
+              {activeSelection.major}
+            </span>
+            <span className="font-semibold text-[#3a8fb7] dark:text-[#80b8d3]">
+              · Modifier
+            </span>
+          </Link>
+
+          {/* Row 2: Equal-size Moyenne & Crédits ECTS validés */}
+          <div className="grid w-full grid-cols-2 items-stretch gap-3 sm:gap-4">
+            <div className="flex h-full min-w-0 flex-col justify-between rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-elevated)] p-3 sm:p-4">
+              <p className="text-[10px] font-semibold uppercase tracking-[0.07em] text-[var(--text-secondary)]">
+                Moyenne du semestre
+              </p>
+              <div className="mt-2 flex flex-wrap items-baseline gap-1.5">
+                <span className="mono-num text-2xl font-bold leading-none text-[var(--text-primary)] sm:text-[32px]">
+                  {result.stats.moyenne !== null
+                    ? result.stats.moyenne.toFixed(2)
+                    : "—"}
+                </span>
+                <span className="mono-num text-xs text-[var(--text-secondary)] sm:text-sm">
+                  / 20
+                </span>
+                {isSimulatorMode && result.delta !== undefined && (
+                  <span
+                    className={`mono-num rounded-md px-2 py-0.5 text-xs font-bold ${
+                      result.delta >= 0
+                        ? "bg-[var(--status-success-soft)] text-[var(--status-success)]"
+                        : "bg-[var(--status-danger-soft)] text-[var(--status-danger)]"
+                    }`}
+                  >
+                    {result.delta >= 0 ? "+" : ""}
+                    {result.delta.toFixed(2)} pts
+                  </span>
+                )}
+              </div>
+            </div>
+
+            <EctsSegmentedBar
+              ues={result.ues}
+              ects={result.stats.ects}
+              totalEcts={result.stats.totalEcts}
+              surface="default"
+              className="flex h-full min-w-0 flex-col justify-between p-3 sm:p-4"
+            />
           </div>
 
-          <div>
-            <label
-              htmlFor="select-semester"
-              className="mb-1 block text-xs font-semibold text-[var(--text-secondary)]"
-            >
-              Semestre
-            </label>
+          {/* Row 3: Semester Selector & Action Buttons aligned flush with Row 1 & Row 2 */}
+          <div
+            className={`grid w-full gap-2 sm:gap-4 ${
+              isSimulatorMode && hasOverrides
+                ? "grid-cols-3 sm:grid-cols-4"
+                : "grid-cols-3"
+            }`}
+          >
             <select
               id="select-semester"
+              aria-label="Semestre"
               value={activeSelection.semester}
               onChange={(e) => handleSemesterChange(e.target.value)}
-              className="min-h-[44px] w-full rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-page)] px-3 text-sm font-medium text-[var(--text-primary)] focus:border-[#26264c] focus:outline-none dark:focus:border-[#80b8d3]"
+              className="min-h-[44px] w-full rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-elevated)] px-2.5 py-2 text-center text-xs font-semibold whitespace-nowrap text-[var(--text-primary)] transition-colors hover:border-[var(--border-strong)] focus:border-[#3a8fb7] focus:outline-none sm:px-4 sm:text-sm dark:focus:border-[#80b8d3] cursor-pointer"
             >
               {semesters.map((s) => (
                 <option key={s} value={s}>
-                  {s}
+                  Sem. {s}
                 </option>
               ))}
             </select>
-          </div>
 
-          <div>
-            <label
-              htmlFor="select-major"
-              className="mb-1 block text-xs font-semibold text-[var(--text-secondary)]"
+            <button
+              type="button"
+              role="switch"
+              aria-checked={showRattrapages}
+              onClick={() => setShowRattrapages((prev) => !prev)}
+              className={`flex min-h-[44px] w-full items-center justify-center gap-1.5 rounded-xl border px-2 py-2 text-xs font-semibold transition-colors sm:gap-2 sm:px-4 sm:text-sm cursor-pointer ${
+                showRattrapages
+                  ? "border-[#f5b038] bg-[#f5b038] text-[#0b0e18] hover:bg-[#f5b038]/90"
+                  : "border-[var(--border-subtle)] bg-[var(--bg-elevated)] text-[var(--text-primary)] hover:border-[var(--border-strong)]"
+              }`}
             >
-              Majeure / Parcours
-            </label>
-            <select
-              id="select-major"
-              value={activeSelection.major}
-              onChange={(e) => handleMajorChange(e.target.value)}
-              className="min-h-[44px] w-full rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-page)] px-3 text-sm font-medium text-[var(--text-primary)] focus:border-[#26264c] focus:outline-none dark:focus:border-[#80b8d3]"
+              <RefreshCw className="h-4 w-4 shrink-0" />
+              <span>Rattrapages</span>
+            </button>
+
+            <button
+              type="button"
+              role="switch"
+              aria-checked={isSimulatorMode}
+              onClick={() => setIsSimulatorMode((prev) => !prev)}
+              className={`flex min-h-[44px] w-full items-center justify-center gap-1.5 rounded-xl border px-2 py-2 text-xs font-semibold transition-colors sm:gap-2 sm:px-4 sm:text-sm cursor-pointer ${
+                isSimulatorMode
+                  ? "border-[#e70021] bg-[#e70021] text-white hover:bg-[#b4001a]"
+                  : "border-[var(--border-subtle)] bg-[var(--bg-elevated)] text-[var(--text-primary)] hover:border-[var(--border-strong)]"
+              }`}
             >
-              {majors.map((m) => (
-                <option key={m} value={m}>
-                  {m}
-                </option>
-              ))}
-            </select>
+              <SlidersHorizontal className="h-4 w-4 shrink-0" />
+              <span>
+                <span className="hidden sm:inline">Mode </span>Simulateur
+              </span>
+            </button>
+
+            {isSimulatorMode && hasOverrides && (
+              <button
+                type="button"
+                onClick={() => {
+                  setOverrides({});
+                  setDrafts({});
+                }}
+                className="col-span-3 flex min-h-[44px] w-full items-center justify-center gap-1.5 rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-elevated)] px-3.5 py-2 text-xs font-semibold text-[var(--text-primary)] transition-colors hover:border-[var(--border-strong)] sm:col-span-1 sm:text-sm cursor-pointer"
+              >
+                <RotateCcw className="h-4 w-4 shrink-0" />
+                <span>Réinitialiser</span>
+              </button>
+            )}
           </div>
         </section>
 
-        {/* Summary Banner & Simulator Toggle */}
-        <section
-          aria-label="Résumé du semestre"
-          className="rounded-2xl bg-[#26264c] p-5 text-white shadow-md dark:bg-[#14162b]"
-        >
-          <div className="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
-            <div className="flex flex-wrap items-center gap-6">
-              <div>
-                <p className="text-xs font-semibold uppercase tracking-wider text-[#80b8d3]">
-                  Moyenne du semestre
-                </p>
-                <div className="mt-1 flex items-baseline gap-2">
-                  <span className="font-display text-3xl font-bold tabular-nums text-white">
-                    {result.stats.moyenne !== null
-                      ? result.stats.moyenne.toFixed(2)
-                      : "—"}
-                  </span>
-                  <span className="text-sm text-white/75">/ 20</span>
-                  {isSimulatorMode && result.delta !== undefined && (
-                    <span
-                      className={`ml-1 rounded-lg px-2 py-0.5 text-xs font-bold tabular-nums ${
-                        result.delta >= 0
-                          ? "bg-emerald-500/25 text-emerald-200"
-                          : "bg-[#e70021]/40 text-red-100"
-                      }`}
-                    >
-                      {result.delta >= 0 ? "+" : ""}
-                      {result.delta.toFixed(2)} pts
-                    </span>
-                  )}
-                </div>
-              </div>
-
-              <div className="h-10 w-px bg-white/15 hidden sm:block" />
-
-              <div>
-                <p className="text-xs font-semibold uppercase tracking-wider text-[#80b8d3]">
-                  ECTS validés
-                </p>
-                <p className="mt-1 font-display text-2xl font-bold tabular-nums text-white">
-                  {result.stats.ects}{" "}
-                  <span className="text-sm font-normal text-white/75">
-                    / {result.stats.totalEcts}
-                  </span>
-                </p>
-              </div>
-            </div>
-
-            <div className="flex flex-wrap items-center gap-2.5">
-              <button
-                type="button"
-                role="switch"
-                aria-checked={showRattrapages}
-                onClick={() => setShowRattrapages((prev) => !prev)}
-                className={`inline-flex min-h-[44px] items-center gap-2 rounded-xl px-4 py-2 text-sm font-semibold transition-colors cursor-pointer ${
-                  showRattrapages
-                    ? "bg-amber-500 text-slate-950 hover:bg-amber-400"
-                    : "bg-white/12 text-white hover:bg-white/20"
-                }`}
-              >
-                <RefreshCw className="h-4 w-4" />
-                <span>Rattrapages</span>
-              </button>
-
-              <button
-                type="button"
-                role="switch"
-                aria-checked={isSimulatorMode}
-                onClick={() => setIsSimulatorMode((prev) => !prev)}
-                className={`inline-flex min-h-[44px] items-center gap-2 rounded-xl px-4 py-2 text-sm font-semibold transition-colors cursor-pointer ${
-                  isSimulatorMode
-                    ? "bg-[#e70021] text-white hover:bg-[#b4001a]"
-                    : "bg-white/12 text-white hover:bg-white/20"
-                }`}
-              >
-                <SlidersHorizontal className="h-4 w-4" />
-                <span>Mode Simulateur</span>
-              </button>
-
-              {isSimulatorMode && hasOverrides && (
-                <button
-                  type="button"
-                  onClick={() => {
-                    setOverrides({});
-                    setDrafts({});
-                  }}
-                  className="inline-flex min-h-[44px] items-center gap-1.5 rounded-xl bg-white/15 px-3.5 py-2 text-sm font-semibold text-white transition-colors hover:bg-white/25 cursor-pointer"
-                >
-                  <RotateCcw className="h-4 w-4" />
-                  <span>Réinitialiser</span>
-                </button>
-              )}
-            </div>
+        {isSimulatorMode && (
+          <div className="flex items-center justify-between gap-3 rounded-xl border border-[#3a8fb7]/35 bg-[var(--isen-sky-soft)] px-4 py-2.5 text-xs text-[var(--text-primary)]">
+            <span>
+              <strong className="font-semibold">Simulateur actif :</strong>{" "}
+              modifiez ou complétez les notes ci-dessous pour projeter votre
+              moyenne et vos ECTS en temps réel sans altérer vos résultats.
+            </span>
           </div>
-        </section>
+        )}
 
         {/* View Tabs */}
-        <div className="flex flex-wrap items-center justify-between gap-3">
-          <div
-            role="tablist"
-            aria-label="Affichage des notes"
-            className="inline-flex rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-surface)] p-1"
+        <div
+          role="tablist"
+          aria-label="Affichage des notes"
+          className="surface-card grid w-full grid-cols-2 gap-1 rounded-xl p-1"
+        >
+          <button
+            type="button"
+            role="tab"
+            aria-selected={activeTab === "maquette"}
+            onClick={() => setActiveTab("maquette")}
+            className={`flex min-h-[44px] w-full items-center justify-center rounded-lg px-3 text-center text-xs font-semibold transition-colors sm:px-4 sm:text-sm cursor-pointer ${
+              activeTab === "maquette"
+                ? "bg-[#1e2042] text-white dark:bg-[#e70021]"
+                : "text-[var(--text-secondary)] hover:text-[var(--text-primary)]"
+            }`}
           >
-            <button
-              type="button"
-              role="tab"
-              aria-selected={activeTab === "maquette"}
-              onClick={() => setActiveTab("maquette")}
-              className={`min-h-[44px] rounded-lg px-4 text-sm font-semibold transition-colors cursor-pointer ${
-                activeTab === "maquette"
-                  ? "bg-[#26264c] text-white dark:bg-[#e70021]"
-                  : "text-[var(--text-secondary)] hover:text-[var(--text-primary)]"
-              }`}
-            >
-              Maquette
-            </button>
-            <button
-              type="button"
-              role="tab"
-              aria-selected={activeTab === "all"}
-              onClick={() => setActiveTab("all")}
-              className={`min-h-[44px] rounded-lg px-4 text-sm font-semibold transition-colors cursor-pointer ${
-                activeTab === "all"
-                  ? "bg-[#26264c] text-white dark:bg-[#e70021]"
-                  : "text-[var(--text-secondary)] hover:text-[var(--text-primary)]"
-              }`}
-            >
-              Toutes les notes ({notations.length})
-            </button>
-          </div>
+            Maquette
+          </button>
+          <button
+            type="button"
+            role="tab"
+            aria-selected={activeTab === "all"}
+            onClick={() => setActiveTab("all")}
+            className={`flex min-h-[44px] w-full items-center justify-center rounded-lg px-3 text-center text-xs font-semibold transition-colors sm:px-4 sm:text-sm cursor-pointer ${
+              activeTab === "all"
+                ? "bg-[#1e2042] text-white dark:bg-[#e70021]"
+                : "text-[var(--text-secondary)] hover:text-[var(--text-primary)]"
+            }`}
+          >
+            Toutes les notes ({notations.length})
+          </button>
         </div>
 
         {/* Main Content */}
@@ -883,7 +742,7 @@ export default function NotesPage() {
         ) : activeTab === "maquette" ? (
           <div className="space-y-4">
             {result.ues.length === 0 ? (
-              <div className="rounded-2xl border border-[var(--border-subtle)] bg-[var(--bg-surface)] p-8 text-center text-sm text-[var(--text-secondary)]">
+              <div className="surface-card rounded-2xl p-8 text-center text-sm text-[var(--text-secondary)]">
                 Aucune maquette disponible pour cette sélection.
               </div>
             ) : (
@@ -913,10 +772,10 @@ export default function NotesPage() {
             {result.outsideStructure.length > 0 && (
               <section
                 aria-label="Notes hors maquette"
-                className="rounded-2xl border border-[var(--border-subtle)] bg-[var(--bg-surface)] p-5 shadow-xs"
+                className="surface-card rounded-2xl p-5"
               >
-                <div className="mb-3 flex items-center gap-2">
-                  <GraduationCap className="h-5 w-5 text-[#80b8d3]" />
+                <div className="mb-3.5 flex items-center gap-2">
+                  <GraduationCap className="h-5 w-5 text-[#3a8fb7] dark:text-[#80b8d3]" />
                   <h3 className="font-display text-base font-bold text-[var(--text-primary)]">
                     Notes hors maquette ({result.outsideStructure.length})
                   </h3>
@@ -925,7 +784,7 @@ export default function NotesPage() {
                   {result.outsideStructure.map((item, idx) => (
                     <div
                       key={`${item.code}-${idx}`}
-                      className="rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-page)] p-3.5"
+                      className="rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-elevated)] p-3.5"
                     >
                       <div className="flex items-start justify-between gap-3">
                         <div className="min-w-0 flex-1">
@@ -943,16 +802,18 @@ export default function NotesPage() {
                             </p>
                           )}
                         </div>
-                        <span className="shrink-0 font-display text-lg font-bold tabular-nums text-[var(--text-primary)]">
-                          {item.note.toFixed(2)}
-                          <span className="text-xs font-normal text-[var(--text-secondary)]">
+                        <div className="shrink-0 text-right">
+                          <span className="mono-num text-lg font-bold text-[var(--text-primary)]">
+                            {item.note.toFixed(2)}
+                          </span>
+                          <span className="mono-num text-xs text-[var(--text-muted)]">
                             {" "}
                             /20
                           </span>
-                        </span>
+                        </div>
                       </div>
                       {item.classStats && (
-                        <ClassStatsBar
+                        <ClassRangeBar
                           stats={item.classStats}
                           studentNote={item.note}
                         />
@@ -966,19 +827,19 @@ export default function NotesPage() {
         ) : (
           <div className="space-y-4">
             <div className="relative">
-              <Search className="pointer-events-none absolute left-3.5 top-1/2 h-4 w-4 -translate-y-1/2 text-[var(--text-secondary)]" />
+              <Search className="pointer-events-none absolute left-3.5 top-1/2 h-4 w-4 -translate-y-1/2 text-[var(--text-muted)]" />
               <input
                 type="search"
                 value={searchQuery}
                 onChange={(e) => setSearchQuery(e.target.value)}
                 placeholder="Rechercher une note, un code, un enseignant..."
                 aria-label="Rechercher dans toutes les notes"
-                className="min-h-[44px] w-full rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-surface)] py-2.5 pr-4 pl-10 text-sm text-[var(--text-primary)] placeholder:text-[var(--text-secondary)]/70 focus:border-[#26264c] focus:outline-none dark:focus:border-[#80b8d3]"
+                className="min-h-[44px] w-full rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-surface)] py-2.5 pr-4 pl-10 text-sm text-[var(--text-primary)] placeholder:text-[var(--text-muted)] focus:border-[#3a8fb7] focus:outline-none dark:focus:border-[#80b8d3]"
               />
             </div>
 
             {sortedFilteredNotations.length === 0 ? (
-              <div className="rounded-2xl border border-[var(--border-subtle)] bg-[var(--bg-surface)] p-8 text-center text-sm text-[var(--text-secondary)]">
+              <div className="surface-card rounded-2xl p-8 text-center text-sm text-[var(--text-secondary)]">
                 Aucune note ne correspond à votre recherche.
               </div>
             ) : (
@@ -992,13 +853,16 @@ export default function NotesPage() {
                         classAvgMap.get(stripYearPrefix(code))
                       : undefined) ?? null;
                   const teachersList = Array.isArray(n.teachers)
-                    ? n.teachers.filter((t): t is string => typeof t === "string" && t.trim().length > 0)
+                    ? n.teachers.filter(
+                        (t): t is string =>
+                          typeof t === "string" && t.trim().length > 0
+                      )
                     : [];
 
                   return (
                     <div
                       key={`${code}-${n.date ?? ""}-${idx}`}
-                      className="rounded-2xl border border-[var(--border-subtle)] bg-[var(--bg-surface)] p-4 shadow-xs"
+                      className="surface-card rounded-2xl p-4"
                     >
                       <div className="flex items-start justify-between gap-3">
                         <div className="min-w-0 flex-1">
@@ -1017,15 +881,15 @@ export default function NotesPage() {
                           )}
                         </div>
                         <div className="shrink-0 text-right">
-                          <span className="font-display text-lg font-bold tabular-nums text-[var(--text-primary)]">
+                          <span className="mono-num text-lg font-bold text-[var(--text-primary)]">
                             {val !== null ? val.toFixed(2) : n.note || "—"}
                           </span>
-                          <span className="text-xs text-[var(--text-secondary)]">
+                          <span className="mono-num text-xs text-[var(--text-muted)]">
                             {" "}
                             /20
                           </span>
                           {classAvg !== null && (
-                            <p className="text-xs tabular-nums text-[var(--text-secondary)]">
+                            <p className="mono-num text-xs text-[var(--text-secondary)]">
                               Cl. {classAvg.toFixed(2)}
                             </p>
                           )}

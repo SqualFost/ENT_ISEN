@@ -10,7 +10,26 @@ import type {
   ScheduleEventDetails,
 } from "@/types/isen";
 
-export const ISEN_API_BASE_URL = "https://api-ent.isenengineering.fr/v1";
+export const ISEN_API_BASE_URL = (
+  process.env.NEXT_PUBLIC_ISEN_API_URL?.trim() || "http://localhost:8080/v1"
+).replace(/\/+$/, "");
+
+/**
+ * Resolves the API base URL: uses explicit NEXT_PUBLIC_ISEN_API_URL when configured,
+ * otherwise matches the current browser hostname on port 8080 so LAN/mobile clients work seamlessly.
+ */
+export function getIsenApiBaseUrl(): string {
+  const configured = process.env.NEXT_PUBLIC_ISEN_API_URL?.trim();
+  if (configured) {
+    return configured.replace(/\/+$/, "");
+  }
+  if (typeof window !== "undefined" && window.location?.hostname) {
+    const protocol =
+      window.location.protocol === "https:" ? "https:" : "http:";
+    return `${protocol}//${window.location.hostname}:8080/v1`;
+  }
+  return ISEN_API_BASE_URL;
+}
 export const DEFAULT_TIMEOUT_MS = 60_000;
 export const CACHE_PREFIX = "isen_cache_";
 
@@ -83,12 +102,25 @@ function mapStatusToError(
         "BAD_REQUEST",
         extractErrorMessage(parsed, rawText, "Requête invalide")
       );
-    case 500:
+    case 500: {
+      const trimmed = rawText.trim();
+      const extracted = extractErrorMessage(parsed, rawText, "");
+      const isAuthFailure =
+        !trimmed ||
+        /session|expir|token|unauthori|authentif/i.test(extracted);
+      if (isAuthFailure) {
+        return new IsenApiError(
+          500,
+          "SESSION_EXPIRED",
+          extracted || "Session expirée ou invalide"
+        );
+      }
       return new IsenApiError(
         500,
-        "SESSION_EXPIRED",
-        extractErrorMessage(parsed, rawText, "Session expirée ou invalide")
+        "TIMEOUT",
+        extracted || "Erreur temporaire du serveur WebAurion"
       );
+    }
     case 502:
     case 503:
     case 504:
@@ -122,9 +154,33 @@ interface RequestOptions {
   normalizeNullArray?: boolean;
 }
 
-async function request<T>(
+const inFlightRequests = new Map<string, Promise<unknown>>();
+const tokenQueueTails = new Map<string, Promise<void>>();
+
+export function resetRequestQueueForTests(): void {
+  inFlightRequests.clear();
+  tokenQueueTails.clear();
+}
+
+function enqueueForToken<T>(token: string, task: () => Promise<T>): Promise<T> {
+  const previous = tokenQueueTails.get(token) ?? Promise.resolve();
+  const run = previous.catch(() => undefined).then(task);
+  const nextTail = run.then(
+    () => undefined,
+    () => undefined
+  );
+  tokenQueueTails.set(token, nextTail);
+  nextTail.finally(() => {
+    if (tokenQueueTails.get(token) === nextTail) {
+      tokenQueueTails.delete(token);
+    }
+  });
+  return run;
+}
+
+async function executeRequest<T>(
   path: string,
-  options: RequestOptions = {}
+  options: RequestOptions
 ): Promise<T> {
   const {
     method = "GET",
@@ -148,7 +204,7 @@ async function request<T>(
 
   let res: Response;
   try {
-    res = await fetch(`${ISEN_API_BASE_URL}${path}`, {
+    res = await fetch(`${getIsenApiBaseUrl()}${path}`, {
       method,
       headers,
       body: body !== undefined ? JSON.stringify(body) : undefined,
@@ -212,6 +268,48 @@ async function request<T>(
   return parsedResult.value as T;
 }
 
+async function request<T>(
+  path: string,
+  options: RequestOptions = {}
+): Promise<T> {
+  const { method = "GET", token } = options;
+
+  if (method !== "GET" || !token) {
+    return executeRequest<T>(path, options);
+  }
+
+  const dedupeKey = `${token}::${path}`;
+  const existing = inFlightRequests.get(dedupeKey);
+  if (existing) {
+    return existing as Promise<T>;
+  }
+
+  const promise = enqueueForToken(token, async () => {
+    try {
+      return await executeRequest<T>(path, options);
+    } catch (err) {
+      if (
+        err instanceof IsenApiError &&
+        err.status === 500 &&
+        err.code !== "SESSION_EXPIRED"
+      ) {
+        if (process.env.NODE_ENV !== "test") {
+          await new Promise((resolve) => setTimeout(resolve, 350));
+        }
+        return executeRequest<T>(path, options);
+      }
+      throw err;
+    }
+  }).finally(() => {
+    if (inFlightRequests.get(dedupeKey) === promise) {
+      inFlightRequests.delete(dedupeKey);
+    }
+  });
+
+  inFlightRequests.set(dedupeKey, promise);
+  return promise;
+}
+
 export const isenApi = {
   login(username: string, password: string): Promise<string> {
     const payload: LoginRequest = { username, password };
@@ -225,12 +323,16 @@ export const isenApi = {
   getAgenda(
     token: string,
     startMs: number | string,
-    endMs: number | string
+    endMs: number | string,
+    forceRefresh = false
   ): Promise<ScheduleEvent[]> {
     const params = new URLSearchParams({
       start: String(startMs),
       end: String(endMs),
     });
+    if (forceRefresh) {
+      params.set("refresh", "true");
+    }
     return request<ScheduleEvent[]>(`/agenda?${params.toString()}`, {
       token,
       normalizeNullArray: true,
@@ -239,37 +341,51 @@ export const isenApi = {
 
   getEventDetails(
     token: string,
-    eventId: string
+    eventId: string,
+    forceRefresh = false
   ): Promise<ScheduleEventDetails> {
+    const suffix = forceRefresh ? "?refresh=true" : "";
     return request<ScheduleEventDetails>(
-      `/agenda/event/${encodeURIComponent(eventId)}`,
+      `/agenda/event/${encodeURIComponent(eventId)}${suffix}`,
       { token }
     );
   },
 
-  getNotations(token: string): Promise<Notation[]> {
-    return request<Notation[]>("/notations", {
+  getNotations(token: string, forceRefresh = false): Promise<Notation[]> {
+    const suffix = forceRefresh ? "?refresh=true" : "";
+    return request<Notation[]>(`/notations${suffix}`, {
       token,
       normalizeNullArray: true,
     });
   },
 
-  getClassNotations(token: string): Promise<ClassNotation[]> {
-    return request<ClassNotation[]>("/notations/class", {
+  getClassNotations(
+    token: string,
+    forceRefresh = false
+  ): Promise<ClassNotation[]> {
+    const suffix = forceRefresh ? "?refresh=true" : "";
+    return request<ClassNotation[]>(`/notations/class${suffix}`, {
       token,
       normalizeNullArray: true,
     });
   },
 
-  getAbsences(token: string): Promise<Absence[]> {
-    return request<Absence[]>("/absences", {
+  getAbsences(token: string, forceRefresh = false): Promise<Absence[]> {
+    const suffix = forceRefresh ? "?refresh=true" : "";
+    return request<Absence[]>(`/absences${suffix}`, {
       token,
       normalizeNullArray: true,
     });
   },
 
-  getPersonalInformations(token: string): Promise<PersonalInformations> {
-    return request<PersonalInformations>("/personal-informations", { token });
+  getPersonalInformations(
+    token: string,
+    forceRefresh = false
+  ): Promise<PersonalInformations> {
+    const suffix = forceRefresh ? "?refresh=true" : "";
+    return request<PersonalInformations>(`/personal-informations${suffix}`, {
+      token,
+    });
   },
 };
 

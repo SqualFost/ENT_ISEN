@@ -1,4 +1,4 @@
-// Swagger v0.0.6 models for https://api-ent.isenengineering.fr/v1
+// API_ISEN / WebAurion v1 models
 
 export interface HTTPError {
   error: string;
@@ -80,8 +80,18 @@ export interface BacType {
   academy: string;
   year: string;
   type: string;
+  otherTypeDetail?: string;
+  spe1?: string;
+  spe2?: string;
+  abandonedSpe?: string;
   note: string;
   merit: string;
+  school: string;
+  schoolCode: string;
+}
+
+export interface LastDiploma {
+  type: string;
   school: string;
   schoolCode: string;
 }
@@ -101,6 +111,7 @@ export interface PersonalInformations {
   birthDate: string;
   birthPlace: string;
   nationality: string;
+  birthCountry?: string;
   personalAddress: Address;
   parentsAddress: Address;
   reportSendingAddress: Address;
@@ -110,13 +121,19 @@ export interface PersonalInformations {
   reportSendingEmail: string;
   parentsEmail: string;
   personalEmail: string;
+  personalPhones?: string[];
+  parentsPhones?: string[];
+  reportSendingEmails?: string[];
+  parentsEmails?: string[];
+  personalEmails?: string[];
   lastCertificate: string;
+  lastDiploma?: LastDiploma;
   bac: BacType;
   father: Parent;
   mother: Parent;
-  haveAcknowledgeGlobalRules: boolean;
-  haveAcknowledgeStudentLifeCharter: boolean;
-  canIsenUsePersonalImage: boolean;
+  haveAcknowledgeGlobalRules: boolean | null;
+  haveAcknowledgeStudentLifeCharter: boolean | null;
+  canIsenUsePersonalImage: boolean | null;
 }
 
 // structures_notes types (from Tony83400/CalculNotesIsen)
