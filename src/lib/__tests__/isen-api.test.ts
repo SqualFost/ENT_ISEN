@@ -13,6 +13,7 @@ import {
   getIsenApiBaseUrl,
   hasDataChanged,
   invalidateCache,
+  isEventDetailsEmpty,
   isenApi,
   resetRequestQueueForTests,
   resetRevalidationTracker,
@@ -125,11 +126,15 @@ describe("isenApi", () => {
       expect(init.headers).toEqual({ Token: "tok-1" });
     });
 
-    it("getEventDetails encodes eventId and sends Token header", async () => {
+    it("getEventDetails encodes eventId, supports week bounds + refresh, and detects empty details", async () => {
       const details = { id: "evt/1", subject: "Cloud" };
-      mockFetch.mockResolvedValueOnce(
-        new Response(JSON.stringify(details), { status: 200 })
-      );
+      mockFetch
+        .mockResolvedValueOnce(
+          new Response(JSON.stringify(details), { status: 200 })
+        )
+        .mockResolvedValueOnce(
+          new Response(JSON.stringify(details), { status: 200 })
+        );
 
       const result = await isenApi.getEventDetails("tok-1", "evt/1");
       expect(result).toEqual(details);
@@ -137,6 +142,54 @@ describe("isenApi", () => {
       const [url, init] = mockFetch.mock.calls[0] as [string, RequestInit];
       expect(url).toBe(`${ISEN_API_BASE_URL}/agenda/event/evt%2F1`);
       expect(init.headers).toEqual({ Token: "tok-1" });
+
+      await isenApi.getEventDetails("tok-1", "evt/1", {
+        startMs: 1000,
+        endMs: 2000,
+        forceRefresh: true,
+      });
+      const [urlWithBounds] = mockFetch.mock.calls[1] as [string, RequestInit];
+      expect(urlWithBounds).toBe(
+        `${ISEN_API_BASE_URL}/agenda/event/evt%2F1?start=1000&end=2000&refresh=true`
+      );
+
+      expect(isEventDetailsEmpty(null)).toBe(true);
+      expect(
+        isEventDetailsEmpty({
+          id: "evt/1",
+          start: "",
+          end: "",
+          status: "",
+          subject: "",
+          type: "",
+          description: "",
+          isPaper: false,
+          rooms: [],
+          teachers: [],
+          students: [],
+          groups: [],
+          courseName: "",
+          module: "",
+        })
+      ).toBe(true);
+      expect(
+        isEventDetailsEmpty({
+          id: "evt/1",
+          start: "",
+          end: "",
+          status: "",
+          subject: "Cloud",
+          type: "",
+          description: "",
+          isPaper: false,
+          rooms: [],
+          teachers: [],
+          students: [],
+          groups: [],
+          courseName: "",
+          module: "",
+        })
+      ).toBe(false);
     });
 
     it("getNotations fetches GET /notations", async () => {

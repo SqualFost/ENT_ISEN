@@ -290,6 +290,15 @@ export default function AgendaPage() {
 
   const groupedByDay = useMemo(() => groupEventsByDay(events), [events]);
 
+  const selectedEvent = useMemo<ParsedScheduleEvent | null>(() => {
+    if (!selectedEventId) return null;
+    for (const list of Object.values(groupedByDay)) {
+      const match = list.find((ev) => ev.id === selectedEventId);
+      if (match) return match;
+    }
+    return null;
+  }, [groupedByDay, selectedEventId]);
+
   const desktopDays = weekBounds.days;
 
   const { startHour, endHour } = useMemo(() => {
@@ -712,6 +721,8 @@ export default function AgendaPage() {
       <EventDetailModal
         eventId={selectedEventId}
         referenceDate={weekAnchorDate}
+        weekBounds={{ startMs: weekBounds.startMs, endMs: weekBounds.endMs }}
+        fallbackEvent={selectedEvent}
         onClose={() => setSelectedEventId(null)}
       />
     </AppShell>

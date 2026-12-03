@@ -41,6 +41,7 @@ import {
 import {
   getCurrentOrNextCourse,
   groupEventsByDay,
+  type ParsedScheduleEvent,
 } from "@/lib/agenda-parser";
 import {
   autoDetectCursus,
@@ -461,6 +462,15 @@ export default function DashboardPage() {
     () => groupEventsByDay(data.agenda),
     [data.agenda]
   );
+
+  const selectedEvent = useMemo<ParsedScheduleEvent | null>(() => {
+    if (!selectedEventId) return null;
+    for (const list of Object.values(groupedByDay)) {
+      const match = list.find((ev) => ev.id === selectedEventId);
+      if (match) return match;
+    }
+    return null;
+  }, [groupedByDay, selectedEventId]);
 
   const todayCourses = useMemo(
     () => groupedByDay[todayKey] ?? [],
@@ -1017,6 +1027,8 @@ export default function DashboardPage() {
 
       <EventDetailModal
         eventId={selectedEventId}
+        referenceDate={selectedEvent?.start}
+        fallbackEvent={selectedEvent}
         onClose={() => setSelectedEventId(null)}
       />
     </AppShell>

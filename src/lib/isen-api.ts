@@ -310,6 +310,21 @@ async function request<T>(
   return promise;
 }
 
+export function isEventDetailsEmpty(
+  details: ScheduleEventDetails | null | undefined
+): boolean {
+  if (!details) return true;
+  const rooms = Array.isArray(details.rooms) ? details.rooms : [];
+  const teachers = Array.isArray(details.teachers) ? details.teachers : [];
+  return (
+    !details.courseName?.trim() &&
+    !details.subject?.trim() &&
+    !details.start?.trim() &&
+    rooms.length === 0 &&
+    teachers.length === 0
+  );
+}
+
 export const isenApi = {
   login(username: string, password: string): Promise<string> {
     const payload: LoginRequest = { username, password };
@@ -342,9 +357,20 @@ export const isenApi = {
   getEventDetails(
     token: string,
     eventId: string,
-    forceRefresh = false
+    optionsOrForceRefresh:
+      | boolean
+      | { startMs?: number; endMs?: number; forceRefresh?: boolean } = false
   ): Promise<ScheduleEventDetails> {
-    const suffix = forceRefresh ? "?refresh=true" : "";
+    const opts =
+      typeof optionsOrForceRefresh === "boolean"
+        ? { forceRefresh: optionsOrForceRefresh }
+        : optionsOrForceRefresh;
+    const params = new URLSearchParams();
+    if (opts.startMs !== undefined) params.set("start", String(opts.startMs));
+    if (opts.endMs !== undefined) params.set("end", String(opts.endMs));
+    if (opts.forceRefresh) params.set("refresh", "true");
+    const qs = params.toString();
+    const suffix = qs ? `?${qs}` : "";
     return request<ScheduleEventDetails>(
       `/agenda/event/${encodeURIComponent(eventId)}${suffix}`,
       { token }
