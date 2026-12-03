@@ -24,15 +24,43 @@ import {
   fetchWithSWR,
   getCacheKey,
   getCachedEntry,
+  invalidateCache,
+  isEventDetailsEmpty,
   isenApi,
 } from "@/lib/isen-api";
+import type { ParsedScheduleEvent } from "@/lib/agenda-parser";
 import { getDemoEventDetails } from "@/lib/demo-data";
 import type { ScheduleEventDetails } from "@/types/isen";
 
 export interface EventDetailModalProps {
   eventId: string | null;
   referenceDate?: Date;
+  weekBounds?: { startMs: number; endMs: number };
+  fallbackEvent?: ParsedScheduleEvent | null;
   onClose: () => void;
+}
+
+function resolveWeekBounds(
+  weekBounds?: { startMs: number; endMs: number },
+  fallbackEvent?: ParsedScheduleEvent | null,
+  referenceDate?: Date
+): { startMs: number; endMs: number } {
+  if (weekBounds) return weekBounds;
+  const anchor = fallbackEvent?.start ?? referenceDate ?? new Date();
+  const monday = new Date(
+    anchor.getFullYear(),
+    anchor.getMonth(),
+    anchor.getDate()
+  );
+  const day = monday.getDay();
+  const diffToMonday = day === 0 ? -6 : 1 - day;
+  monday.setDate(monday.getDate() + diffToMonday);
+  monday.setHours(0, 0, 0, 0);
+
+  const sunday = new Date(monday);
+  sunday.setDate(monday.getDate() + 6);
+  sunday.setHours(23, 59, 59, 999);
+  return { startMs: monday.getTime(), endMs: sunday.getTime() };
 }
 
 function parseFrenchEventPart(
@@ -97,6 +125,8 @@ function getFocusableElements(container: HTMLElement): HTMLElement[] {
 export function EventDetailModal({
   eventId,
   referenceDate,
+  weekBounds,
+  fallbackEvent,
   onClose,
 }: EventDetailModalProps) {
   const previousFocusRef = useRef<HTMLElement | null>(null);
@@ -126,6 +156,8 @@ export function EventDetailModal({
       key={eventId}
       eventId={eventId}
       referenceDate={referenceDate}
+      weekBounds={weekBounds}
+      fallbackEvent={fallbackEvent}
       onClose={onClose}
     />
   );
@@ -134,10 +166,14 @@ export function EventDetailModal({
 function EventDetailModalContent({
   eventId,
   referenceDate,
+  weekBounds,
+  fallbackEvent,
   onClose,
 }: {
   eventId: string;
   referenceDate?: Date;
+  weekBounds?: { startMs: number; endMs: number };
+  fallbackEvent?: ParsedScheduleEvent | null;
   onClose: () => void;
 }) {
   const { token, isDemo, handleAuthError } = useAuth();
@@ -197,23 +233,59 @@ function EventDetailModalContent({
   useEffect(() => {
     if (isDemo || !token) return;
 
+    const shouldForce = retryTick > 0;
+    const bounds = resolveWeekBounds(weekBounds, fallbackEvent, referenceDate);
+
     let cancelled = false;
     const load = async () => {
       const cacheKey = getCacheKey(`event_${eventId}`);
-      const cached = getCachedEntry<ScheduleEventDetails>(cacheKey);
-      if (cached) {
-        setFetchedDetails(cached.data);
+      const rawCached = !shouldForce
+        ? getCachedEntry<ScheduleEventDetails>(cacheKey)
+        : null;
+      const validCached =
+        rawCached && !isEventDetailsEmpty(rawCached.data) ? rawCached : null;
+
+      if (rawCached && !validCached) {
+        invalidateCache(cacheKey);
+      }
+
+      if (validCached) {
+        setFetchedDetails(validCached.data);
         setFetchedForId(eventId);
       }
       setError(null);
+
+      const fetchEventWithPrime = async (forceRefresh: boolean) => {
+        const first = await isenApi.getEventDetails(token, eventId, {
+          startMs: bounds.startMs,
+          endMs: bounds.endMs,
+          forceRefresh,
+        });
+        if (!isEventDetailsEmpty(first)) {
+          return first;
+        }
+        await isenApi.getAgenda(token, bounds.startMs, bounds.endMs, true);
+        return isenApi.getEventDetails(token, eventId, {
+          startMs: bounds.startMs,
+          endMs: bounds.endMs,
+          forceRefresh: true,
+        });
+      };
+
       try {
         const res = await fetchWithSWR(
           cacheKey,
           CACHE_TTL.EVENT_DETAILS,
-          () => isenApi.getEventDetails(token, eventId),
+          () => fetchEventWithPrime(shouldForce),
           {
+            forceRefresh: shouldForce,
             onRevalidate: ({ data, changed }) => {
-              if (!cancelled && changed) {
+              if (cancelled) return;
+              if (isEventDetailsEmpty(data)) {
+                invalidateCache(cacheKey);
+                return;
+              }
+              if (changed) {
                 setFetchedDetails(data);
                 setFetchedForId(eventId);
               }
@@ -225,13 +297,16 @@ function EventDetailModalContent({
             },
           }
         );
-        if (!cancelled && !cached) {
+        if (isEventDetailsEmpty(res.data)) {
+          invalidateCache(cacheKey);
+        }
+        if (!cancelled && !validCached) {
           setFetchedDetails(res.data);
           setFetchedForId(eventId);
         }
       } catch (err) {
         if (handleAuthError(err)) return;
-        if (!cancelled && !cached) {
+        if (!cancelled && !validCached) {
           setFetchedForId(eventId);
           setError(
             err instanceof IsenApiError
@@ -246,27 +321,52 @@ function EventDetailModalContent({
     return () => {
       cancelled = true;
     };
-  }, [eventId, isDemo, token, retryTick, handleAuthError]);
+  }, [
+    eventId,
+    isDemo,
+    token,
+    retryTick,
+    weekBounds,
+    fallbackEvent,
+    referenceDate,
+    handleAuthError,
+  ]);
 
   const isLoading = !isDemo && fetchedForId !== eventId && !error;
-  const details = isDemo
+  const rawDetails = isDemo
     ? demoDetails
     : fetchedForId === eventId
       ? fetchedDetails
       : null;
+  const isApiEmpty = isEventDetailsEmpty(rawDetails);
+  const fallbackDetails: ScheduleEventDetails | null =
+    isApiEmpty && fallbackEvent
+      ? {
+          id: fallbackEvent.id,
+          start: fallbackEvent.start.toISOString(),
+          end: fallbackEvent.end.toISOString(),
+          status: "",
+          subject: fallbackEvent.courseName || fallbackEvent.title,
+          type: fallbackEvent.type,
+          description: "",
+          isPaper: false,
+          rooms: fallbackEvent.room ? [fallbackEvent.room] : [],
+          teachers: fallbackEvent.teacher ? [fallbackEvent.teacher] : [],
+          students: [],
+          groups: [],
+          courseName: fallbackEvent.courseName || fallbackEvent.title,
+          module: "",
+        }
+      : null;
+  const details = !isApiEmpty ? rawDetails : fallbackDetails;
+  const usingFallback = Boolean(isApiEmpty && fallbackDetails);
 
   const rooms = Array.isArray(details?.rooms) ? details.rooms : [];
   const teachers = Array.isArray(details?.teachers) ? details.teachers : [];
   const groups = Array.isArray(details?.groups) ? details.groups : [];
   const students = Array.isArray(details?.students) ? details.students : [];
 
-  const isEmptyDetails =
-    !details ||
-    (!details.courseName &&
-      !details.subject &&
-      !details.start &&
-      rooms.length === 0 &&
-      teachers.length === 0);
+  const isEmptyDetails = isEventDetailsEmpty(details);
 
   const timeInfo =
     details && !isEmptyDetails
@@ -358,13 +458,45 @@ function EventDetailModalContent({
                 Réessayer
               </button>
             </div>
-          ) : isEmptyDetails ? (
-            <div className="py-8 text-center text-sm text-[var(--text-secondary)]">
-              Détails indisponibles pour ce créneau (ouvrez la semaine
-              correspondante dans l&apos;agenda).
+          ) : !details || isEmptyDetails ? (
+            <div className="flex flex-col items-center gap-3 py-8 text-center text-sm text-[var(--text-secondary)]">
+              <p>
+                Détails indisponibles pour ce créneau (ouvrez la semaine
+                correspondante dans l&apos;agenda).
+              </p>
+              <button
+                type="button"
+                onClick={() => {
+                  setFetchedForId(null);
+                  setRetryTick((t) => t + 1);
+                }}
+                className="inline-flex min-h-[44px] items-center gap-2 rounded-lg border border-[var(--border-subtle)] bg-[var(--bg-elevated)] px-4 py-2 text-xs font-semibold text-[var(--text-primary)] transition-colors hover:border-[var(--border-strong)] cursor-pointer"
+              >
+                <RefreshCw className="h-3.5 w-3.5" />
+                Réessayer
+              </button>
             </div>
           ) : (
             <div className="space-y-4">
+              {usingFallback && (
+                <div className="flex flex-wrap items-center justify-between gap-2 rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-elevated)] px-3.5 py-2.5 text-xs text-[var(--text-secondary)]">
+                  <span>
+                    Détails complémentaires WebAurion (module, groupes,
+                    étudiants) indisponibles pour ce créneau.
+                  </span>
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setFetchedForId(null);
+                      setRetryTick((t) => t + 1);
+                    }}
+                    className="inline-flex items-center gap-1.5 font-semibold text-[#3a8fb7] hover:underline dark:text-[#80b8d3] cursor-pointer"
+                  >
+                    <RefreshCw className="h-3 w-3" />
+                    Réessayer
+                  </button>
+                </div>
+              )}
               {/* Date & Time */}
               {timeInfo && (
                 <div className="grid grid-cols-1 gap-3 rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-elevated)] p-3.5 sm:grid-cols-2">
