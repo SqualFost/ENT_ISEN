@@ -25,8 +25,9 @@ import { useAuth } from "@/context/AuthContext";
 import {
   CACHE_TTL,
   IsenApiError,
-  fetchWithCache,
+  fetchWithSWR,
   getCacheKey,
+  getCachedEntry,
   isenApi,
 } from "@/lib/isen-api";
 import { DEMO_CLASS_NOTATIONS, DEMO_NOTATIONS } from "@/lib/demo-data";
@@ -324,6 +325,7 @@ export default function NotesPage() {
     ClassNotation[]
   >([]);
   const [isFetching, setIsFetching] = useState(false);
+  const [isRevalidating, setIsRevalidating] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [retryTick, setRetryTick] = useState(0);
 
@@ -341,28 +343,85 @@ export default function NotesPage() {
 
     let cancelled = false;
     const load = async () => {
-      setIsFetching(true);
+      const notationsKey = getCacheKey("notations");
+      const classKey = getCacheKey("class_notations");
+      const cachedNotations = getCachedEntry<Notation[]>(notationsKey);
+      const cachedClass = getCachedEntry<ClassNotation[]>(classKey);
+
+      if (cachedNotations) {
+        setFetchedNotations(cachedNotations.data);
+      }
+      if (cachedClass) {
+        setFetchedClassNotations(cachedClass.data);
+      }
+
+      const hasFullCache = Boolean(cachedNotations && cachedClass);
+      const hasAnyCache = Boolean(cachedNotations || cachedClass);
+      setIsFetching(!hasFullCache);
+      setIsRevalidating(false);
       setError(null);
+
+      const onBgError = (err: unknown) => {
+        if (!cancelled) {
+          handleAuthError(err);
+        }
+      };
+
       try {
         const [notationsRes, classRes] = await Promise.all([
-          fetchWithCache(
-            getCacheKey("notations"),
+          fetchWithSWR(
+            notationsKey,
             CACHE_TTL.NOTATIONS,
-            () => isenApi.getNotations(token)
+            () => isenApi.getNotations(token),
+            {
+              onRevalidate: ({ data, changed }) => {
+                if (!cancelled && changed) {
+                  setFetchedNotations(data);
+                }
+              },
+              onRevalidateError: onBgError,
+            }
           ),
-          fetchWithCache(
-            getCacheKey("class_notations"),
+          fetchWithSWR(
+            classKey,
             CACHE_TTL.CLASS_NOTATIONS,
-            () => isenApi.getClassNotations(token)
+            () => isenApi.getClassNotations(token),
+            {
+              onRevalidate: ({ data, changed }) => {
+                if (!cancelled && changed) {
+                  setFetchedClassNotations(data);
+                }
+              },
+              onRevalidateError: onBgError,
+            }
           ),
         ]);
         if (!cancelled) {
-          setFetchedNotations(notationsRes.data);
-          setFetchedClassNotations(classRes.data);
+          if (!cachedNotations) {
+            setFetchedNotations(notationsRes.data);
+          }
+          if (!cachedClass) {
+            setFetchedClassNotations(classRes.data);
+          }
+          const bgPromises: Promise<void>[] = [];
+          if (notationsRes.isRevalidating && notationsRes.revalidationPromise) {
+            bgPromises.push(notationsRes.revalidationPromise);
+          }
+          if (classRes.isRevalidating && classRes.revalidationPromise) {
+            bgPromises.push(classRes.revalidationPromise);
+          }
+          if (bgPromises.length > 0) {
+            setIsRevalidating(true);
+            void Promise.allSettled(bgPromises).finally(() => {
+              if (!cancelled) {
+                setIsRevalidating(false);
+              }
+            });
+          }
         }
       } catch (err) {
         if (handleAuthError(err)) return;
-        if (!cancelled) {
+        if (!cancelled && !hasAnyCache) {
           setError(
             err instanceof IsenApiError
               ? err.message
@@ -538,7 +597,7 @@ export default function NotesPage() {
   const hasOverrides = Object.keys(overrides).length > 0;
 
   return (
-    <AppShell title="Notes & Moyenne">
+    <AppShell title="Notes & Moyenne" isRefreshing={isRevalidating}>
       <div className="space-y-5">
         {error && (
           <div

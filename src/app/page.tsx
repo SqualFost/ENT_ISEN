@@ -26,8 +26,9 @@ import { useAuth } from "@/context/AuthContext";
 import {
   CACHE_TTL,
   IsenApiError,
-  fetchWithCache,
+  fetchWithSWR,
   getCacheKey,
+  getCachedEntry,
   isenApi,
 } from "@/lib/isen-api";
 import {
@@ -147,6 +148,7 @@ export default function DashboardPage() {
 
   const [fetchedData, setFetchedData] = useState<DashboardData | null>(null);
   const [isFetching, setIsFetching] = useState(false);
+  const [isRevalidating, setIsRevalidating] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [retryTick, setRetryTick] = useState(0);
   const [selectedEventId, setSelectedEventId] = useState<string | null>(null);
@@ -162,40 +164,157 @@ export default function DashboardPage() {
 
     let cancelled = false;
     const load = async () => {
-      setIsFetching(true);
-      setError(null);
       const { startMs, endMs } = getCurrentWeekBounds();
+      const personalKey = getCacheKey("personal_info");
+      const agendaKey = getCacheKey(`agenda_${startMs}_${endMs}`);
+      const notationsKey = getCacheKey("notations");
+      const classKey = getCacheKey("class_notations");
+      const absencesKey = getCacheKey("absences");
+
+      const cachedPersonal =
+        getCachedEntry<DashboardData["personalInfo"]>(personalKey);
+      const cachedAgenda = getCachedEntry<DashboardData["agenda"]>(agendaKey);
+      const cachedNotations =
+        getCachedEntry<DashboardData["notations"]>(notationsKey);
+      const cachedClass =
+        getCachedEntry<DashboardData["classNotations"]>(classKey);
+      const cachedAbsences =
+        getCachedEntry<DashboardData["absences"]>(absencesKey);
+
+      const hasAnyCache = Boolean(
+        cachedPersonal ||
+          cachedAgenda ||
+          cachedNotations ||
+          cachedClass ||
+          cachedAbsences
+      );
+
+      if (hasAnyCache) {
+        setFetchedData({
+          personalInfo: cachedPersonal?.data ?? null,
+          agenda: cachedAgenda?.data ?? [],
+          notations: cachedNotations?.data ?? [],
+          classNotations: cachedClass?.data ?? [],
+          absences: cachedAbsences?.data ?? [],
+        });
+        setIsFetching(false);
+      } else {
+        setIsFetching(true);
+      }
+      setIsRevalidating(false);
+      setError(null);
+
+      const emptyData: DashboardData = {
+        personalInfo: null,
+        agenda: [],
+        notations: [],
+        classNotations: [],
+        absences: [],
+      };
+      const bgPromises: Promise<void>[] = [];
+
+      const onBgError = (err: unknown) => {
+        if (!cancelled) {
+          handleAuthError(err);
+        }
+      };
+
       try {
         const results = await Promise.allSettled([
-          fetchWithCache(
-            getCacheKey("personal_info"),
+          fetchWithSWR(
+            personalKey,
             CACHE_TTL.PERSONAL_INFO,
-            () => isenApi.getPersonalInformations(token)
+            () => isenApi.getPersonalInformations(token),
+            {
+              onRevalidate: ({ data, changed }) => {
+                if (!cancelled && changed) {
+                  setFetchedData((prev) => ({
+                    ...(prev ?? emptyData),
+                    personalInfo: data,
+                  }));
+                }
+              },
+              onRevalidateError: onBgError,
+            }
           ),
-          fetchWithCache(
-            getCacheKey(`agenda_${startMs}_${endMs}`),
+          fetchWithSWR(
+            agendaKey,
             CACHE_TTL.AGENDA,
-            () => isenApi.getAgenda(token, startMs, endMs)
+            () => isenApi.getAgenda(token, startMs, endMs),
+            {
+              onRevalidate: ({ data, changed }) => {
+                if (!cancelled && changed) {
+                  setFetchedData((prev) => ({
+                    ...(prev ?? emptyData),
+                    agenda: data,
+                  }));
+                }
+              },
+              onRevalidateError: onBgError,
+            }
           ),
-          fetchWithCache(
-            getCacheKey("notations"),
+          fetchWithSWR(
+            notationsKey,
             CACHE_TTL.NOTATIONS,
-            () => isenApi.getNotations(token)
+            () => isenApi.getNotations(token),
+            {
+              onRevalidate: ({ data, changed }) => {
+                if (!cancelled && changed) {
+                  setFetchedData((prev) => ({
+                    ...(prev ?? emptyData),
+                    notations: data,
+                  }));
+                }
+              },
+              onRevalidateError: onBgError,
+            }
           ),
-          fetchWithCache(
-            getCacheKey("class_notations"),
+          fetchWithSWR(
+            classKey,
             CACHE_TTL.CLASS_NOTATIONS,
-            () => isenApi.getClassNotations(token)
+            () => isenApi.getClassNotations(token),
+            {
+              onRevalidate: ({ data, changed }) => {
+                if (!cancelled && changed) {
+                  setFetchedData((prev) => ({
+                    ...(prev ?? emptyData),
+                    classNotations: data,
+                  }));
+                }
+              },
+              onRevalidateError: onBgError,
+            }
           ),
-          fetchWithCache(
-            getCacheKey("absences"),
+          fetchWithSWR(
+            absencesKey,
             CACHE_TTL.ABSENCES,
-            () => isenApi.getAbsences(token)
+            () => isenApi.getAbsences(token),
+            {
+              onRevalidate: ({ data, changed }) => {
+                if (!cancelled && changed) {
+                  setFetchedData((prev) => ({
+                    ...(prev ?? emptyData),
+                    absences: data,
+                  }));
+                }
+              },
+              onRevalidateError: onBgError,
+            }
           ),
         ]);
 
         const [personalRes, agendaRes, notationsRes, classRes, absencesRes] =
           results;
+
+        for (const res of results) {
+          if (
+            res.status === "fulfilled" &&
+            res.value.isRevalidating &&
+            res.value.revalidationPromise
+          ) {
+            bgPromises.push(res.value.revalidationPromise);
+          }
+        }
 
         const rejected = results
           .filter((r): r is PromiseRejectedResult => r.status === "rejected")
@@ -208,7 +327,7 @@ export default function DashboardPage() {
             (err.code === "UNAUTHORIZED" || err.status === 401)
         );
 
-        if (hasUnauthorized || !anyFulfilled) {
+        if (hasUnauthorized || (!anyFulfilled && !hasAnyCache)) {
           for (const err of rejected) {
             if (handleAuthError(err)) return;
           }
@@ -224,26 +343,45 @@ export default function DashboardPage() {
         }
 
         if (!cancelled) {
-          setFetchedData({
+          setFetchedData((prev) => ({
             personalInfo:
-              personalRes.status === "fulfilled" ? personalRes.value.data : null,
-            agenda: agendaRes.status === "fulfilled" ? agendaRes.value.data : [],
+              personalRes.status === "fulfilled"
+                ? personalRes.value.data
+                : (prev?.personalInfo ?? null),
+            agenda:
+              agendaRes.status === "fulfilled"
+                ? agendaRes.value.data
+                : (prev?.agenda ?? []),
             notations:
-              notationsRes.status === "fulfilled" ? notationsRes.value.data : [],
+              notationsRes.status === "fulfilled"
+                ? notationsRes.value.data
+                : (prev?.notations ?? []),
             classNotations:
-              classRes.status === "fulfilled" ? classRes.value.data : [],
+              classRes.status === "fulfilled"
+                ? classRes.value.data
+                : (prev?.classNotations ?? []),
             absences:
-              absencesRes.status === "fulfilled" ? absencesRes.value.data : [],
-          });
-          if (rejected.length > 0) {
+              absencesRes.status === "fulfilled"
+                ? absencesRes.value.data
+                : (prev?.absences ?? []),
+          }));
+          if (rejected.length > 0 && !hasAnyCache) {
             setError(
               "Certaines données WebAurion n'ont pas pu être récupérées (délai dépassé ou erreur temporaire)."
             );
           }
+          if (bgPromises.length > 0) {
+            setIsRevalidating(true);
+            void Promise.allSettled(bgPromises).finally(() => {
+              if (!cancelled) {
+                setIsRevalidating(false);
+              }
+            });
+          }
         }
       } catch (err) {
         if (handleAuthError(err)) return;
-        if (!cancelled) {
+        if (!cancelled && !hasAnyCache) {
           setError(
             err instanceof IsenApiError
               ? err.message
@@ -423,7 +561,7 @@ export default function DashboardPage() {
   const firstName = data.personalInfo?.firstName?.trim();
 
   return (
-    <AppShell title="Accueil">
+    <AppShell title="Accueil" isRefreshing={isRevalidating}>
       <div className="space-y-6">
         {/* Editorial Greeting Header */}
         <section className="flex flex-col gap-3 border-b border-[var(--border-subtle)] pb-4 sm:flex-row sm:items-end sm:justify-between">
