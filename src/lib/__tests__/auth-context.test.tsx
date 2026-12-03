@@ -202,17 +202,26 @@ describe("AuthContext", () => {
     expect(mockStorage.getItem("isen_selected_cursus")).toBeNull();
   });
 
-  it("handleAuthError logs out and redirects to /login on 401/500 but not on 504", () => {
+  it("handleAuthError logs out on 401 and SESSION_EXPIRED 500, but NOT on 504 or TIMEOUT 500", () => {
     mockStorage.setItem("isen_token", "tok-1");
     renderAuthProvider();
     const ctx = hookState.contextValue as AuthContextValue;
 
     expect(ctx.handleAuthError(new IsenApiError(504, "TIMEOUT", "timeout"))).toBe(false);
+    expect(
+      ctx.handleAuthError(
+        new IsenApiError(500, "TIMEOUT", "expected element type <partial-response> but have <html>")
+      )
+    ).toBe(false);
     expect(mockReplace).not.toHaveBeenCalled();
 
-    expect(ctx.handleAuthError(new IsenApiError(401, "UNAUTHORIZED", "unauth"))).toBe(true);
+    expect(ctx.handleAuthError(new IsenApiError(500, "SESSION_EXPIRED", "expired"))).toBe(true);
     expect(mockReplace).toHaveBeenCalledWith("/login?reason=expired");
     expect((hookState.contextValue as AuthContextValue).isAuthenticated).toBe(false);
+
+    mockReplace.mockReset();
+    expect(ctx.handleAuthError(new IsenApiError(401, "UNAUTHORIZED", "unauth"))).toBe(true);
+    expect(mockReplace).toHaveBeenCalledWith("/login?reason=expired");
   });
 
   it("prevents stale in-flight refreshAll from repopulating cache or logging out a new session", async () => {

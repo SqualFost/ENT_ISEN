@@ -14,6 +14,10 @@ import {
 } from "lucide-react";
 import { AppShell } from "@/components/layout/AppShell";
 import { EventDetailModal } from "@/components/agenda/EventDetailModal";
+import {
+  COURSE_TYPE_STYLES,
+  CourseTypeBadge,
+} from "@/components/ui/AcademicWidgets";
 import { useAuth } from "@/context/AuthContext";
 import {
   CACHE_TTL,
@@ -33,43 +37,15 @@ import type { ScheduleEvent } from "@/types/isen";
 const DAY_LABELS_SHORT = ["L", "M", "M", "J", "V", "S"];
 const START_HOUR = 8;
 const END_HOUR = 19;
-const HOUR_HEIGHT_PX = 60;
+const HOUR_HEIGHT_PX = 62;
 
-const COURSE_STYLES: Record<
-  CourseColorKey,
-  { card: string; badge: string; border: string }
-> = {
-  cm: {
-    card: "bg-[#26264c]/10 hover:bg-[#26264c]/15 text-[#26264c] dark:bg-[#80b8d3]/15 dark:hover:bg-[#80b8d3]/22 dark:text-[#e6f2f8]",
-    badge: "bg-[#26264c] text-white dark:bg-[#80b8d3] dark:text-[#0f1120]",
-    border: "border-l-[#26264c] dark:border-l-[#80b8d3]",
-  },
-  td: {
-    card: "bg-sky-500/10 hover:bg-sky-500/16 text-sky-950 dark:bg-sky-400/15 dark:hover:bg-sky-400/22 dark:text-sky-100",
-    badge: "bg-sky-600 text-white dark:bg-sky-400 dark:text-slate-950",
-    border: "border-l-sky-600 dark:border-l-sky-400",
-  },
-  tp: {
-    card: "bg-emerald-500/10 hover:bg-emerald-500/16 text-emerald-950 dark:bg-emerald-400/15 dark:hover:bg-emerald-400/22 dark:text-emerald-100",
-    badge: "bg-emerald-600 text-white dark:bg-emerald-400 dark:text-slate-950",
-    border: "border-l-emerald-600 dark:border-l-emerald-400",
-  },
-  exam: {
-    card: "bg-[#e70021]/10 hover:bg-[#e70021]/16 text-red-950 dark:bg-[#ff3b52]/18 dark:hover:bg-[#ff3b52]/25 dark:text-red-100",
-    badge: "bg-[#e70021] text-white dark:bg-[#ff3b52] dark:text-white",
-    border: "border-l-[#e70021] dark:border-l-[#ff3b52]",
-  },
-  projet: {
-    card: "bg-amber-500/12 hover:bg-amber-500/18 text-amber-950 dark:bg-amber-400/15 dark:hover:bg-amber-400/22 dark:text-amber-100",
-    badge: "bg-amber-600 text-white dark:bg-amber-400 dark:text-slate-950",
-    border: "border-l-amber-600 dark:border-l-amber-400",
-  },
-  autre: {
-    card: "bg-slate-500/10 hover:bg-slate-500/16 text-slate-900 dark:bg-slate-400/15 dark:hover:bg-slate-400/22 dark:text-slate-100",
-    badge: "bg-slate-600 text-white dark:bg-slate-400 dark:text-slate-950",
-    border: "border-l-slate-500 dark:border-l-slate-400",
-  },
-};
+const LEGEND_TYPES: { key: CourseColorKey; label: string }[] = [
+  { key: "cm", label: "CM" },
+  { key: "td", label: "TD" },
+  { key: "tp", label: "TP" },
+  { key: "exam", label: "EXAM" },
+  { key: "projet", label: "PROJET" },
+];
 
 function getWeekBounds(anchor: Date): {
   monday: Date;
@@ -111,7 +87,7 @@ function toDateKey(date: Date): string {
 
 function getInitialDayIndex(): number {
   const day = new Date().getDay();
-  if (day === 0) return 0; // Sunday -> Monday
+  if (day === 0) return 0;
   return Math.min(day - 1, 5);
 }
 
@@ -136,7 +112,6 @@ function layoutDayEvents(
     return { ev, startMs, endMs };
   });
 
-  // Partition into connected overlap clusters
   const clusters: (typeof items)[] = [];
   let currentCluster: typeof items = [];
   let clusterEnd = -Infinity;
@@ -277,15 +252,7 @@ export default function AgendaPage() {
 
   const groupedByDay = useMemo(() => groupEventsByDay(events), [events]);
 
-  const saturdayHasEvents = useMemo(() => {
-    const satKey = toDateKey(weekBounds.days[5]);
-    return (groupedByDay[satKey]?.length ?? 0) > 0;
-  }, [groupedByDay, weekBounds.days]);
-
-  const desktopDays = useMemo(
-    () => (saturdayHasEvents ? weekBounds.days : weekBounds.days.slice(0, 5)),
-    [saturdayHasEvents, weekBounds.days]
-  );
+  const desktopDays = weekBounds.days;
 
   const { startHour, endHour } = useMemo(() => {
     let minH = START_HOUR;
@@ -306,7 +273,8 @@ export default function AgendaPage() {
     };
   }, [desktopDays, groupedByDay]);
 
-  const selectedDayDate = weekBounds.days[selectedDayIndex] ?? weekBounds.days[0];
+  const selectedDayDate =
+    weekBounds.days[selectedDayIndex] ?? weekBounds.days[0];
   const selectedDayKey = toDateKey(selectedDayDate);
   const mobileDayEvents: ParsedScheduleEvent[] =
     groupedByDay[selectedDayKey] ?? [];
@@ -321,6 +289,14 @@ export default function AgendaPage() {
 
   const todayKey = toDateKey(new Date());
 
+  const nowIndicator = useMemo(() => {
+    const now = new Date();
+    const nowMin = now.getHours() * 60 + now.getMinutes();
+    if (nowMin < startHour * 60 || nowMin > endHour * 60) return null;
+    const topPx = ((nowMin - startHour * 60) / 60) * HOUR_HEIGHT_PX;
+    return { topPx, label: format(now, "HH:mm") };
+  }, [startHour, endHour]);
+
   return (
     <AppShell
       title="Agenda"
@@ -329,13 +305,13 @@ export default function AgendaPage() {
     >
       <div className="space-y-4">
         {/* Week Navigation Bar */}
-        <div className="flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-[var(--border-subtle)] bg-[var(--bg-surface)] px-4 py-3 shadow-xs">
-          <div className="flex items-center gap-1.5">
+        <div className="surface-card flex flex-col items-center gap-2.5 rounded-2xl px-4 py-3 md:flex-row md:items-center md:justify-between md:gap-3">
+          <div className="flex w-full items-center gap-2 md:w-auto md:gap-1.5">
             <button
               type="button"
               onClick={() => setWeekAnchorDate((d) => addDays(d, -7))}
               aria-label="Semaine précédente"
-              className="flex min-h-[44px] min-w-[44px] items-center justify-center rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-page)] text-[var(--text-primary)] transition-colors hover:bg-[var(--border-subtle)]/40 cursor-pointer"
+              className="flex min-h-[44px] min-w-[44px] shrink-0 items-center justify-center rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-elevated)] text-[var(--text-primary)] transition-colors hover:border-[var(--border-strong)] cursor-pointer"
             >
               <ChevronLeft className="h-5 w-5" />
             </button>
@@ -345,7 +321,7 @@ export default function AgendaPage() {
                 setWeekAnchorDate(new Date());
                 setSelectedDayIndex(getInitialDayIndex());
               }}
-              className="min-h-[44px] rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-page)] px-3.5 text-sm font-semibold text-[var(--text-primary)] transition-colors hover:bg-[var(--border-subtle)]/40 cursor-pointer"
+              className="min-h-[44px] flex-1 rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-elevated)] px-3.5 text-xs font-semibold text-[var(--text-primary)] transition-colors hover:border-[var(--border-strong)] md:flex-none sm:text-sm cursor-pointer"
             >
               Aujourd&apos;hui
             </button>
@@ -353,24 +329,39 @@ export default function AgendaPage() {
               type="button"
               onClick={() => setWeekAnchorDate((d) => addDays(d, 7))}
               aria-label="Semaine suivante"
-              className="flex min-h-[44px] min-w-[44px] items-center justify-center rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-page)] text-[var(--text-primary)] transition-colors hover:bg-[var(--border-subtle)]/40 cursor-pointer"
+              className="flex min-h-[44px] min-w-[44px] shrink-0 items-center justify-center rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-elevated)] text-[var(--text-primary)] transition-colors hover:border-[var(--border-strong)] cursor-pointer"
             >
               <ChevronRight className="h-5 w-5" />
             </button>
           </div>
 
-          <p className="font-display text-sm font-bold text-[var(--text-primary)] sm:text-base">
-            {weekRangeLabel}
-          </p>
+          <div className="flex items-center justify-center gap-4">
+            <div className="hidden items-center gap-3 lg:flex">
+              {LEGEND_TYPES.map((t) => (
+                <span
+                  key={t.key}
+                  className="mono-num inline-flex items-center gap-1.5 text-[11px] font-medium text-[var(--text-secondary)]"
+                >
+                  <span
+                    className={`h-2 w-2 rounded-full ${COURSE_TYPE_STYLES[t.key].dot}`}
+                  />
+                  {t.label}
+                </span>
+              ))}
+            </div>
+            <p className="text-center font-display text-sm font-bold text-[var(--text-primary)] sm:text-base">
+              {weekRangeLabel}
+            </p>
+          </div>
         </div>
 
         {error && (
           <div
             role="alert"
-            className="flex flex-col items-start justify-between gap-3 rounded-2xl border border-red-200 bg-red-50 p-4 text-sm text-red-800 sm:flex-row sm:items-center dark:border-red-900/50 dark:bg-red-950/40 dark:text-red-200"
+            className="flex flex-col items-start justify-between gap-3 rounded-xl border border-[#e70021]/30 bg-[var(--status-danger-soft)] p-4 text-sm text-[var(--status-danger)] sm:flex-row sm:items-center"
           >
             <div className="flex items-center gap-2.5">
-              <AlertCircle className="h-5 w-5 shrink-0 text-[#e70021]" />
+              <AlertCircle className="h-5 w-5 shrink-0" />
               <span>{error}</span>
             </div>
             <button
@@ -379,7 +370,7 @@ export default function AgendaPage() {
                 forceRefreshRef.current = true;
                 setForceTick((t) => t + 1);
               }}
-              className="inline-flex min-h-[44px] shrink-0 items-center gap-2 rounded-xl bg-[#e70021] px-4 py-2 text-xs font-semibold text-white hover:bg-[#b4001a] cursor-pointer"
+              className="inline-flex min-h-[44px] shrink-0 items-center gap-2 rounded-lg bg-[#e70021] px-4 py-2 text-xs font-semibold text-white hover:bg-[#b4001a] cursor-pointer"
             >
               <RefreshCw className="h-3.5 w-3.5" />
               Réessayer
@@ -392,7 +383,7 @@ export default function AgendaPage() {
           <div
             role="tablist"
             aria-label="Sélection du jour"
-            className="grid grid-cols-6 gap-1.5 rounded-2xl border border-[var(--border-subtle)] bg-[var(--bg-surface)] p-1.5"
+            className="surface-card grid grid-cols-6 gap-1.5 rounded-2xl p-1.5"
           >
             {weekBounds.days.map((dayDate, idx) => {
               const key = toDateKey(dayDate);
@@ -406,20 +397,20 @@ export default function AgendaPage() {
                   role="tab"
                   aria-selected={isSelected}
                   onClick={() => setSelectedDayIndex(idx)}
-                  className={`flex min-h-[52px] flex-col items-center justify-center rounded-xl px-1 py-1.5 text-xs font-semibold transition-colors cursor-pointer ${
+                  className={`flex min-h-[54px] flex-col items-center justify-center rounded-xl px-1 py-1.5 text-xs font-semibold transition-colors cursor-pointer ${
                     isSelected
-                      ? "bg-[#26264c] text-white dark:bg-[#e70021]"
+                      ? "bg-[#1e2042] text-white dark:bg-[#e70021]"
                       : isToday
                         ? "bg-[#e70021]/10 text-[#e70021] dark:text-[#ff3b52]"
-                        : "text-[var(--text-secondary)] hover:bg-[var(--bg-page)]"
+                        : "text-[var(--text-secondary)] hover:bg-[var(--bg-elevated)]"
                   }`}
                 >
-                  <span>{DAY_LABELS_SHORT[idx]}</span>
-                  <span className="mt-0.5 text-sm font-bold tabular-nums">
+                  <span className="text-[11px]">{DAY_LABELS_SHORT[idx]}</span>
+                  <span className="mono-num mt-0.5 text-sm font-bold">
                     {dayDate.getDate()}
                   </span>
                   <span
-                    className={`mt-0.5 h-1 w-1 rounded-full ${
+                    className={`mt-1 h-1 w-1 rounded-full ${
                       hasEvents
                         ? isSelected
                           ? "bg-[#80b8d3]"
@@ -433,9 +424,14 @@ export default function AgendaPage() {
           </div>
 
           <div className="space-y-3">
-            <h2 className="font-display text-sm font-bold capitalize text-[var(--text-secondary)]">
-              {format(selectedDayDate, "EEEE d MMMM", { locale: fr })}
-            </h2>
+            <div className="flex items-center justify-between">
+              <h2 className="font-display text-sm font-bold capitalize text-[var(--text-secondary)]">
+                {format(selectedDayDate, "EEEE d MMMM", { locale: fr })}
+              </h2>
+              <span className="mono-num text-xs text-[var(--text-muted)]">
+                {mobileDayEvents.length} cours
+              </span>
+            </div>
 
             {isFetching && !isDemo ? (
               <div className="space-y-3">
@@ -445,37 +441,33 @@ export default function AgendaPage() {
             ) : mobileDayEvents.length > 0 ? (
               <div className="space-y-3">
                 {mobileDayEvents.map((ev) => {
-                  const style = COURSE_STYLES[ev.colorKey];
+                  const style = COURSE_TYPE_STYLES[ev.colorKey];
                   return (
                     <button
                       key={ev.id}
                       type="button"
                       onClick={() => setSelectedEventId(ev.id)}
-                      className={`w-full rounded-2xl border border-[var(--border-subtle)] border-l-4 ${style.border} bg-[var(--bg-surface)] p-4 text-left shadow-xs transition-shadow hover:shadow-md cursor-pointer`}
+                      className={`surface-card w-full rounded-2xl border-l-4 ${style.border} p-4 text-left transition-shadow hover:shadow-md cursor-pointer`}
                     >
                       <div className="flex items-center justify-between gap-2">
-                        <span
-                          className={`inline-flex rounded-md px-2 py-0.5 text-[11px] font-bold uppercase ${style.badge}`}
-                        >
-                          {ev.type}
-                        </span>
-                        <span className="text-sm font-semibold tabular-nums text-[var(--text-primary)]">
+                        <CourseTypeBadge type={ev.type} colorKey={ev.colorKey} />
+                        <span className="mono-num text-xs font-semibold text-[var(--text-primary)]">
                           {ev.startTime} – {ev.endTime}
                         </span>
                       </div>
-                      <p className="mt-2 font-display text-base font-bold text-[var(--text-primary)]">
+                      <p className="mt-2 font-display text-base font-bold text-[var(--text-primary)] [overflow-wrap:anywhere]">
                         {ev.courseName}
                       </p>
                       <div className="mt-2 flex flex-wrap items-center gap-x-4 gap-y-1 text-xs text-[var(--text-secondary)]">
                         {ev.room && (
-                          <span className="inline-flex items-center gap-1">
-                            <MapPin className="h-3.5 w-3.5" />
+                          <span className="inline-flex items-center gap-1 [overflow-wrap:anywhere]">
+                            <MapPin className="h-3.5 w-3.5 shrink-0 text-[#e70021] dark:text-[#ff3b52]" />
                             {ev.room}
                           </span>
                         )}
                         {ev.teacher && (
-                          <span className="inline-flex items-center gap-1">
-                            <User className="h-3.5 w-3.5" />
+                          <span className="inline-flex items-center gap-1 [overflow-wrap:anywhere]">
+                            <User className="h-3.5 w-3.5 shrink-0 text-[var(--text-muted)]" />
                             {ev.teacher}
                           </span>
                         )}
@@ -485,24 +477,24 @@ export default function AgendaPage() {
                 })}
               </div>
             ) : (
-              <div className="flex flex-col items-center justify-center gap-2 rounded-2xl border border-[var(--border-subtle)] bg-[var(--bg-surface)] p-8 text-center text-sm text-[var(--text-secondary)]">
-                <Calendar className="h-5 w-5" />
+              <div className="surface-card flex flex-col items-center justify-center gap-2 rounded-2xl p-8 text-center text-sm text-[var(--text-secondary)]">
+                <Calendar className="h-5 w-5 text-[var(--text-muted)]" />
                 <span>Aucun cours prévu ce jour.</span>
               </div>
             )}
           </div>
         </div>
 
-        {/* Desktop View (>= md): Weekly Time Grid (8h - 19h) */}
-        <div className="hidden md:block overflow-hidden rounded-2xl border border-[var(--border-subtle)] bg-[var(--bg-surface)] shadow-xs">
+        {/* Desktop View (>= md): Weekly Time Grid */}
+        <div className="surface-card hidden overflow-hidden rounded-2xl md:block">
           {/* Column Headers */}
           <div
-            className="grid border-b border-[var(--border-subtle)] bg-[var(--bg-page)]/70"
+            className="grid border-b border-[var(--border-subtle)] bg-[var(--bg-elevated)]"
             style={{
               gridTemplateColumns: `64px repeat(${desktopDays.length}, minmax(0, 1fr))`,
             }}
           >
-            <div className="border-r border-[var(--border-subtle)] p-3 text-center text-xs font-semibold text-[var(--text-secondary)]">
+            <div className="flex items-center justify-center border-r border-[var(--border-subtle)] p-3 text-[11px] font-semibold uppercase tracking-wider text-[var(--text-muted)]">
               Heure
             </div>
             {desktopDays.map((dayDate) => {
@@ -515,11 +507,11 @@ export default function AgendaPage() {
                     isToday ? "bg-[#e70021]/8" : ""
                   }`}
                 >
-                  <p className="text-xs font-semibold uppercase text-[var(--text-secondary)]">
+                  <p className="text-[11px] font-semibold uppercase tracking-wider text-[var(--text-secondary)]">
                     {format(dayDate, "EEEE", { locale: fr })}
                   </p>
                   <p
-                    className={`mt-0.5 font-display text-base font-bold tabular-nums ${
+                    className={`mono-num mt-0.5 text-base font-bold ${
                       isToday
                         ? "text-[#e70021] dark:text-[#ff3b52]"
                         : "text-[var(--text-primary)]"
@@ -534,8 +526,8 @@ export default function AgendaPage() {
 
           {/* Empty State Banner */}
           {!isFetching && events.length === 0 && (
-            <div className="flex items-center justify-center gap-2 border-b border-[var(--border-subtle)] bg-[var(--bg-page)]/50 px-4 py-4 text-sm text-[var(--text-secondary)]">
-              <Calendar className="h-4 w-4 shrink-0" />
+            <div className="flex items-center justify-center gap-2 border-b border-[var(--border-subtle)] bg-[var(--bg-elevated)]/60 px-4 py-4 text-sm text-[var(--text-secondary)]">
+              <Calendar className="h-4 w-4 shrink-0 text-[var(--text-muted)]" />
               <span>Aucun cours prévu cette semaine.</span>
             </div>
           )}
@@ -549,33 +541,45 @@ export default function AgendaPage() {
             }}
           >
             {/* Time Axis */}
-            <div className="relative border-r border-[var(--border-subtle)] bg-[var(--bg-page)]/40">
+            <div className="relative border-r border-[var(--border-subtle)] bg-[var(--bg-elevated)]/60">
               {Array.from(
                 { length: endHour - startHour + 1 },
                 (_, i) => startHour + i
-              ).map((hour, i) => (
-                <div
-                  key={hour}
-                  className="absolute inset-x-0 flex -translate-y-2.5 justify-center text-[11px] font-medium tabular-nums text-[var(--text-secondary)]"
-                  style={{
-                    top: `${i * HOUR_HEIGHT_PX}px`,
-                    display: i === 0 ? "none" : undefined,
-                  }}
-                >
-                  {String(hour).padStart(2, "0")}:00
-                </div>
-              ))}
+              ).map((hour, i, arr) => {
+                const isFirst = i === 0;
+                const isLast = i === arr.length - 1;
+                return (
+                  <div
+                    key={hour}
+                    className={`mono-num absolute inset-x-0 flex justify-center text-[11px] font-medium text-[var(--text-muted)] ${
+                      isFirst || isLast ? "" : "-translate-y-1/2"
+                    }`}
+                    style={
+                      isFirst
+                        ? { top: "4px" }
+                        : isLast
+                          ? { bottom: "4px" }
+                          : { top: `${i * HOUR_HEIGHT_PX}px` }
+                    }
+                  >
+                    {String(hour).padStart(2, "0")}:00
+                  </div>
+                );
+              })}
             </div>
 
             {/* Day Columns */}
             {desktopDays.map((dayDate) => {
               const key = toDateKey(dayDate);
+              const isToday = key === todayKey;
               const dayEvents = groupedByDay[key] ?? [];
               const positionedEvents = layoutDayEvents(dayEvents);
               return (
                 <div
                   key={key}
-                  className="relative border-r border-[var(--border-subtle)] last:border-r-0"
+                  className={`relative border-r border-[var(--border-subtle)] last:border-r-0 ${
+                    isToday ? "bg-[#e70021]/[0.02]" : ""
+                  }`}
                 >
                   {/* Hour Horizontal Lines */}
                   {Array.from(
@@ -584,13 +588,25 @@ export default function AgendaPage() {
                   ).map((i) => (
                     <div
                       key={i}
-                      className="pointer-events-none absolute inset-x-0 border-b border-[var(--border-subtle)]/70"
+                      className="pointer-events-none absolute inset-x-0 border-b border-[var(--border-subtle)]/75"
                       style={{
                         top: `${i * HOUR_HEIGHT_PX}px`,
                         height: `${HOUR_HEIGHT_PX}px`,
                       }}
                     />
                   ))}
+
+                  {/* Live Current Time Line */}
+                  {isToday && nowIndicator && (
+                    <div
+                      aria-hidden="true"
+                      className="pointer-events-none absolute inset-x-0 z-30 flex items-center"
+                      style={{ top: `${nowIndicator.topPx}px` }}
+                    >
+                      <span className="-ml-1 h-2 w-2 rounded-full bg-[#e70021] dark:bg-[#ff3b52]" />
+                      <div className="h-[1.5px] flex-1 bg-[#e70021] dark:bg-[#ff3b52]" />
+                    </div>
+                  )}
 
                   {/* Event Cards */}
                   {positionedEvents.map(({ event: ev, lane, totalLanes }) => {
@@ -610,7 +626,7 @@ export default function AgendaPage() {
                       ((clampedStart - startHour * 60) / 60) * HOUR_HEIGHT_PX;
                     const heightPx =
                       ((clampedEnd - clampedStart) / 60) * HOUR_HEIGHT_PX;
-                    const style = COURSE_STYLES[ev.colorKey];
+                    const style = COURSE_TYPE_STYLES[ev.colorKey];
                     const widthPct = 100 / totalLanes;
                     const leftPct = lane * widthPct;
 
@@ -625,23 +641,23 @@ export default function AgendaPage() {
                           left: `calc(${leftPct}% + 4px)`,
                           width: `calc(${widthPct}% - 8px)`,
                         }}
-                        className={`absolute z-10 flex flex-col overflow-hidden rounded-xl border border-[var(--border-subtle)] border-l-4 ${style.border} ${style.card} p-2 text-left shadow-xs transition-all hover:z-20 hover:shadow-md cursor-pointer`}
+                        className={`absolute z-10 flex flex-col overflow-hidden rounded-xl border border-[var(--border-subtle)] border-l-[3px] ${style.border} ${style.cardBg} p-2 text-left shadow-xs transition-all hover:z-20 hover:shadow-md cursor-pointer`}
                       >
                         <div className="flex items-center justify-between gap-1">
-                          <span
-                            className={`rounded px-1.5 py-0.5 text-[10px] font-bold uppercase ${style.badge}`}
-                          >
-                            {ev.type}
-                          </span>
-                          <span className="truncate text-[11px] font-semibold tabular-nums opacity-85">
+                          <CourseTypeBadge
+                            type={ev.type}
+                            colorKey={ev.colorKey}
+                            className="px-1 py-0 text-[10px]"
+                          />
+                          <span className="mono-num truncate text-[10px] font-semibold opacity-80">
                             {ev.startTime}–{ev.endTime}
                           </span>
                         </div>
-                        <p className="mt-1 line-clamp-2 text-xs font-bold leading-tight">
+                        <p className="mt-1 line-clamp-2 font-display text-xs font-bold leading-tight">
                           {ev.courseName}
                         </p>
-                        {heightPx >= 68 && (ev.room || ev.teacher) && (
-                          <p className="mt-auto truncate text-[11px] opacity-80">
+                        {heightPx >= 72 && (ev.room || ev.teacher) && (
+                          <p className="mt-auto truncate text-[11px] opacity-75">
                             {[ev.room, ev.teacher].filter(Boolean).join(" · ")}
                           </p>
                         )}

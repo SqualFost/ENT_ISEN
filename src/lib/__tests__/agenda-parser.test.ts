@@ -258,4 +258,23 @@ describe("adversarial agenda-parser edge cases", () => {
       expect(parsed.type).toBe(expected);
     }
   });
+
+  it("parses real 6-part WebAurion titles with room, French course type, and duration", () => {
+    const evt: ScheduleEvent = {
+      id: "real-1",
+      title: "08:00 - 12:00 - Automatique - 317 - Cours magistral - (04h00) - ",
+      start: "2026-11-30T08:00:00+0100",
+      end: "2026-11-30T12:00:00+0100",
+      allDay: false,
+      editable: false,
+      className: "",
+    };
+
+    const parsed = parseScheduleEvent(evt);
+    expect(parsed.courseName).toBe("Automatique");
+    expect(parsed.room).toBe("317");
+    expect(parsed.teacher).toBe("");
+    expect(parsed.type).toBe("CM");
+    expect(parsed.colorKey).toBe("cm");
+  });
 });

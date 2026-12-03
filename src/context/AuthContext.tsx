@@ -17,10 +17,10 @@ import {
   isenApi,
   setCached,
 } from "@/lib/isen-api";
+import { clearSavedCursus } from "@/lib/cursus-storage";
 
 const TOKEN_STORAGE_KEY = "isen_token";
 const DEMO_STORAGE_KEY = "isen_demo";
-const CURSUS_STORAGE_KEY = "isen_selected_cursus";
 
 export interface AuthContextValue {
   token: string | null;
@@ -92,11 +92,7 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
   const isLoading = !isHydrated;
 
   const clearSessionStorageKeys = useCallback(() => {
-    try {
-      window.localStorage.removeItem(CURSUS_STORAGE_KEY);
-    } catch {
-      // Ignore localStorage errors
-    }
+    clearSavedCursus();
     clearAllCache();
   }, []);
 
@@ -120,7 +116,6 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
         err instanceof IsenApiError &&
         (err.code === "SESSION_EXPIRED" ||
           err.code === "UNAUTHORIZED" ||
-          err.status === 500 ||
           err.status === 401)
       ) {
         logout();
@@ -219,27 +214,27 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
       fetchAndCacheIfCurrent(
         getCacheKey(`agenda_${startMs}_${endMs}`),
         CACHE_TTL.AGENDA,
-        () => isenApi.getAgenda(activeToken, startMs, endMs)
+        () => isenApi.getAgenda(activeToken, startMs, endMs, true)
       ),
       fetchAndCacheIfCurrent(
         getCacheKey("notations"),
         CACHE_TTL.NOTATIONS,
-        () => isenApi.getNotations(activeToken)
+        () => isenApi.getNotations(activeToken, true)
       ),
       fetchAndCacheIfCurrent(
         getCacheKey("class_notations"),
         CACHE_TTL.CLASS_NOTATIONS,
-        () => isenApi.getClassNotations(activeToken)
+        () => isenApi.getClassNotations(activeToken, true)
       ),
       fetchAndCacheIfCurrent(
         getCacheKey("absences"),
         CACHE_TTL.ABSENCES,
-        () => isenApi.getAbsences(activeToken)
+        () => isenApi.getAbsences(activeToken, true)
       ),
       fetchAndCacheIfCurrent(
         getCacheKey("personal_info"),
         CACHE_TTL.PERSONAL_INFO,
-        () => isenApi.getPersonalInformations(activeToken)
+        () => isenApi.getPersonalInformations(activeToken, true)
       ),
     ]);
 
