@@ -21,7 +21,7 @@ import { IsenApiError } from "@/lib/isen-api";
 
 export default function LoginPage() {
   const router = useRouter();
-  const { isAuthenticated, isLoading, login, loginDemo } = useAuth();
+  const { isAuthenticated, isLoading, login } = useAuth();
   const { toggleTheme } = useTheme();
 
   const [username, setUsername] = useState("");
@@ -74,13 +74,6 @@ export default function LoginPage() {
     } finally {
       setIsSubmitting(false);
     }
-  };
-
-  const handleDemoLogin = () => {
-    if (isSubmitting) return;
-    setError(null);
-    loginDemo();
-    router.replace("/");
   };
 
   return (
@@ -149,27 +142,6 @@ export default function LoginPage() {
             suivi des absences et simulateur de notes — en accès direct sur votre
             navigateur.
           </p>
-
-          <div className="grid grid-cols-3 gap-6 border-t border-white/20 pt-5">
-            <div>
-              <p className="mono-num text-xl font-bold text-[#80b8d3]">23</p>
-              <p className="mt-0.5 text-[10px] font-semibold uppercase tracking-[0.07em] text-white/70">
-                Maquettes semestres
-              </p>
-            </div>
-            <div>
-              <p className="mono-num text-xl font-bold text-[#80b8d3]">100%</p>
-              <p className="mt-0.5 text-[10px] font-semibold uppercase tracking-[0.07em] text-white/70">
-                Autonome · Zero DB
-              </p>
-            </div>
-            <div>
-              <p className="mono-num text-xl font-bold text-[#80b8d3]">PWA</p>
-              <p className="mt-0.5 text-[10px] font-semibold uppercase tracking-[0.07em] text-white/70">
-                Mobile &amp; Hors-ligne
-              </p>
-            </div>
-          </div>
         </div>
       </section>
 
@@ -327,27 +299,6 @@ export default function LoginPage() {
                 )}
               </button>
             </form>
-
-            <div className="relative flex items-center">
-              <div className="flex-grow border-t border-[var(--border-subtle)]" />
-              <span className="mx-3 shrink-0 text-[10px] font-semibold uppercase tracking-[0.08em] text-[var(--text-muted)]">
-                ou accès découverte
-              </span>
-              <div className="flex-grow border-t border-[var(--border-subtle)]" />
-            </div>
-
-            <button
-              type="button"
-              onClick={handleDemoLogin}
-              disabled={isSubmitting}
-              className="flex min-h-[44px] w-full items-center justify-center gap-2.5 rounded-xl border border-[var(--border-strong)] bg-[var(--bg-elevated)] px-4 py-2.5 text-sm font-medium text-[var(--text-primary)] transition-colors hover:border-[#26264c] hover:bg-[var(--border-subtle)]/40 disabled:opacity-60 disabled:cursor-default dark:hover:border-[#80b8d3] cursor-pointer"
-            >
-              <span
-                aria-hidden="true"
-                className="h-2 w-2 shrink-0 rounded-full bg-[#3a8fb7] dark:bg-[#80b8d3]"
-              />
-              <span>Essayer en mode Démo (ISEN4)</span>
-            </button>
 
             <div className="flex items-start gap-2.5 rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-elevated)] p-3.5 text-xs leading-relaxed text-[var(--text-secondary)]">
               <ShieldCheck className="mt-0.5 h-4 w-4 shrink-0 text-[var(--status-success)]" />
