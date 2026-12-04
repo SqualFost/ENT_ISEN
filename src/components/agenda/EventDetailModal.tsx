@@ -256,9 +256,15 @@ function EventDetailModalContent({
       setError(null);
 
       const fetchEventWithPrime = async (forceRefresh: boolean) => {
-        const first = await isenApi.getEventDetails(token, eventId, {
+        const hintOpts = {
           startMs: bounds.startMs,
           endMs: bounds.endMs,
+          eventStart: fallbackEvent?.start.toISOString(),
+          eventEnd: fallbackEvent?.end.toISOString(),
+          title: fallbackEvent?.title,
+        };
+        const first = await isenApi.getEventDetails(token, eventId, {
+          ...hintOpts,
           forceRefresh,
         });
         if (!isEventDetailsEmpty(first)) {
@@ -266,8 +272,7 @@ function EventDetailModalContent({
         }
         await isenApi.getAgenda(token, bounds.startMs, bounds.endMs, true);
         return isenApi.getEventDetails(token, eventId, {
-          startMs: bounds.startMs,
-          endMs: bounds.endMs,
+          ...hintOpts,
           forceRefresh: true,
         });
       };

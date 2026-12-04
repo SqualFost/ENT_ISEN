@@ -359,7 +359,14 @@ export const isenApi = {
     eventId: string,
     optionsOrForceRefresh:
       | boolean
-      | { startMs?: number; endMs?: number; forceRefresh?: boolean } = false
+      | {
+          startMs?: number;
+          endMs?: number;
+          forceRefresh?: boolean;
+          eventStart?: string;
+          eventEnd?: string;
+          title?: string;
+        } = false
   ): Promise<ScheduleEventDetails> {
     const opts =
       typeof optionsOrForceRefresh === "boolean"
@@ -369,6 +376,9 @@ export const isenApi = {
     if (opts.startMs !== undefined) params.set("start", String(opts.startMs));
     if (opts.endMs !== undefined) params.set("end", String(opts.endMs));
     if (opts.forceRefresh) params.set("refresh", "true");
+    if (opts.eventStart) params.set("eventStart", opts.eventStart);
+    if (opts.eventEnd) params.set("eventEnd", opts.eventEnd);
+    if (opts.title) params.set("title", opts.title);
     const qs = params.toString();
     const suffix = qs ? `?${qs}` : "";
     return request<ScheduleEventDetails>(
