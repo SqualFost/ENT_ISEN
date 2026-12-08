@@ -21,11 +21,6 @@
         "code_rattrapage": "",
         "evaluations": [
           {
-            "name": "DS",
-            "code": "",
-            "coeff": 1
-          },
-          {
             "name": "Partiel",
             "code": "",
             "coeff": 1
@@ -38,12 +33,12 @@
         "code_rattrapage": "",
         "evaluations": [
           {
-            "name": "DS",
+            "name": "DS1",
             "code": "",
             "coeff": 1
           },
           {
-            "name": "Partiel",
+            "name": "DS2",
             "code": "",
             "coeff": 1
           }
@@ -61,11 +56,6 @@
         "code_rattrapage": "",
         "evaluations": [
           {
-            "name": "DS",
-            "code": "",
-            "coeff": 1
-          },
-          {
             "name": "Partiel",
             "code": "",
             "coeff": 1
@@ -78,7 +68,7 @@
         "code_rattrapage": "",
         "evaluations": [
           {
-            "name": "DS",
+            "name": "QCM",
             "code": "",
             "coeff": 1
           },

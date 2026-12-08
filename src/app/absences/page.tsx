@@ -20,8 +20,15 @@ import {
   isenApi,
 } from "@/lib/isen-api";
 import { DEMO_ABSENCES } from "@/lib/demo-data";
+import {
+  formatTotalMinutes as formatDuration,
+  isAbsenceJustified,
+  parseDurationMinutes,
+} from "@/lib/date-utils";
 import { useMediaQuery } from "@/lib/use-media-query";
 import type { Absence } from "@/types/isen";
+
+const formatTotalMinutes = (totalMin: number) => formatDuration(totalMin, true);
 
 type FilterTab = "all" | "unjustified" | "justified";
 
@@ -39,35 +46,6 @@ const MONTH_NAMES = [
   "Novembre",
   "Décembre",
 ];
-
-function isAbsenceJustified(reason: unknown): boolean {
-  if (typeof reason !== "string") return false;
-  const lower = reason.trim().toLowerCase();
-  if (!lower) return false;
-  if (
-    lower.includes("non justifi") ||
-    lower.includes("non-justifi") ||
-    lower.includes("injustifi") ||
-    lower.includes("unexcused")
-  ) {
-    return false;
-  }
-  return true;
-}
-
-function parseDurationMinutes(duration: unknown): number {
-  if (typeof duration !== "string") return 0;
-  const m = duration.trim().match(/^(\d+)\s*[:hH]\s*(\d{1,2})$/);
-  if (!m) return 0;
-  return Number(m[1]) * 60 + Number(m[2]);
-}
-
-function formatTotalMinutes(totalMin: number): string {
-  const h = Math.floor(totalMin / 60);
-  const m = totalMin % 60;
-  if (m === 0) return `${h} h`;
-  return `${h}h${String(m).padStart(2, "0")}`;
-}
 
 function getMonthHeading(dateStr: unknown): string {
   if (typeof dateStr !== "string") return "Autres";
