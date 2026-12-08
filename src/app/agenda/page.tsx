@@ -61,6 +61,7 @@ const FILTER_TYPES: {
   { key: "tp", code: "TP", label: "Travaux pratiques" },
   { key: "exam", code: "EXAM", label: "Examen" },
   { key: "projet", code: "PROJET", label: "Projet" },
+  { key: "autre", code: "AUTRE", label: "Autres" },
 ];
 
 function getWeekBounds(anchor: Date): {
