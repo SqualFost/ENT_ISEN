@@ -1186,6 +1186,8 @@ export default function ProfilPage() {
             <img
               src="/images/isen-logo.webp"
               alt="ISEN"
+              width={25}
+              height={10}
               className="block h-[10px] w-auto"
             />
           </span>

@@ -103,6 +103,8 @@ export default function LoginPage() {
             alt="Le campus ISEN de Toulon, place Georges-Pompidou"
             fill
             priority
+            fetchPriority="high"
+            loading="eager"
             className="object-cover object-center"
           />
           <div
@@ -423,6 +425,8 @@ export default function LoginPage() {
           alt="Le campus ISEN de Toulon, place Georges-Pompidou : la Maison du Numérique et de l'Innovation"
           fill
           priority
+          fetchPriority="high"
+          loading="eager"
           className="object-cover object-[68%_50%]"
         />
         <span className="absolute bottom-6 left-6 rounded-full bg-black/55 px-3 py-1.5 text-[13px] font-medium text-white backdrop-blur-sm">

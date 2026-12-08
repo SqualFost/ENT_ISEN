@@ -44,9 +44,9 @@ export function BrandLogo({
   className?: string;
 }) {
   const cfg = {
-    sm: { icon: 30, title: "text-[20px]", by: "text-[12px]", imgH: "h-[10px]", gap: "gap-2.5" },
-    md: { icon: 36, title: "text-[24px]", by: "text-[12px]", imgH: "h-[11px]", gap: "gap-2.5" },
-    lg: { icon: 52, title: "text-[34px]", by: "text-[13px]", imgH: "h-[14px]", gap: "gap-3" },
+    sm: { icon: 30, title: "text-[20px]", by: "text-[12px]", imgH: "h-[10px]", imgW: 25, imgPxH: 10, gap: "gap-2.5" },
+    md: { icon: 36, title: "text-[24px]", by: "text-[12px]", imgH: "h-[11px]", imgW: 27, imgPxH: 11, gap: "gap-2.5" },
+    lg: { icon: 52, title: "text-[34px]", by: "text-[13px]", imgH: "h-[14px]", imgW: 34, imgPxH: 14, gap: "gap-3" },
   }[size];
 
   return (
@@ -66,6 +66,8 @@ export function BrandLogo({
           <img
             src="/images/isen-logo.webp"
             alt="ISEN"
+            width={cfg.imgW}
+            height={cfg.imgPxH}
             className={`block ${cfg.imgH} w-auto`}
           />
         </span>
