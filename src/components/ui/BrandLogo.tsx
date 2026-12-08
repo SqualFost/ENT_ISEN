@@ -64,7 +64,7 @@ export function BrandLogo({
           <span>by</span>
           {/* eslint-disable-next-line @next/next/no-img-element */}
           <img
-            src="/images/isen-logo.png"
+            src="/images/isen-logo.webp"
             alt="ISEN"
             className={`block ${cfg.imgH} w-auto`}
           />

@@ -99,11 +99,11 @@ export default function LoginPage() {
         {/* Top Campus Photo with Fade Gradient */}
         <div className="relative h-[240px] w-full shrink-0 overflow-hidden bg-[#2A2B30]">
           <Image
-            src="/images/campus-toulon-mobile.jpg"
+            src="/images/campus-toulon-mobile.webp"
             alt="Le campus ISEN de Toulon, place Georges-Pompidou"
             fill
             priority
-            className="object-cover object-[50%_38%]"
+            className="object-cover object-center"
           />
           <div
             aria-hidden="true"
@@ -419,7 +419,7 @@ export default function LoginPage() {
           className="relative min-h-screen overflow-hidden bg-[#15161A]"
         >
         <Image
-          src="/images/campus-toulon-desktop.jpg"
+          src="/images/campus-toulon-desktop.webp"
           alt="Le campus ISEN de Toulon, place Georges-Pompidou : la Maison du Numérique et de l'Innovation"
           fill
           priority
