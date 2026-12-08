@@ -7,27 +7,28 @@ import {
   Eye,
   EyeOff,
   Lock,
-  User,
   AlertCircle,
   Loader2,
-  ShieldCheck,
-  ArrowRight,
   Sun,
   Moon,
 } from "lucide-react";
 import { useAuth } from "@/context/AuthContext";
 import { useTheme } from "@/context/ThemeContext";
 import { IsenApiError } from "@/lib/isen-api";
+import { BrandLogo } from "@/components/ui/BrandLogo";
+import { useMediaQuery } from "@/lib/use-media-query";
 
 export default function LoginPage() {
   const router = useRouter();
-  const { isAuthenticated, isLoading, login } = useAuth();
+  const { isAuthenticated, isLoading, login, loginDemo } = useAuth();
   const { toggleTheme } = useTheme();
+  const isDesktop = useMediaQuery("(min-width: 1024px)");
 
   const [username, setUsername] = useState("");
   const [password, setPassword] = useState("");
   const [showPassword, setShowPassword] = useState(false);
   const [isSubmitting, setIsSubmitting] = useState(false);
+  const [helpOpen, setHelpOpen] = useState(false);
   const [error, setError] = useState<string | null>(() => {
     if (typeof window !== "undefined") {
       const params = new URLSearchParams(window.location.search);
@@ -44,10 +45,19 @@ export default function LoginPage() {
     }
   }, [isLoading, isAuthenticated, router]);
 
+  useEffect(() => {
+    if (!helpOpen) return;
+    const onKey = (e: KeyboardEvent) => {
+      if (e.key === "Escape") setHelpOpen(false);
+    };
+    window.addEventListener("keydown", onKey);
+    return () => window.removeEventListener("keydown", onKey);
+  }, [helpOpen]);
+
   if (isLoading || isAuthenticated) {
     return (
-      <div className="flex min-h-screen items-center justify-center bg-[var(--bg-page)]">
-        <Loader2 className="h-6 w-6 animate-spin text-[#e70021]" />
+      <div className="flex min-h-screen items-center justify-center bg-[var(--bg-page)] md:bg-[var(--bg-desktop)]">
+        <Loader2 className="h-6 w-6 animate-spin text-[#E70021]" />
       </div>
     );
   }
@@ -76,150 +86,81 @@ export default function LoginPage() {
     }
   };
 
+  const handleDemo = () => {
+    loginDemo();
+    router.replace("/");
+  };
+
   return (
-    <div className="relative min-h-screen w-full overflow-x-hidden bg-[#0b0e18] text-[var(--text-primary)] lg:grid lg:grid-cols-[minmax(0,1.25fr)_minmax(440px,540px)]">
-      {/* Mobile Full-Bleed Blurred Campus Backdrop (< lg) */}
-      <div
-        aria-hidden="true"
-        className="pointer-events-none absolute inset-0 overflow-hidden lg:hidden"
-      >
-        <Image
-          src="/images/login-bg.jpg"
-          alt=""
-          fill
-          priority
-          className="scale-105 object-cover blur-[3px]"
-        />
-        <div className="absolute inset-0 bg-gradient-to-b from-[#1e2042]/60 via-[#1e2042]/75 to-[#0b0e18]/92 dark:from-[#0b0e18]/65 dark:via-[#0b0e18]/80 dark:to-[#0b0e18]/95" />
-      </div>
-
-      {/* Desktop Left Column: Architectural Campus Photo Showcase (>= lg) */}
-      <section
-        aria-label="Campus ISEN Méditerranée Toulon"
-        className="relative hidden overflow-hidden lg:flex lg:flex-col lg:justify-between lg:p-12 xl:p-14"
-      >
-        <Image
-          src="/images/login-bg.jpg"
-          alt="Campus ISEN Méditerranée Toulon — Maison du Numérique et de l'Innovation"
-          fill
-          priority
-          className="object-cover object-center"
-        />
-        <div
-          aria-hidden="true"
-          className="absolute inset-0 bg-gradient-to-b from-[#131827]/75 via-[#131827]/18 to-[#0b0e18]/92"
-        />
-
-        {/* Top Lockup */}
-        <div className="relative z-10 flex items-center justify-between gap-4">
-          <div className="flex items-center gap-3.5">
-            <div className="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl bg-[#e70021] font-display text-sm font-extrabold tracking-tight text-white shadow-md">
-              ISEN
-            </div>
-            <div>
-              <p className="font-display text-base font-bold leading-tight text-white">
-                ISEN Méditerranée
-              </p>
-              <p className="mono-num text-[11px] font-medium tracking-wider text-[#80b8d3]">
-                MAISON DU NUMÉRIQUE · TOULON
-              </p>
-            </div>
-          </div>
-
-          <span className="mono-num rounded-lg border border-white/20 bg-[#0b0e18]/55 px-3 py-1.5 text-[11px] font-medium tracking-wide text-white/95 backdrop-blur-sm">
-            ANNÉE 2025–2026
-          </span>
-        </div>
-
-        {/* Bottom Editorial Statement */}
-        <div className="relative z-10 max-w-xl space-y-5">
-          <div className="h-1 w-11 rounded-full bg-[#e70021]" />
-          <h2 className="font-display text-4xl font-extrabold leading-[1.12] tracking-tight text-white">
-            L&apos;ENT pensé pour votre quotidien d&apos;ingénieur.
-          </h2>
-          <p className="text-sm leading-relaxed text-white/85">
-            Agenda de la semaine, calcul officiel de moyenne sur les 4 années ISEN,
-            suivi des absences et simulateur de notes — en accès direct sur votre
-            navigateur.
-          </p>
-        </div>
-      </section>
-
-      {/* Auth Workspace (Mobile Overlay + Desktop Right Panel) */}
-      <main className="relative z-10 flex min-h-screen flex-col justify-between px-4 py-6 sm:px-6 lg:bg-[var(--bg-surface)] lg:px-14 lg:py-10">
-        {/* Top Bar */}
-        <div className="mx-auto flex w-full max-w-md items-center justify-between gap-3 lg:max-w-none">
-          <div className="flex items-center gap-3 lg:hidden">
-            <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-[#e70021] font-display text-xs font-extrabold tracking-tight text-white shadow-md">
-              ISEN
-            </div>
-            <div>
-              <p className="font-display text-base font-bold leading-tight text-white">
-                ENT ISEN
-              </p>
-              <p className="mono-num text-[11px] font-medium tracking-wider text-[#80b8d3]">
-                TOULON · MÉDITERRANÉE
-              </p>
-            </div>
-          </div>
-
-          <span className="hidden text-[11px] font-semibold uppercase tracking-[0.08em] text-[var(--text-muted)] lg:inline">
-            Portail WebAurion
-          </span>
-
+    <div className="min-h-screen w-full bg-[var(--bg-page)] text-[var(--text-primary)] lg:grid lg:grid-cols-2 lg:bg-[var(--bg-desktop)]">
+      {!isDesktop ? (
+        /* ==================== MOBILE LAYOUT (< lg) ==================== */
+        <div className="flex min-h-screen flex-col">
+        {/* Top Campus Photo with Fade Gradient */}
+        <div className="relative h-[240px] w-full shrink-0 overflow-hidden bg-[#2A2B30]">
+          <Image
+            src="/images/campus-toulon-mobile.jpg"
+            alt="Le campus ISEN de Toulon, place Georges-Pompidou"
+            fill
+            priority
+            className="object-cover object-[50%_38%]"
+          />
+          <div
+            aria-hidden="true"
+            className="absolute inset-x-0 bottom-0 h-[62%] bg-gradient-to-b from-transparent to-[#F2F2F7] dark:to-[#000000]"
+          />
           <button
             type="button"
             onClick={toggleTheme}
-            aria-label="Basculer le thème"
-            title="Changer de thème"
-            className="flex min-h-[44px] min-w-[44px] items-center justify-center gap-2 rounded-xl border border-white/25 bg-white/15 px-3 text-xs font-medium text-white backdrop-blur-md transition-colors hover:bg-white/25 lg:border-[var(--border-subtle)] lg:bg-[var(--bg-elevated)] lg:text-[var(--text-secondary)] lg:hover:text-[var(--text-primary)] cursor-pointer"
+            aria-label="Basculer le thème clair ou sombre"
+            className="absolute top-3 right-4 flex h-[44px] w-[44px] items-center justify-center rounded-full bg-black/35 text-white backdrop-blur-md transition-colors hover:bg-black/50 cursor-pointer"
           >
-            <Sun className="hidden h-4 w-4 dark:inline" />
-            <Moon className="inline h-4 w-4 dark:hidden" />
-            <span className="hidden lg:inline dark:lg:hidden">Sombre</span>
-            <span className="hidden dark:lg:inline">Clair</span>
+            <Sun className="hidden h-5 w-5 dark:inline" />
+            <Moon className="inline h-5 w-5 dark:hidden" />
           </button>
         </div>
 
-        {/* Mobile Hero Caption (< lg) */}
-        <div className="mx-auto my-5 w-full max-w-md px-1 lg:hidden">
-          <div className="mb-2 h-0.5 w-8 rounded-full bg-[#e70021]" />
-          <h2 className="font-display text-2xl font-bold leading-tight tracking-tight text-white">
-            Votre espace étudiant, clair et instantané.
-          </h2>
-          <p className="mt-1 text-xs text-white/80">
-            Emploi du temps, notes, ECTS et simulateur WebAurion.
-          </p>
-        </div>
-
-        {/* Auth Card (Glassmorphic Slate on Mobile, Flat Structured Panel on Desktop) */}
-        <div className="mx-auto w-full max-w-md rounded-2xl border border-white/65 bg-white/95 p-5 shadow-2xl backdrop-blur-xl sm:p-6 dark:border-[#242d45] dark:bg-[#131827]/93 lg:my-auto lg:max-w-none lg:rounded-none lg:border-0 lg:bg-transparent lg:p-0 lg:shadow-none lg:backdrop-blur-none lg:dark:bg-transparent">
-          <div className="space-y-6">
-            <div>
-              <h1 className="font-display text-xl font-bold tracking-tight text-[var(--text-primary)] lg:text-[28px] lg:leading-tight">
-                Connexion à votre espace
-              </h1>
-              <p className="mt-1.5 text-xs leading-relaxed text-[var(--text-secondary)] lg:text-sm">
-                Saisissez votre identifiant étudiant ISEN (
-                <span className="mono-num font-medium text-[var(--text-primary)]">
-                  prenom.nom
-                </span>
-                ) et votre mot de passe WebAurion.
-              </p>
+        {/* Overlapping Content Column */}
+        <main className="relative -mt-9 flex flex-1 flex-col px-4 pb-6">
+          <div className="mx-auto flex w-full max-w-[420px] flex-1 flex-col">
+            <div className="px-1">
+              <BrandLogo size="lg" />
             </div>
 
-            <form onSubmit={handleSubmit} className="space-y-4" noValidate>
-              <div>
-                <label
-                  htmlFor="username"
-                  className="mb-1.5 block text-xs font-semibold text-[var(--text-primary)] lg:text-sm"
-                >
-                  Identifiant WebAurion
-                </label>
-                <div className="relative">
-                  <User className="pointer-events-none absolute left-3.5 top-1/2 h-4 w-4 -translate-y-1/2 text-[var(--text-muted)]" />
+            <h1 className="mt-4 px-1 text-[28px] font-bold tracking-[-0.01em] text-[var(--text-primary)]">
+              Connexion
+            </h1>
+            <p className="mt-1 px-1 text-[17px] leading-[1.35] text-[var(--text-secondary)]">
+              Avec tes identifiants WebAurion.
+            </p>
+
+            {error && (
+              <div
+                role="alert"
+                className="mt-4 flex items-start gap-2.5 rounded-[12px] bg-[var(--status-danger-soft)] px-3.5 py-3 text-[14px] leading-snug text-[var(--status-danger)]"
+              >
+                <AlertCircle className="mt-0.5 h-4 w-4 shrink-0" />
+                <span>{error}</span>
+              </div>
+            )}
+
+            <form
+              onSubmit={handleSubmit}
+              aria-label="Connexion WebAurion"
+              noValidate
+              className="mt-5"
+            >
+              {/* iOS Grouped Card Inputs */}
+              <div className="overflow-hidden rounded-[12px] bg-[var(--bg-surface)]">
+                <div className="flex items-center px-4">
+                  <label
+                    htmlFor="username-mobile"
+                    className="w-[116px] shrink-0 text-[16px] text-[var(--text-primary)]"
+                  >
+                    Identifiant
+                  </label>
                   <input
-                    id="username"
+                    id="username-mobile"
                     name="username"
                     type="text"
                     autoComplete="username"
@@ -227,30 +168,31 @@ export default function LoginPage() {
                     value={username}
                     onChange={(e) => setUsername(e.target.value)}
                     disabled={isSubmitting}
-                    className="min-h-[46px] w-full rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-elevated)] py-2.5 pr-4 pl-10 text-sm text-[var(--text-primary)] placeholder:text-[var(--text-muted)] focus:border-[#3a8fb7] focus:outline-none focus:ring-2 focus:ring-[#80b8d3]/35 dark:focus:border-[#80b8d3]"
+                    className="h-[46px] min-w-0 flex-1 border-0 bg-transparent text-[16px] text-[var(--text-primary)] placeholder:text-[var(--text-secondary)] focus:outline-none"
                   />
                 </div>
-              </div>
-
-              <div>
-                <label
-                  htmlFor="password"
-                  className="mb-1.5 block text-xs font-semibold text-[var(--text-primary)] lg:text-sm"
-                >
-                  Mot de passe
-                </label>
-                <div className="relative">
-                  <Lock className="pointer-events-none absolute left-3.5 top-1/2 h-4 w-4 -translate-y-1/2 text-[var(--text-muted)]" />
+                <div
+                  aria-hidden="true"
+                  className="ml-4 h-px bg-[var(--border-subtle)]"
+                />
+                <div className="flex items-center pr-1 pl-4">
+                  <label
+                    htmlFor="password-mobile"
+                    className="w-[116px] shrink-0 text-[16px] text-[var(--text-primary)]"
+                  >
+                    Mot de passe
+                  </label>
                   <input
-                    id="password"
+                    id="password-mobile"
                     name="password"
                     type={showPassword ? "text" : "password"}
                     autoComplete="current-password"
-                    placeholder="••••••••"
+                    placeholder="Requis"
                     value={password}
                     onChange={(e) => setPassword(e.target.value)}
                     disabled={isSubmitting}
-                    className="min-h-[46px] w-full rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-elevated)] py-2.5 pr-12 pl-10 text-sm text-[var(--text-primary)] placeholder:text-[var(--text-muted)] focus:border-[#3a8fb7] focus:outline-none focus:ring-2 focus:ring-[#80b8d3]/35 dark:focus:border-[#80b8d3]"
+                    aria-invalid={Boolean(error)}
+                    className="h-[46px] min-w-0 flex-1 border-0 bg-transparent text-[16px] text-[var(--text-primary)] placeholder:text-[var(--text-secondary)] focus:outline-none"
                   />
                   <button
                     type="button"
@@ -260,69 +202,275 @@ export default function LoginPage() {
                         ? "Masquer le mot de passe"
                         : "Afficher le mot de passe"
                     }
-                    className="absolute right-1 top-1/2 flex min-h-[44px] min-w-[44px] -translate-y-1/2 items-center justify-center rounded-lg text-[var(--text-secondary)] hover:text-[var(--text-primary)] cursor-pointer"
+                    className="flex h-[44px] w-[44px] shrink-0 items-center justify-center text-[var(--text-secondary)] cursor-pointer"
                   >
                     {showPassword ? (
-                      <EyeOff className="h-4 w-4" />
+                      <EyeOff className="h-5 w-5" />
                     ) : (
-                      <Eye className="h-4 w-4" />
+                      <Eye className="h-5 w-5" />
                     )}
                   </button>
                 </div>
               </div>
 
-              {error && (
-                <div
-                  role="alert"
-                  className="flex items-start gap-2.5 rounded-xl border border-[#e70021]/30 bg-[var(--status-danger-soft)] px-3.5 py-3 text-xs leading-relaxed text-[var(--status-danger)] sm:text-sm"
-                >
-                  <AlertCircle className="mt-0.5 h-4 w-4 shrink-0" />
-                  <span>{error}</span>
-                </div>
-              )}
+              <p className="mt-2 px-4 text-[13px] leading-[1.4] text-[var(--text-secondary)]">
+                Ton mot de passe part directement à WebAurion. L&apos;ENT ne le
+                garde jamais : tes données restent stockées localement dans ton
+                navigateur.
+              </p>
+
+              <button
+                type="button"
+                onClick={() => setHelpOpen(true)}
+                className="mt-1 ml-1 inline-flex h-[44px] items-center px-3 text-[15px] text-[var(--tint-text)] cursor-pointer"
+              >
+                Mot de passe oublié ?
+              </button>
 
               <button
                 type="submit"
                 disabled={isSubmitting}
-                className="flex min-h-[46px] w-full items-center justify-center gap-2 rounded-xl bg-[#e70021] px-4 py-2.5 text-sm font-semibold text-white shadow-sm transition-colors hover:bg-[#b4001a] disabled:opacity-60 cursor-pointer"
+                className="mt-3 flex h-[50px] w-full items-center justify-center gap-2 rounded-[12px] bg-[#E70021] text-[17px] font-semibold text-white transition-colors hover:bg-[var(--tint-hover)] disabled:opacity-60 cursor-pointer"
               >
                 {isSubmitting ? (
                   <>
-                    <Loader2 className="h-4 w-4 animate-spin" />
-                    <span>Connexion en cours...</span>
+                    <Loader2 className="h-5 w-5 animate-spin" />
+                    <span>Connexion…</span>
                   </>
                 ) : (
-                  <>
-                    <span>Se connecter</span>
-                    <ArrowRight className="h-4 w-4" />
-                  </>
+                  <span>{error ? "Réessayer" : "Se connecter"}</span>
                 )}
+              </button>
+
+              <button
+                type="button"
+                onClick={handleDemo}
+                className="mt-1 flex h-[44px] w-full items-center justify-center text-[17px] text-[var(--tint-text)] cursor-pointer"
+              >
+                Explorer en mode démo
               </button>
             </form>
 
-            <div className="flex items-start gap-2.5 rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-elevated)] p-3.5 text-xs leading-relaxed text-[var(--text-secondary)]">
-              <ShieldCheck className="mt-0.5 h-4 w-4 shrink-0 text-[var(--status-success)]" />
-              <p>
-                <strong className="font-semibold text-[var(--text-primary)]">
-                  Confidentialité :
-                </strong>{" "}
-                Application 100 % autonome. Vos identifiants transitent
-                directement vers l&apos;API officielle ISEN sans aucune base de
-                données intermédiaire. Vos données sont uniquement stockées
-                localement dans votre navigateur.
-              </p>
-            </div>
+            <p className="mt-auto pt-6 text-center text-[13px] text-[var(--text-secondary)]">
+              ISEN Méditerranée, campus de Toulon
+            </p>
           </div>
+        </main>
+        </div>
+      ) : (
+        /* ==================== DESKTOP LAYOUT (>= lg) ==================== */
+        <>
+        <div className="flex min-h-screen flex-col justify-between px-12 py-8">
+        <div className="flex items-center justify-between">
+          <BrandLogo size="md" />
+          <button
+            type="button"
+            onClick={toggleTheme}
+            aria-label="Basculer le thème clair ou sombre"
+            title="Changer de thème"
+            className="flex h-9 w-9 items-center justify-center rounded-[8px] border border-[var(--border-desktop)] bg-[var(--bg-surface)] text-[var(--text-secondary)] transition-colors hover:text-[var(--text-primary)] cursor-pointer"
+          >
+            <Sun className="hidden h-4 w-4 dark:inline" />
+            <Moon className="inline h-4 w-4 dark:hidden" />
+          </button>
         </div>
 
-        {/* Desktop Footer */}
-        <footer className="mt-6 hidden items-center justify-between text-xs text-[var(--text-muted)] lg:flex">
-          <span>ISEN Méditerranée · Yncréa</span>
-          <span className="mono-num text-[var(--isen-sky)]">
-            educ.isen-mediterranee.fr
-          </span>
+        <main className="flex flex-1 items-center justify-center py-12">
+          <form
+            onSubmit={handleSubmit}
+            aria-label="Connexion WebAurion"
+            noValidate
+            className="flex w-full max-w-[360px] flex-col gap-4"
+          >
+            <div>
+              <h1 className="text-[28px] font-bold tracking-[-0.01em] text-[var(--text-primary)]">
+                Connexion
+              </h1>
+              <p className="mt-1.5 text-[14px] text-[var(--text-secondary)]">
+                Utilise tes identifiants WebAurion habituels.
+              </p>
+            </div>
+
+            {error && (
+              <div
+                role="alert"
+                className="flex items-start gap-2.5 rounded-[10px] bg-[var(--status-danger-soft)] px-3.5 py-3 text-[13px] leading-relaxed text-[var(--status-danger)]"
+              >
+                <AlertCircle className="mt-0.5 h-4 w-4 shrink-0" />
+                <span>{error}</span>
+              </div>
+            )}
+
+            <div className="flex flex-col gap-1.5">
+              <label
+                htmlFor="username-desktop"
+                className="text-[14px] font-medium text-[var(--text-primary)]"
+              >
+                Identifiant
+              </label>
+              <input
+                id="username-desktop"
+                name="username"
+                type="text"
+                autoComplete="username"
+                placeholder="prenom.nom"
+                value={username}
+                onChange={(e) => setUsername(e.target.value)}
+                disabled={isSubmitting}
+                className="h-[40px] w-full rounded-[8px] border border-[var(--border-desktop)] bg-[var(--bg-surface)] px-3 text-[14px] text-[var(--text-primary)] placeholder:text-[var(--text-secondary)] focus:border-[#E70021] focus:outline-none"
+              />
+            </div>
+
+            <div className="flex flex-col gap-1.5">
+              <div className="flex items-baseline justify-between">
+                <label
+                  htmlFor="password-desktop"
+                  className="text-[14px] font-medium text-[var(--text-primary)]"
+                >
+                  Mot de passe
+                </label>
+                <button
+                  type="button"
+                  onClick={() => setHelpOpen(true)}
+                  className="text-[13px] text-[var(--tint-text)] hover:underline cursor-pointer"
+                >
+                  Mot de passe oublié ?
+                </button>
+              </div>
+              <div className="relative">
+                <input
+                  id="password-desktop"
+                  name="password"
+                  type={showPassword ? "text" : "password"}
+                  autoComplete="current-password"
+                  placeholder="Requis"
+                  value={password}
+                  onChange={(e) => setPassword(e.target.value)}
+                  disabled={isSubmitting}
+                  aria-invalid={Boolean(error)}
+                  className="h-[40px] w-full rounded-[8px] border border-[var(--border-desktop)] bg-[var(--bg-surface)] pr-10 pl-3 text-[14px] text-[var(--text-primary)] placeholder:text-[var(--text-secondary)] focus:border-[#E70021] focus:outline-none"
+                />
+                <button
+                  type="button"
+                  onClick={() => setShowPassword((prev) => !prev)}
+                  aria-label={
+                    showPassword
+                      ? "Masquer le mot de passe"
+                      : "Afficher le mot de passe"
+                  }
+                  className="absolute top-0 right-0 flex h-[40px] w-[40px] items-center justify-center text-[var(--text-secondary)] hover:text-[var(--text-primary)] cursor-pointer"
+                >
+                  {showPassword ? (
+                    <EyeOff className="h-4 w-4" />
+                  ) : (
+                    <Eye className="h-4 w-4" />
+                  )}
+                </button>
+              </div>
+            </div>
+
+            <button
+              type="submit"
+              disabled={isSubmitting}
+              className="flex h-[40px] w-full items-center justify-center gap-2 rounded-[8px] bg-[#E70021] text-[14px] font-semibold text-white transition-colors hover:bg-[var(--tint-hover)] disabled:opacity-60 cursor-pointer"
+            >
+              {isSubmitting ? (
+                <>
+                  <Loader2 className="h-4 w-4 animate-spin" />
+                  <span>Connexion…</span>
+                </>
+              ) : (
+                <span>Se connecter</span>
+              )}
+            </button>
+
+            <div className="flex items-center gap-3 text-[13px] text-[var(--text-secondary)]">
+              <span className="h-px flex-1 bg-[var(--border-desktop)]" />
+              <span>ou</span>
+              <span className="h-px flex-1 bg-[var(--border-desktop)]" />
+            </div>
+
+            <button
+              type="button"
+              onClick={handleDemo}
+              className="flex h-[40px] w-full items-center justify-center rounded-[8px] border border-[var(--border-desktop)] bg-[var(--bg-surface)] text-[14px] font-medium text-[var(--text-primary)] transition-colors hover:bg-[var(--bg-elevated)] cursor-pointer"
+            >
+              Explorer en mode démo
+            </button>
+
+            <p className="mt-1 flex items-start gap-2 text-[13px] leading-relaxed text-[var(--text-secondary)]">
+              <Lock className="mt-0.5 h-3.5 w-3.5 shrink-0" />
+              <span>
+                Ton mot de passe part directement à WebAurion. L&apos;ENT ne le
+                garde jamais : stockage uniquement local dans ton navigateur.
+              </span>
+            </p>
+          </form>
+        </main>
+
+        <footer className="text-[13px] text-[var(--text-secondary)]">
+          Toulon, Marseille, Nîmes
         </footer>
-      </main>
+      </div>
+
+        {/* Desktop Right Campus Photo */}
+        <section
+          aria-label="Campus ISEN Méditerranée Toulon"
+          className="relative min-h-screen overflow-hidden bg-[#15161A]"
+        >
+        <Image
+          src="/images/campus-toulon-desktop.jpg"
+          alt="Le campus ISEN de Toulon, place Georges-Pompidou : la Maison du Numérique et de l'Innovation"
+          fill
+          priority
+          className="object-cover object-[68%_50%]"
+        />
+        <span className="absolute bottom-6 left-6 rounded-full bg-black/55 px-3 py-1.5 text-[13px] font-medium text-white backdrop-blur-sm">
+          Campus de Toulon
+        </span>
+      </section>
+      </>
+      )}
+
+      {/* Forgot Password Sheet / Modal */}
+      {helpOpen && (
+        <div
+          className="animate-overlay fixed inset-0 z-50 flex items-end justify-center bg-black/35 sm:items-center sm:p-4 dark:bg-black/60"
+          onClick={() => setHelpOpen(false)}
+        >
+          <div
+            role="dialog"
+            aria-modal="true"
+            aria-label="Mot de passe oublié"
+            onClick={(e) => e.stopPropagation()}
+            className="animate-sheet flex w-full flex-col gap-3 rounded-t-[14px] bg-[var(--bg-surface)] px-5 pt-5 pb-8 sm:max-w-[400px] sm:rounded-[14px] sm:border sm:border-[var(--border-desktop)] sm:pb-5"
+          >
+            <h2 className="text-[20px] font-bold text-[var(--text-primary)]">
+              Mot de passe oublié
+            </h2>
+            <p className="text-[15px] leading-[1.45] text-[var(--text-secondary)]">
+              L&apos;ENT utilise ton compte WebAurion : il n&apos;a pas de mot
+              de passe à lui. Réinitialise-le sur WebAurion, ou contacte le
+              support informatique du campus.
+            </p>
+            <a
+              href="https://web.isen-mediterranee.fr"
+              target="_blank"
+              rel="noopener noreferrer"
+              className="mt-1 flex h-[46px] items-center justify-center rounded-[12px] bg-[var(--bg-fill)] text-[15px] font-semibold text-[var(--text-primary)] transition-colors hover:bg-[var(--bg-fill-strong)]"
+            >
+              Ouvrir WebAurion
+            </a>
+            <button
+              type="button"
+              onClick={() => setHelpOpen(false)}
+              className="h-[44px] text-[15px] font-medium text-[var(--tint-text)] cursor-pointer"
+            >
+              Fermer
+            </button>
+          </div>
+        </div>
+      )}
     </div>
   );
 }

@@ -5,13 +5,6 @@ import { format } from "date-fns";
 import { fr } from "date-fns/locale";
 import {
   X,
-  Calendar,
-  Clock,
-  MapPin,
-  Users,
-  BookOpen,
-  FileText,
-  GraduationCap,
   ChevronDown,
   ChevronUp,
   AlertCircle,
@@ -29,6 +22,7 @@ import {
   isenApi,
 } from "@/lib/isen-api";
 import type { ParsedScheduleEvent } from "@/lib/agenda-parser";
+import { COURSE_TYPE_STYLES } from "@/components/ui/AcademicWidgets";
 import { getDemoEventDetails } from "@/lib/demo-data";
 import type { ScheduleEventDetails } from "@/types/isen";
 
@@ -89,7 +83,7 @@ function formatEventDateTime(
     if (!Number.isNaN(start.getTime()) && !Number.isNaN(end.getTime())) {
       const rawDate = format(start, "EEEE d MMMM yyyy", { locale: fr });
       const dateLabel = rawDate.charAt(0).toUpperCase() + rawDate.slice(1);
-      const timeLabel = `${format(start, "HH:mm")} – ${format(end, "HH:mm")}`;
+      const timeLabel = `de ${format(start, "HH:mm")} à ${format(end, "HH:mm")}`;
       return { dateLabel, timeLabel };
     }
   }
@@ -100,7 +94,7 @@ function formatEventDateTime(
     const dateLabel = startFr?.dateText || endFr?.dateText || "Date inconnue";
     const timeLabel =
       startFr && endFr
-        ? `${startFr.timeText} – ${endFr.timeText}`
+        ? `de ${startFr.timeText} à ${endFr.timeText}`
         : startFr?.timeText || endFr?.timeText || "—";
     return { dateLabel, timeLabel };
   }
@@ -378,9 +372,14 @@ function EventDetailModalContent({
       ? formatEventDateTime(details.start, details.end)
       : null;
 
+  const typeStyle =
+    fallbackEvent && COURSE_TYPE_STYLES[fallbackEvent.colorKey]
+      ? COURSE_TYPE_STYLES[fallbackEvent.colorKey]
+      : COURSE_TYPE_STYLES.autre;
+
   return (
     <div
-      className="fixed inset-0 z-50 flex items-end justify-center bg-[#0b0e18]/65 p-0 backdrop-blur-xs sm:items-center sm:p-4"
+      className="animate-overlay fixed inset-0 z-50 flex items-end justify-center bg-black/30 p-0 sm:items-center sm:p-4 dark:bg-black/60"
       role="dialog"
       aria-modal="true"
       aria-labelledby="event-detail-title"
@@ -389,82 +388,61 @@ function EventDetailModalContent({
       <div
         ref={dialogRef}
         tabIndex={-1}
-        className="relative flex max-h-[90vh] w-full flex-col overflow-hidden rounded-t-2xl border border-[var(--border-subtle)] bg-[var(--bg-surface)] text-[var(--text-primary)] shadow-[0_24px_60px_-8px_rgba(11,14,24,0.45)] outline-none sm:max-w-lg sm:rounded-2xl"
+        className="animate-sheet relative flex max-h-[88vh] w-full flex-col overflow-hidden rounded-t-[14px] bg-[var(--bg-page)] text-[var(--text-primary)] shadow-2xl outline-none sm:max-w-[460px] sm:rounded-[14px] sm:border sm:border-[var(--border-desktop)] sm:bg-[var(--bg-surface)]"
         onClick={(e) => e.stopPropagation()}
       >
-        {/* Header */}
-        <div className="flex items-start justify-between gap-3 border-b border-white/10 bg-[#1e2042] px-5 py-4 text-white dark:bg-[#131827] dark:border-[var(--border-subtle)]">
-          <div className="min-w-0 flex-1">
-            <div className="mb-1.5 flex flex-wrap items-center gap-2">
-              {details?.type && (
-                <span className="mono-num inline-flex items-center rounded border border-[#80b8d3]/35 bg-[#80b8d3]/15 px-2 py-0.5 text-[11px] font-semibold uppercase tracking-wide text-[#80b8d3]">
-                  {details.type}
-                </span>
-              )}
-              {details?.status && (
-                <span className="mono-num inline-flex items-center rounded border border-[#34c774]/30 bg-[#34c774]/15 px-2 py-0.5 text-[11px] font-medium text-[#34c774]">
-                  {details.status}
-                </span>
-              )}
-              {details?.isPaper && (
-                <span className="mono-num inline-flex items-center rounded bg-[#e70021] px-2 py-0.5 text-[11px] font-semibold text-white">
-                  Épreuve papier
-                </span>
-              )}
-            </div>
-            <h2
-              id="event-detail-title"
-              className="font-display text-lg font-bold leading-snug text-white [overflow-wrap:anywhere]"
-            >
-              {details
-                ? details.courseName || details.subject || "Détail du cours"
-                : isLoading
-                  ? "Chargement du cours..."
-                  : "Détail du cours"}
-            </h2>
-          </div>
+        {/* Mobile grab handle */}
+        <div
+          aria-hidden="true"
+          className="mx-auto mt-2 h-[5px] w-9 rounded-full bg-[var(--text-tertiary)] sm:hidden"
+        />
 
+        {/* Top Bar */}
+        <div className="flex items-center justify-end px-4 pt-1 pb-0 sm:border-b sm:border-[var(--border-desktop)] sm:justify-between sm:px-5 sm:py-3.5">
+          <span className="hidden text-[15px] font-semibold text-[var(--text-primary)] sm:inline">
+            Détail du cours
+          </span>
           <button
             ref={closeButtonRef}
             type="button"
             onClick={onClose}
             aria-label="Fermer"
-            className="flex min-h-[44px] min-w-[44px] shrink-0 items-center justify-center rounded-lg text-white/80 transition-colors hover:bg-white/10 hover:text-white cursor-pointer"
+            className="flex min-h-[44px] items-center justify-center px-1 text-[17px] font-semibold text-[var(--tint-text)] sm:min-h-[32px] sm:min-w-[32px] sm:rounded-lg sm:text-[var(--text-secondary)] sm:hover:bg-[var(--bg-fill)] sm:hover:text-[var(--text-primary)] cursor-pointer"
           >
-            <X className="h-5 w-5" />
+            <span className="sm:hidden">OK</span>
+            <X className="hidden h-[18px] w-[18px] sm:block" />
           </button>
         </div>
 
-        {/* Body */}
-        <div className="flex-1 overflow-y-auto p-5">
+        {/* Scrollable Body */}
+        <div className="noscroll flex-1 overflow-y-auto px-4 pt-1 pb-8 sm:p-5">
           {isLoading ? (
-            <div className="space-y-4 animate-pulse">
-              <div className="h-4 w-2/3 rounded bg-[var(--border-subtle)]" />
-              <div className="h-4 w-1/2 rounded bg-[var(--border-subtle)]" />
-              <div className="h-20 w-full rounded-xl bg-[var(--border-subtle)]" />
-              <div className="h-12 w-full rounded-xl bg-[var(--border-subtle)]" />
+            <div className="space-y-3 animate-pulse">
+              <div className="h-6 w-3/4 rounded-lg bg-[var(--bg-fill)]" />
+              <div className="h-4 w-1/2 rounded-lg bg-[var(--bg-fill)]" />
+              <div className="mt-4 h-32 w-full rounded-[12px] bg-[var(--bg-surface)] sm:bg-[var(--bg-fill)]" />
             </div>
           ) : error ? (
             <div
               role="alert"
-              className="flex flex-col items-center gap-3 rounded-xl border border-[#e70021]/30 bg-[var(--status-danger-soft)] p-5 text-center text-[var(--status-danger)]"
+              className="flex flex-col items-center gap-3 rounded-[12px] bg-[var(--status-danger-soft)] p-5 text-center text-[var(--status-danger)]"
             >
               <AlertCircle className="h-6 w-6 shrink-0" />
-              <p className="text-sm font-medium">{error}</p>
+              <p className="text-[14px] font-medium">{error}</p>
               <button
                 type="button"
                 onClick={() => {
                   setFetchedForId(null);
                   setRetryTick((t) => t + 1);
                 }}
-                className="inline-flex min-h-[44px] items-center gap-2 rounded-lg bg-[#e70021] px-4 py-2 text-sm font-semibold text-white transition-colors hover:bg-[#b4001a] cursor-pointer"
+                className="inline-flex min-h-[40px] items-center gap-2 rounded-[10px] bg-[#E70021] px-4 py-2 text-[14px] font-semibold text-white transition-colors hover:bg-[var(--tint-hover)] cursor-pointer"
               >
                 <RefreshCw className="h-4 w-4" />
                 Réessayer
               </button>
             </div>
           ) : !details || isEmptyDetails ? (
-            <div className="flex flex-col items-center gap-3 py-8 text-center text-sm text-[var(--text-secondary)]">
+            <div className="flex flex-col items-center gap-3 py-8 text-center text-[14px] text-[var(--text-secondary)]">
               <p>
                 Détails indisponibles pour ce créneau (ouvrez la semaine
                 correspondante dans l&apos;agenda).
@@ -475,19 +453,44 @@ function EventDetailModalContent({
                   setFetchedForId(null);
                   setRetryTick((t) => t + 1);
                 }}
-                className="inline-flex min-h-[44px] items-center gap-2 rounded-lg border border-[var(--border-subtle)] bg-[var(--bg-elevated)] px-4 py-2 text-xs font-semibold text-[var(--text-primary)] transition-colors hover:border-[var(--border-strong)] cursor-pointer"
+                className="inline-flex min-h-[40px] items-center gap-2 rounded-[10px] bg-[var(--bg-fill)] px-4 py-2 text-[13px] font-semibold text-[var(--text-primary)] cursor-pointer"
               >
                 <RefreshCw className="h-3.5 w-3.5" />
                 Réessayer
               </button>
             </div>
           ) : (
-            <div className="space-y-4">
+            <div className="space-y-5">
+              {/* Title & Schedule Summary */}
+              <div className="px-1">
+                <h2
+                  id="event-detail-title"
+                  className="text-[22px] font-bold leading-snug text-[var(--text-primary)] [overflow-wrap:anywhere]"
+                >
+                  {details.courseName || details.subject || "Détail du cours"}
+                </h2>
+                {rooms.length > 0 && (
+                  <p className="mt-1 text-[16px] text-[var(--text-secondary)] [overflow-wrap:anywhere]">
+                    {rooms.join(", ")}
+                  </p>
+                )}
+                {timeInfo && (
+                  <div className="mt-3.5 space-y-0.5 text-[16px]">
+                    <p className="text-[var(--text-primary)]">
+                      {timeInfo.dateLabel}
+                    </p>
+                    <p className="tabular-nums text-[var(--text-secondary)]">
+                      {timeInfo.timeLabel}
+                    </p>
+                  </div>
+                )}
+              </div>
+
               {usingFallback && (
-                <div className="flex flex-wrap items-center justify-between gap-2 rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-elevated)] px-3.5 py-2.5 text-xs text-[var(--text-secondary)]">
+                <div className="flex flex-wrap items-center justify-between gap-2 rounded-[12px] bg-[var(--bg-surface)] px-4 py-2.5 text-[13px] text-[var(--text-secondary)] sm:border sm:border-[var(--border-desktop)] sm:bg-[var(--bg-elevated)]">
                   <span>
-                    Détails complémentaires WebAurion (module, groupes,
-                    étudiants) indisponibles pour ce créneau.
+                    Détails complémentaires WebAurion indisponibles pour ce
+                    créneau.
                   </span>
                   <button
                     type="button"
@@ -495,125 +498,110 @@ function EventDetailModalContent({
                       setFetchedForId(null);
                       setRetryTick((t) => t + 1);
                     }}
-                    className="inline-flex items-center gap-1.5 font-semibold text-[#3a8fb7] hover:underline dark:text-[#80b8d3] cursor-pointer"
+                    className="inline-flex items-center gap-1 font-semibold text-[var(--tint-text)] cursor-pointer"
                   >
                     <RefreshCw className="h-3 w-3" />
                     Réessayer
                   </button>
                 </div>
               )}
-              {/* Date & Time */}
-              {timeInfo && (
-                <div className="grid grid-cols-1 gap-3 rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-elevated)] p-3.5 sm:grid-cols-2">
-                  <div className="flex items-center gap-2.5 text-sm">
-                    <Calendar className="h-4 w-4 shrink-0 text-[#e70021] dark:text-[#ff3b52]" />
-                    <span className="font-medium text-[var(--text-primary)]">
-                      {timeInfo.dateLabel}
-                    </span>
-                  </div>
-                  <div className="flex items-center gap-2.5 text-sm">
-                    <Clock className="h-4 w-4 shrink-0 text-[#3a8fb7] dark:text-[#80b8d3]" />
-                    <span className="mono-num font-semibold text-[var(--text-primary)]">
-                      {timeInfo.timeLabel}
-                    </span>
-                  </div>
-                </div>
-              )}
 
-              {/* Metadata List */}
-              <dl className="divide-y divide-[var(--border-subtle)] rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-surface)] text-sm">
-                {rooms.length > 0 && (
-                  <div className="flex items-start gap-3 px-4 py-3">
-                    <MapPin className="mt-0.5 h-4 w-4 shrink-0 text-[var(--text-muted)]" />
-                    <div className="min-w-0">
-                      <dt className="text-[11px] font-semibold uppercase tracking-wider text-[var(--text-muted)]">
-                        Salle(s)
-                      </dt>
-                      <dd className="mt-0.5 font-medium text-[var(--text-primary)] [overflow-wrap:anywhere]">
-                        {rooms.join(", ")}
-                      </dd>
-                    </div>
+              {/* Grouped Metadata Card */}
+              <dl className="overflow-hidden rounded-[12px] bg-[var(--bg-surface)] sm:border sm:border-[var(--border-desktop)]">
+                {details.type && (
+                  <div className="flex items-center justify-between gap-3 px-4 py-3 text-[15px]">
+                    <dt className="text-[var(--text-primary)]">Type</dt>
+                    <dd className="flex items-center gap-2 text-right text-[var(--text-secondary)]">
+                      <span
+                        aria-hidden="true"
+                        className={`h-2.5 w-2.5 rounded-full ${typeStyle.dot}`}
+                      />
+                      <span>{details.type}</span>
+                    </dd>
+                  </div>
+                )}
+
+                {details.status && (
+                  <div className="flex items-center justify-between gap-3 border-t border-[var(--border-subtle)]/70 px-4 py-3 text-[15px]">
+                    <dt className="text-[var(--text-primary)]">Statut</dt>
+                    <dd className="text-right font-medium text-[var(--status-success)]">
+                      {details.status}
+                    </dd>
+                  </div>
+                )}
+
+                {details.isPaper && (
+                  <div className="flex items-center justify-between gap-3 border-t border-[var(--border-subtle)]/70 px-4 py-3 text-[15px]">
+                    <dt className="text-[var(--text-primary)]">Format</dt>
+                    <dd className="rounded-full bg-[var(--status-danger-soft)] px-2.5 py-0.5 text-[12px] font-semibold text-[var(--status-danger)]">
+                      Épreuve papier
+                    </dd>
                   </div>
                 )}
 
                 {teachers.length > 0 && (
-                  <div className="flex items-start gap-3 px-4 py-3">
-                    <GraduationCap className="mt-0.5 h-4 w-4 shrink-0 text-[var(--text-muted)]" />
-                    <div className="min-w-0">
-                      <dt className="text-[11px] font-semibold uppercase tracking-wider text-[var(--text-muted)]">
-                        Enseignant(s)
-                      </dt>
-                      <dd className="mt-0.5 font-medium text-[var(--text-primary)] [overflow-wrap:anywhere]">
-                        {teachers.join(", ")}
-                      </dd>
-                    </div>
+                  <div className="flex items-start justify-between gap-4 border-t border-[var(--border-subtle)]/70 px-4 py-3 text-[15px]">
+                    <dt className="shrink-0 text-[var(--text-primary)]">
+                      Enseignant
+                    </dt>
+                    <dd className="text-right text-[var(--text-secondary)] [overflow-wrap:anywhere]">
+                      {teachers.join(", ")}
+                    </dd>
                   </div>
                 )}
 
                 {groups.length > 0 && (
-                  <div className="flex items-start gap-3 px-4 py-3">
-                    <Users className="mt-0.5 h-4 w-4 shrink-0 text-[var(--text-muted)]" />
-                    <div className="min-w-0">
-                      <dt className="text-[11px] font-semibold uppercase tracking-wider text-[var(--text-muted)]">
-                        Groupe(s)
-                      </dt>
-                      <dd className="mt-0.5 font-medium text-[var(--text-primary)] [overflow-wrap:anywhere]">
-                        {groups.join(", ")}
-                      </dd>
-                    </div>
+                  <div className="flex items-start justify-between gap-4 border-t border-[var(--border-subtle)]/70 px-4 py-3 text-[15px]">
+                    <dt className="shrink-0 text-[var(--text-primary)]">
+                      Groupe(s)
+                    </dt>
+                    <dd className="text-right text-[var(--text-secondary)] [overflow-wrap:anywhere]">
+                      {groups.join(", ")}
+                    </dd>
                   </div>
                 )}
 
                 {details.module && (
-                  <div className="flex items-start gap-3 px-4 py-3">
-                    <BookOpen className="mt-0.5 h-4 w-4 shrink-0 text-[var(--text-muted)]" />
-                    <div className="min-w-0">
-                      <dt className="text-[11px] font-semibold uppercase tracking-wider text-[var(--text-muted)]">
-                        Module
-                      </dt>
-                      <dd className="mt-0.5 font-medium text-[var(--text-primary)] [overflow-wrap:anywhere]">
-                        {details.module}
-                      </dd>
-                    </div>
+                  <div className="flex items-start justify-between gap-4 border-t border-[var(--border-subtle)]/70 px-4 py-3 text-[15px]">
+                    <dt className="shrink-0 text-[var(--text-primary)]">
+                      Module
+                    </dt>
+                    <dd className="text-right text-[var(--text-secondary)] [overflow-wrap:anywhere]">
+                      {details.module}
+                    </dd>
                   </div>
                 )}
 
                 {details.description && (
-                  <div className="flex items-start gap-3 px-4 py-3">
-                    <FileText className="mt-0.5 h-4 w-4 shrink-0 text-[var(--text-muted)]" />
-                    <div className="min-w-0">
-                      <dt className="text-[11px] font-semibold uppercase tracking-wider text-[var(--text-muted)]">
-                        Description
-                      </dt>
-                      <dd className="mt-0.5 whitespace-pre-line text-[var(--text-primary)] [overflow-wrap:anywhere]">
-                        {details.description}
-                      </dd>
-                    </div>
+                  <div className="border-t border-[var(--border-subtle)]/70 px-4 py-3 text-[15px]">
+                    <dt className="text-[13px] text-[var(--text-secondary)]">
+                      Description
+                    </dt>
+                    <dd className="mt-1 whitespace-pre-line text-[var(--text-primary)] [overflow-wrap:anywhere]">
+                      {details.description}
+                    </dd>
                   </div>
                 )}
               </dl>
 
               {/* Expandable Students List */}
               {students.length > 0 && (
-                <div className="overflow-hidden rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-elevated)]">
+                <div className="overflow-hidden rounded-[12px] bg-[var(--bg-surface)] sm:border sm:border-[var(--border-desktop)]">
                   <button
                     type="button"
                     onClick={() => setShowStudents((prev) => !prev)}
                     aria-expanded={showStudents}
-                    className="flex min-h-[44px] w-full items-center justify-between px-4 py-2.5 text-sm font-medium text-[var(--text-primary)] transition-colors hover:bg-[var(--border-subtle)]/40 cursor-pointer"
+                    className="flex min-h-[44px] w-full items-center justify-between px-4 py-2.5 text-[15px] font-medium text-[var(--text-primary)] transition-colors hover:bg-[var(--bg-elevated)] cursor-pointer"
                   >
-                    <span className="flex items-center gap-2">
-                      <Users className="h-4 w-4 text-[var(--text-muted)]" />
-                      <span>Étudiants inscrits ({students.length})</span>
-                    </span>
+                    <span>Étudiants inscrits ({students.length})</span>
                     {showStudents ? (
-                      <ChevronUp className="h-4 w-4 text-[var(--text-muted)]" />
+                      <ChevronUp className="h-4 w-4 text-[var(--text-secondary)]" />
                     ) : (
-                      <ChevronDown className="h-4 w-4 text-[var(--text-muted)]" />
+                      <ChevronDown className="h-4 w-4 text-[var(--text-secondary)]" />
                     )}
                   </button>
                   {showStudents && (
-                    <ul className="max-h-48 divide-y divide-[var(--border-subtle)] overflow-y-auto border-t border-[var(--border-subtle)] bg-[var(--bg-surface)] px-4 py-1 text-sm">
+                    <ul className="max-h-48 divide-y divide-[var(--border-subtle)]/70 overflow-y-auto border-t border-[var(--border-subtle)]/70 px-4 py-1 text-[14px]">
                       {students.map((student, idx) => (
                         <li key={`${student}-${idx}`} className="py-2">
                           {student}

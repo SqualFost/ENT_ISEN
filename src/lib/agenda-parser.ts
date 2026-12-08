@@ -146,6 +146,20 @@ export function parseScheduleEvent(event: ScheduleEvent): ParsedScheduleEvent {
   };
 }
 
+export function parseScheduleEvents(
+  events: ScheduleEvent[]
+): ParsedScheduleEvent[] {
+  if (!Array.isArray(events)) return [];
+  const parsed: ParsedScheduleEvent[] = [];
+  for (const event of events) {
+    const item = parseScheduleEvent(event);
+    if (!Number.isNaN(item.start.getTime())) {
+      parsed.push(item);
+    }
+  }
+  return parsed;
+}
+
 export function groupEventsByDay(
   events: ScheduleEvent[]
 ): Record<string, ParsedScheduleEvent[]> {

@@ -3,11 +3,6 @@
 import React, { useEffect, useMemo, useRef, useState } from "react";
 import { useRouter } from "next/navigation";
 import {
-  Phone,
-  MapPin,
-  GraduationCap,
-  Users,
-  ShieldCheck,
   Sun,
   Moon,
   Monitor,
@@ -17,10 +12,13 @@ import {
   RefreshCw,
   Check,
   RotateCcw,
-  User,
+  Download,
+  Lock,
   Info,
 } from "lucide-react";
-import { AppShell } from "@/components/layout/AppShell";
+import { AppShell, useShellActions } from "@/components/layout/AppShell";
+import { EntMark, UserAvatar } from "@/components/ui/BrandLogo";
+import { SegmentedControl } from "@/components/ui/SegmentedControl";
 import { useAuth } from "@/context/AuthContext";
 import { useTheme, type Theme } from "@/context/ThemeContext";
 import {
@@ -32,12 +30,18 @@ import {
   getCachedEntry,
   isenApi,
 } from "@/lib/isen-api";
-import { DEMO_NOTATIONS, DEMO_PERSONAL_INFORMATIONS } from "@/lib/demo-data";
+import {
+  DEMO_NOTATIONS,
+  DEMO_PERSONAL_INFORMATIONS,
+  getDemoAgenda,
+} from "@/lib/demo-data";
+import { parseScheduleEvents } from "@/lib/agenda-parser";
+import { downloadIcsFile } from "@/lib/ics-export";
+import { useMediaQuery } from "@/lib/use-media-query";
 import {
   getMajors,
   getSemesters,
   getYears,
-  type StructureSelection,
 } from "@/data/structures_notes";
 import { autoDetectCursus } from "@/lib/grades-engine";
 import {
@@ -50,7 +54,11 @@ import {
   normalizePersonalInformations,
   type NormalizedAddress,
 } from "@/lib/personal-info-parser";
-import type { Notation, PersonalInformations } from "@/types/isen";
+import type {
+  Notation,
+  PersonalInformations,
+  ScheduleEvent,
+} from "@/types/isen";
 
 function BooleanBadge({
   value,
@@ -63,17 +71,17 @@ function BooleanBadge({
 }) {
   if (value === null) {
     return (
-      <span className="inline-flex items-center rounded bg-[var(--bg-elevated)] px-2 py-0.5 text-xs font-medium text-[var(--text-muted)]">
+      <span className="inline-flex items-center rounded-full bg-[var(--bg-fill)] px-2.5 py-0.5 text-[12px] font-medium text-[var(--text-secondary)]">
         Non transmis
       </span>
     );
   }
   return (
     <span
-      className={`mono-num inline-flex items-center rounded px-2 py-0.5 text-xs font-semibold ${
+      className={`inline-flex items-center rounded-full px-2.5 py-0.5 text-[12px] font-semibold ${
         value
           ? "bg-[var(--status-success-soft)] text-[var(--status-success)]"
-          : "bg-[var(--status-danger-soft)] text-[var(--status-danger)]"
+          : "bg-[var(--status-danger-soft)] text-[var(--tint-text)]"
       }`}
     >
       {value ? trueLabel : falseLabel}
@@ -81,24 +89,30 @@ function BooleanBadge({
   );
 }
 
-function InfoFieldRow({
+function KeyValueRow({
   label,
   value,
   mono = false,
+  isFirst = false,
 }: {
   label: string;
   value?: string | null;
   mono?: boolean;
+  isFirst?: boolean;
 }) {
   const display = value && value.trim() ? value.trim() : "—";
   return (
-    <div className="flex flex-col gap-0.5 border-b border-[var(--border-subtle)]/70 py-2 last:border-b-0 sm:flex-row sm:items-baseline sm:justify-between sm:gap-4">
-      <dt className="shrink-0 text-xs font-medium text-[var(--text-secondary)]">
+    <div
+      className={`flex flex-col gap-0.5 px-4 py-3 text-[14px] sm:flex-row sm:items-baseline sm:justify-between sm:gap-4 ${
+        isFirst ? "" : "border-t border-[var(--border-subtle)]/70"
+      }`}
+    >
+      <dt className="shrink-0 text-[13px] text-[var(--text-secondary)] sm:w-[210px] sm:text-[14px]">
         {label}
       </dt>
       <dd
-        className={`text-sm font-medium text-[var(--text-primary)] [overflow-wrap:anywhere] sm:text-right ${
-          mono ? "mono-num" : ""
+        className={`font-medium text-[var(--text-primary)] [overflow-wrap:anywhere] sm:text-right ${
+          mono ? "tabular-nums" : ""
         }`}
       >
         {display}
@@ -107,37 +121,43 @@ function InfoFieldRow({
   );
 }
 
-function InfoMultiRow({
+function MultiValueRow({
   label,
   values,
   mono = false,
+  isFirst = false,
 }: {
   label: string;
   values: string[];
   mono?: boolean;
+  isFirst?: boolean;
 }) {
   const cleanValues = values.map((v) => v.trim()).filter(Boolean);
   return (
-    <div className="flex flex-col gap-1 border-b border-[var(--border-subtle)]/70 py-2 last:border-b-0 sm:flex-row sm:items-start sm:justify-between sm:gap-4">
-      <dt className="shrink-0 text-xs font-medium text-[var(--text-secondary)]">
+    <div
+      className={`flex flex-col gap-0.5 px-4 py-3 text-[14px] sm:flex-row sm:items-start sm:justify-between sm:gap-4 ${
+        isFirst ? "" : "border-t border-[var(--border-subtle)]/70"
+      }`}
+    >
+      <dt className="shrink-0 text-[13px] text-[var(--text-secondary)] sm:w-[210px] sm:text-[14px]">
         {label}
       </dt>
       <dd
-        className={`space-y-0.5 text-sm font-medium text-[var(--text-primary)] [overflow-wrap:anywhere] sm:text-right ${
-          mono ? "mono-num" : ""
+        className={`space-y-0.5 font-medium text-[var(--text-primary)] [overflow-wrap:anywhere] sm:text-right ${
+          mono ? "tabular-nums" : ""
         }`}
       >
         {cleanValues.length > 0 ? (
           cleanValues.map((val, idx) => <div key={`${val}-${idx}`}>{val}</div>)
         ) : (
-          <span className="text-[var(--text-muted)]">—</span>
+          <span className="text-[var(--text-tertiary)]">—</span>
         )}
       </dd>
     </div>
   );
 }
 
-function AddressStructuredCard({
+function AddressListCard({
   title,
   address,
 }: {
@@ -145,32 +165,114 @@ function AddressStructuredCard({
   address: NormalizedAddress;
 }) {
   return (
-    <section className="surface-card rounded-2xl p-5">
-      <div className="mb-2 flex items-center gap-2 border-b border-[var(--border-subtle)] pb-2.5">
-        <MapPin className="h-4 w-4 text-[#e70021] dark:text-[#ff3b52]" />
-        <h3 className="font-display text-base font-bold text-[var(--text-primary)]">
-          {title}
-        </h3>
+    <div className="overflow-hidden rounded-[12px] bg-[var(--bg-surface)] md:border md:border-[var(--border-desktop)]">
+      <div className="border-b border-[var(--border-subtle)]/70 px-4 py-2.5 text-[13px] font-semibold text-[var(--text-secondary)] md:bg-[var(--bg-elevated)]">
+        {title}
       </div>
       <dl>
-        <InfoFieldRow label="Titre" value={address.title} />
-        <InfoFieldRow label="Nom et prénom" value={address.name} />
-        <InfoFieldRow label="Rue (ligne 1)" value={address.streetAddressLine1} />
-        <InfoFieldRow label="Rue (ligne 2)" value={address.streetAddressLine2} />
+        <KeyValueRow label="Titre" value={address.title} isFirst />
+        <KeyValueRow label="Nom et prénom" value={address.name} />
+        <KeyValueRow label="Rue (ligne 1)" value={address.streetAddressLine1} />
+        <KeyValueRow label="Rue (ligne 2)" value={address.streetAddressLine2} />
         {address.streetAddressLine3 && (
-          <InfoFieldRow
+          <KeyValueRow
             label="Rue (ligne 3)"
             value={address.streetAddressLine3}
           />
         )}
-        <InfoFieldRow
+        <KeyValueRow
           label="Code postal ville"
           value={address.postalCodeCity}
           mono
         />
-        <InfoFieldRow label="Pays" value={address.country} />
+        <KeyValueRow label="Pays" value={address.country} />
       </dl>
-    </section>
+    </div>
+  );
+}
+
+function ThemeSegmentedButtons({
+  theme,
+  onSelect,
+}: {
+  theme: Theme;
+  onSelect: (t: Theme) => void;
+}) {
+  const options = [
+    { value: "light" as const, label: "Clair", icon: Sun },
+    { value: "dark" as const, label: "Sombre", icon: Moon },
+    { value: "system" as const, label: "Système", icon: Monitor },
+  ];
+  const activeIdx = Math.max(
+    0,
+    options.findIndex((o) => o.value === theme)
+  );
+
+  return (
+    <div className="relative grid w-full grid-cols-3 rounded-[9px] bg-[var(--bg-fill)] p-[2px] sm:w-[276px]">
+      <span
+        aria-hidden="true"
+        style={{
+          width: "calc((100% - 4px) / 3)",
+          transform: `translateX(${activeIdx * 100}%)`,
+          transition: "transform 0.28s cubic-bezier(0.32, 0.72, 0, 1)",
+        }}
+        className="pointer-events-none absolute top-[2px] bottom-[2px] left-[2px] rounded-[7px] bg-white shadow-[0_3px_8px_rgba(0,0,0,0.12),0_1px_1px_rgba(0,0,0,0.04)] dark:bg-[#636366]"
+      />
+      {options.map((opt) => {
+        const Icon = opt.icon;
+        const active = theme === opt.value;
+        return (
+          <button
+            key={opt.value}
+            type="button"
+            aria-pressed={active}
+            onClick={() => onSelect(opt.value)}
+            className={`relative z-10 flex h-8 items-center justify-center gap-1.5 rounded-[7px] px-2 text-[13px] transition-colors cursor-pointer ${
+              active
+                ? "font-semibold text-[var(--text-primary)]"
+                : "font-medium text-[var(--text-primary)]/80 hover:text-[var(--text-primary)]"
+            }`}
+          >
+            <Icon className="h-3.5 w-3.5 shrink-0" />
+            <span>{opt.label}</span>
+          </button>
+        );
+      })}
+    </div>
+  );
+}
+
+function ProfilSyncRow() {
+  const { triggerRefresh, isRefreshing, lastSyncLabel } = useShellActions();
+  return (
+    <div className="flex flex-wrap items-center justify-between gap-3 border-t border-[var(--border-subtle)]/70 px-4 py-3.5">
+      <div className="min-w-0 flex-1">
+        <div className="text-[14px] font-medium text-[var(--text-primary)]">
+          Sync WebAurion
+        </div>
+        <div className="mt-0.5 text-[13px] text-[var(--text-secondary)]">
+          {lastSyncLabel}
+        </div>
+      </div>
+      <div className="flex items-center gap-3">
+        <span className="inline-flex items-center gap-1.5 text-[13px] font-medium text-[var(--status-success)]">
+          <span className="h-[7px] w-[7px] rounded-full bg-[var(--status-success-fill)]" />
+          OK
+        </span>
+        <button
+          type="button"
+          onClick={() => void triggerRefresh()}
+          disabled={isRefreshing}
+          className="inline-flex h-[34px] items-center gap-1.5 rounded-[8px] border border-[var(--border-desktop)] bg-[var(--bg-surface)] px-3 text-[13px] font-medium text-[var(--text-primary)] hover:bg-[var(--bg-elevated)] disabled:opacity-50 cursor-pointer"
+        >
+          <RefreshCw
+            className={`h-3.5 w-3.5 ${isRefreshing ? "animate-spin" : ""}`}
+          />
+          <span>Synchroniser</span>
+        </button>
+      </div>
+    </div>
   );
 }
 
@@ -197,18 +299,17 @@ export default function ProfilPage() {
   const [retryTick, setRetryTick] = useState(0);
   const [cacheCleared, setCacheCleared] = useState(false);
   const [cursusSaved, setCursusSaved] = useState(false);
-  const [profileTab, setProfileTab] = useState<"general" | "complement">(
+  const [mobileTab, setMobileTab] = useState<"general" | "complement">(
     "general"
   );
   const cursusTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
 
   const savedCursus = useSavedCursus();
+  const isDesktop = useMediaQuery("(min-width: 768px)");
 
   useEffect(() => {
     return () => {
-      if (cursusTimerRef.current) {
-        clearTimeout(cursusTimerRef.current);
-      }
+      if (cursusTimerRef.current) clearTimeout(cursusTimerRef.current);
     };
   }, []);
 
@@ -235,27 +336,19 @@ export default function ProfilPage() {
           () => isenApi.getPersonalInformations(token),
           {
             onRevalidate: ({ data, changed }) => {
-              if (!cancelled && changed) {
-                setFetchedInfo(data);
-              }
+              if (!cancelled && changed) setFetchedInfo(data);
             },
             onRevalidateError: (err) => {
-              if (!cancelled) {
-                handleAuthError(err);
-              }
+              if (!cancelled) handleAuthError(err);
             },
           }
         );
         if (!cancelled) {
-          if (!cached) {
-            setFetchedInfo(res.data);
-          }
+          if (!cached) setFetchedInfo(res.data);
           if (res.isRevalidating && res.revalidationPromise) {
             setIsRevalidating(true);
             void res.revalidationPromise.finally(() => {
-              if (!cancelled) {
-                setIsRevalidating(false);
-              }
+              if (!cancelled) setIsRevalidating(false);
             });
           }
         }
@@ -269,9 +362,7 @@ export default function ProfilPage() {
           );
         }
       } finally {
-        if (!cancelled) {
-          setIsFetching(false);
-        }
+        if (!cancelled) setIsFetching(false);
       }
     };
 
@@ -296,9 +387,7 @@ export default function ProfilPage() {
     const loadNotations = async () => {
       const cacheKey = getCacheKey("notations");
       const cached = getCachedEntry<Notation[]>(cacheKey);
-      if (cached) {
-        setFetchedNotations(cached.data);
-      }
+      if (cached) setFetchedNotations(cached.data);
       try {
         const res = await fetchWithSWR(
           cacheKey,
@@ -306,24 +395,16 @@ export default function ProfilPage() {
           () => isenApi.getNotations(token),
           {
             onRevalidate: ({ data, changed }) => {
-              if (!cancelled && changed) {
-                setFetchedNotations(data);
-              }
+              if (!cancelled && changed) setFetchedNotations(data);
             },
             onRevalidateError: (err) => {
-              if (!cancelled) {
-                handleAuthError(err);
-              }
+              if (!cancelled) handleAuthError(err);
             },
           }
         );
-        if (!cancelled && !cached) {
-          setFetchedNotations(res.data);
-        }
+        if (!cancelled && !cached) setFetchedNotations(res.data);
       } catch (err) {
-        if (!cached) {
-          handleAuthError(err);
-        }
+        if (!cached) handleAuthError(err);
       }
     };
 
@@ -379,9 +460,7 @@ export default function ProfilPage() {
       savedCursus.major !== detectedCursus.major);
 
   const triggerCursusSavedFeedback = () => {
-    if (cursusTimerRef.current) {
-      clearTimeout(cursusTimerRef.current);
-    }
+    if (cursusTimerRef.current) clearTimeout(cursusTimerRef.current);
     setCursusSaved(true);
     cursusTimerRef.current = setTimeout(() => {
       setCursusSaved(false);
@@ -394,21 +473,12 @@ export default function ProfilPage() {
     const nextSem = nextSemesters[0] ?? "";
     const nextMajors = getMajors(nextYear, nextSem);
     const nextMajor = nextMajors[0] ?? "";
-    const next: StructureSelection = {
-      year: nextYear,
-      semester: nextSem,
-      major: nextMajor,
-    };
-    saveCursus(next);
+    saveCursus({ year: nextYear, semester: nextSem, major: nextMajor });
     triggerCursusSavedFeedback();
   };
 
   const handleMajorChange = (nextMajor: string) => {
-    const next: StructureSelection = {
-      ...activeSelection,
-      major: nextMajor,
-    };
-    saveCursus(next);
+    saveCursus({ ...activeSelection, major: nextMajor });
     triggerCursusSavedFeedback();
   };
 
@@ -417,17 +487,30 @@ export default function ProfilPage() {
     triggerCursusSavedFeedback();
   };
 
-  const initials = useMemo(() => {
-    if (!info) return "IS";
-    const first = info.firstName?.trim().charAt(0) ?? "";
-    const last = info.name?.trim().charAt(0) ?? "";
-    return (first + last).toUpperCase() || "IS";
-  }, [info]);
-
   const handleClearCache = () => {
     clearAllCache();
     setCacheCleared(true);
     setTimeout(() => setCacheCleared(false), 3000);
+  };
+
+  const handleExportAgendaIcs = () => {
+    let rawEvents: ScheduleEvent[] = [];
+    if (isDemo) {
+      rawEvents = getDemoAgenda();
+    } else if (typeof window !== "undefined") {
+      for (let i = 0; i < window.localStorage.length; i++) {
+        const key = window.localStorage.key(i);
+        if (!key || !key.includes("agenda_")) continue;
+        const entry = getCachedEntry<ScheduleEvent[]>(key);
+        if (entry && Array.isArray(entry.data)) {
+          rawEvents.push(...entry.data);
+        }
+      }
+    }
+    const parsed = parseScheduleEvents(rawEvents);
+    if (parsed.length > 0) {
+      downloadIcsFile(parsed, "ent-isen-emploi-du-temps.ics");
+    }
   };
 
   const handleLogout = () => {
@@ -435,13 +518,317 @@ export default function ProfilPage() {
     router.replace("/login");
   };
 
+  const fullName = normalized
+    ? [
+        normalized.identity.firstName,
+        normalized.identity.middleNames,
+        normalized.identity.name,
+      ]
+        .filter(Boolean)
+        .join(" ")
+    : "Étudiant ISEN";
+
+  const renderGeneralContent = () => {
+    if (!normalized) return null;
+    return (
+      <div className="space-y-4">
+        <div className="overflow-hidden rounded-[12px] bg-[var(--bg-surface)] md:border md:border-[var(--border-desktop)]">
+          <div className="border-b border-[var(--border-subtle)]/70 px-4 py-2.5 text-[13px] font-semibold text-[var(--text-secondary)] md:bg-[var(--bg-elevated)]">
+            Identité
+          </div>
+          <dl>
+            <KeyValueRow
+              label="Titre"
+              value={normalized.identity.title}
+              isFirst
+            />
+            <KeyValueRow label="Nom" value={normalized.identity.name} />
+            <KeyValueRow label="Prénom" value={normalized.identity.firstName} />
+            <KeyValueRow
+              label="Autres prénoms"
+              value={normalized.identity.middleNames}
+            />
+            <KeyValueRow label="Sexe" value={normalized.identity.sex} />
+            <KeyValueRow
+              label="Date de naissance"
+              value={normalized.identity.birthDate}
+              mono
+            />
+            <KeyValueRow
+              label="Code postal ville naissance"
+              value={normalized.identity.birthPlace}
+              mono
+            />
+            <KeyValueRow
+              label="Nationalité"
+              value={normalized.identity.nationality}
+            />
+            {normalized.identity.birthCountry && (
+              <KeyValueRow
+                label="Pays de naissance"
+                value={normalized.identity.birthCountry}
+              />
+            )}
+          </dl>
+        </div>
+
+        <div className="overflow-hidden rounded-[12px] bg-[var(--bg-surface)] md:border md:border-[var(--border-desktop)]">
+          <div className="border-b border-[var(--border-subtle)]/70 px-4 py-2.5 text-[13px] font-semibold text-[var(--text-secondary)] md:bg-[var(--bg-elevated)]">
+            Coordonnées
+          </div>
+          <dl>
+            <MultiValueRow
+              label="Téléphone personnel"
+              values={normalized.contacts.personalPhones}
+              mono
+              isFirst
+            />
+            <MultiValueRow
+              label="Téléphone parents"
+              values={normalized.contacts.parentsPhones}
+              mono
+            />
+            <MultiValueRow
+              label="Email pour les bulletins"
+              values={normalized.contacts.reportSendingEmails}
+            />
+            <MultiValueRow
+              label="Email parents"
+              values={normalized.contacts.parentsEmails}
+            />
+            <MultiValueRow
+              label="Email personnel"
+              values={normalized.contacts.personalEmails}
+            />
+          </dl>
+        </div>
+
+        <div className="grid grid-cols-1 gap-4 lg:grid-cols-2">
+          <AddressListCard
+            title="Adresse personnelle"
+            address={normalized.addresses.personal}
+          />
+          <AddressListCard
+            title="Adresse parents"
+            address={normalized.addresses.parents}
+          />
+          <AddressListCard
+            title="Adresse d'envoi du bulletin"
+            address={normalized.addresses.reportSending}
+          />
+          <AddressListCard
+            title="Adresse de facturation"
+            address={normalized.addresses.billing}
+          />
+        </div>
+      </div>
+    );
+  };
+
+  const renderComplementContent = () => {
+    if (!normalized) return null;
+    return (
+      <div className="space-y-4">
+        {normalized.isComplementTruncatedByApi && (
+          <div
+            role="status"
+            className="flex items-start gap-2.5 rounded-[12px] bg-[var(--isen-sky-soft)] px-4 py-3 text-[13px] text-[var(--text-primary)]"
+          >
+            <Info className="mt-0.5 h-4 w-4 shrink-0 text-[var(--isen-sky)]" />
+            <span>
+              L&apos;API WebAurion ne transmet actuellement qu&apos;une partie
+              des champs de l&apos;onglet Complément. Seuls les champs reçus
+              sont affichés.
+            </span>
+          </div>
+        )}
+
+        <div className="grid grid-cols-1 gap-4 lg:grid-cols-2">
+          <div className="overflow-hidden rounded-[12px] bg-[var(--bg-surface)] md:border md:border-[var(--border-desktop)]">
+            <div className="border-b border-[var(--border-subtle)]/70 px-4 py-2.5 text-[13px] font-semibold text-[var(--text-secondary)] md:bg-[var(--bg-elevated)]">
+              Baccalauréat
+            </div>
+            <dl>
+              <KeyValueRow
+                label="Année d'obtention"
+                value={normalized.bac.year}
+                mono
+                isFirst
+              />
+              <KeyValueRow label="Série du BAC" value={normalized.bac.type} />
+              {normalized.bac.otherTypeDetail && (
+                <KeyValueRow
+                  label="Détail autre série"
+                  value={normalized.bac.otherTypeDetail}
+                />
+              )}
+              {normalized.bac.spe1 && (
+                <KeyValueRow
+                  label="Spécialité 1"
+                  value={normalized.bac.spe1}
+                />
+              )}
+              {normalized.bac.spe2 && (
+                <KeyValueRow
+                  label="Spécialité 2"
+                  value={normalized.bac.spe2}
+                />
+              )}
+              {normalized.bac.abandonedSpe && (
+                <KeyValueRow
+                  label="Spécialité abandonnée"
+                  value={normalized.bac.abandonedSpe}
+                />
+              )}
+              {normalized.bac.note && (
+                <KeyValueRow
+                  label="Moyenne du BAC"
+                  value={normalized.bac.note}
+                  mono
+                />
+              )}
+              {normalized.bac.merit && (
+                <KeyValueRow
+                  label="Mention"
+                  value={normalized.bac.merit}
+                />
+              )}
+              {normalized.bac.academy && (
+                <KeyValueRow
+                  label="Académie"
+                  value={normalized.bac.academy}
+                />
+              )}
+              {normalized.bac.school && (
+                <KeyValueRow
+                  label="Établissement"
+                  value={normalized.bac.school}
+                />
+              )}
+              {normalized.bac.schoolCode && (
+                <KeyValueRow
+                  label="Code établissement"
+                  value={normalized.bac.schoolCode}
+                  mono
+                />
+              )}
+            </dl>
+          </div>
+
+          <div className="overflow-hidden rounded-[12px] bg-[var(--bg-surface)] md:border md:border-[var(--border-desktop)]">
+            <div className="border-b border-[var(--border-subtle)]/70 px-4 py-2.5 text-[13px] font-semibold text-[var(--text-secondary)] md:bg-[var(--bg-elevated)]">
+              Dernier diplôme obtenu
+            </div>
+            <dl>
+              <KeyValueRow
+                label="Type du dernier diplôme"
+                value={normalized.lastDiploma.type}
+                isFirst
+              />
+              {(normalized.lastDiploma.school ||
+                !normalized.isComplementTruncatedByApi) && (
+                <KeyValueRow
+                  label="Établissement"
+                  value={normalized.lastDiploma.school}
+                />
+              )}
+              {(normalized.lastDiploma.schoolCode ||
+                !normalized.isComplementTruncatedByApi) && (
+                <KeyValueRow
+                  label="Code établissement"
+                  value={normalized.lastDiploma.schoolCode}
+                  mono
+                />
+              )}
+            </dl>
+          </div>
+
+          <div className="overflow-hidden rounded-[12px] bg-[var(--bg-surface)] md:border md:border-[var(--border-desktop)]">
+            <div className="border-b border-[var(--border-subtle)]/70 px-4 py-2.5 text-[13px] font-semibold text-[var(--text-secondary)] md:bg-[var(--bg-elevated)]">
+              Responsables légaux
+            </div>
+            <dl>
+              <KeyValueRow
+                label="NOM du père"
+                value={normalized.parents.father.name}
+                isFirst
+              />
+              <KeyValueRow
+                label="Prénom du père"
+                value={normalized.parents.father.firstName}
+              />
+              <KeyValueRow
+                label="Profession du père"
+                value={normalized.parents.father.occupation}
+              />
+              <KeyValueRow
+                label="NOM de la mère"
+                value={normalized.parents.mother.name}
+              />
+              <KeyValueRow
+                label="Prénom de la mère"
+                value={normalized.parents.mother.firstName}
+              />
+              <KeyValueRow
+                label="Profession de la mère"
+                value={normalized.parents.mother.occupation}
+              />
+            </dl>
+          </div>
+
+          <div className="overflow-hidden rounded-[12px] bg-[var(--bg-surface)] md:border md:border-[var(--border-desktop)]">
+            <div className="border-b border-[var(--border-subtle)]/70 px-4 py-2.5 text-[13px] font-semibold text-[var(--text-secondary)] md:bg-[var(--bg-elevated)]">
+              Autorisations &amp; Chartes
+            </div>
+            <div className="divide-y divide-[var(--border-subtle)]/70">
+              <div className="flex items-center justify-between gap-3 px-4 py-3 text-[14px]">
+                <span className="text-[13px] text-[var(--text-secondary)]">
+                  Droit à l&apos;image (promotion de l&apos;école)
+                </span>
+                <BooleanBadge
+                  value={normalized.authorizations.personalImage}
+                  trueLabel="Accepte"
+                  falseLabel="Refuse"
+                />
+              </div>
+              <div className="flex items-center justify-between gap-3 px-4 py-3 text-[14px]">
+                <span className="text-[13px] text-[var(--text-secondary)]">
+                  Règlement intérieur
+                </span>
+                <BooleanBadge value={normalized.authorizations.globalRules} />
+              </div>
+              <div className="flex items-center justify-between gap-3 px-4 py-3 text-[14px]">
+                <span className="text-[13px] text-[var(--text-secondary)]">
+                  Charte vie étudiante
+                </span>
+                <BooleanBadge
+                  value={normalized.authorizations.studentLifeCharter}
+                />
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+    );
+  };
+
   return (
     <AppShell title="Profil" isRefreshing={isRevalidating}>
-      <div className="space-y-6">
+      <div className="mx-auto max-w-[1040px] space-y-6">
+        {/* Header */}
+        <header className="px-1 md:px-0">
+          <h1 className="text-[34px] font-bold leading-[1.15] tracking-[0.01em] text-[var(--text-primary)] md:text-[28px] md:tracking-[-0.01em]">
+            Profil
+          </h1>
+          <p className="mt-1 hidden text-[14px] text-[var(--text-secondary)] md:block">
+            Synchronisé depuis WebAurion à chaque connexion.
+          </p>
+        </header>
+
         {error && (
           <div
             role="alert"
-            className="flex flex-col items-start justify-between gap-3 rounded-xl border border-[#e70021]/30 bg-[var(--status-danger-soft)] p-4 text-sm text-[var(--status-danger)] sm:flex-row sm:items-center"
+            className="flex flex-col items-start justify-between gap-3 rounded-[14px] bg-[var(--status-danger-soft)] p-4 text-[14px] text-[var(--status-danger)] sm:flex-row sm:items-center"
           >
             <div className="flex items-center gap-2.5">
               <AlertCircle className="h-5 w-5 shrink-0" />
@@ -450,7 +837,7 @@ export default function ProfilPage() {
             <button
               type="button"
               onClick={() => setRetryTick((t) => t + 1)}
-              className="inline-flex min-h-[44px] shrink-0 items-center gap-2 rounded-lg bg-[#e70021] px-4 py-2 text-xs font-semibold text-white hover:bg-[#b4001a] cursor-pointer"
+              className="inline-flex min-h-[38px] shrink-0 items-center gap-2 rounded-[10px] bg-[#E70021] px-4 py-2 text-[13px] font-semibold text-white cursor-pointer"
             >
               <RefreshCw className="h-3.5 w-3.5" />
               Réessayer
@@ -458,561 +845,351 @@ export default function ProfilPage() {
           </div>
         )}
 
-        {/* Identity Header */}
+        {/* Identity Banner Card */}
         {isFetching && !normalized ? (
-          <div className="h-28 animate-pulse rounded-2xl bg-[var(--bg-surface)]" />
-        ) : normalized ? (
-          <section className="surface-card flex flex-col gap-4 rounded-2xl p-5 sm:flex-row sm:items-center sm:p-6">
-            <div className="mono-num flex h-16 w-16 shrink-0 items-center justify-center rounded-xl bg-[#e70021] text-xl font-bold tracking-tight text-white shadow-sm">
-              {initials}
-            </div>
-            <div className="min-w-0 flex-1">
-              <p className="text-[10px] font-semibold uppercase tracking-[0.08em] text-[#3a8fb7] dark:text-[#80b8d3]">
-                Dossier étudiant WebAurion
-              </p>
-              <h2 className="mt-0.5 font-display text-xl font-bold text-[var(--text-primary)] [overflow-wrap:anywhere]">
-                {[
-                  normalized.identity.title,
-                  normalized.identity.firstName,
-                  normalized.identity.middleNames,
-                  normalized.identity.name,
-                ]
-                  .filter(Boolean)
-                  .join(" ")}
-              </h2>
-              {normalized.contacts.personalEmails[0] && (
-                <p className="mt-0.5 truncate text-sm text-[#3a8fb7] dark:text-[#80b8d3]">
-                  {normalized.contacts.personalEmails[0]}
+          <div className="h-28 animate-pulse rounded-[12px] bg-[var(--bg-surface)]" />
+        ) : (
+          <section className="surface-card overflow-hidden rounded-[12px]">
+            <div className="flex flex-wrap items-center gap-4 p-4 md:p-5">
+              <UserAvatar size={64} />
+              <div className="min-w-[200px] flex-1">
+                <div className="flex flex-wrap items-center gap-2.5">
+                  <h2 className="text-[22px] font-semibold text-[var(--text-primary)] md:text-[24px] md:font-bold [overflow-wrap:anywhere]">
+                    {fullName}
+                  </h2>
+                  <span className="inline-flex items-center gap-1.5 rounded-full bg-[var(--status-success-soft)] px-2.5 py-0.5 text-[12px] font-semibold text-[var(--status-success)]">
+                    <span className="h-1.5 w-1.5 rounded-full bg-[var(--status-success-fill)]" />
+                    Actif
+                  </span>
+                </div>
+                <p className="mt-0.5 text-[14px] text-[var(--text-secondary)]">
+                  {activeSelection.year}, {activeSelection.major}
                 </p>
-              )}
-              <p className="mt-1 text-xs text-[var(--text-secondary)] [overflow-wrap:anywhere]">
-                {[
-                  normalized.identity.birthDate
-                    ? `Né(e) le ${normalized.identity.birthDate}`
-                    : "",
-                  normalized.identity.birthPlace
-                    ? `à ${normalized.identity.birthPlace}`
-                    : "",
-                  normalized.identity.birthCountry
-                    ? `· ${normalized.identity.birthCountry}`
-                    : "",
-                  normalized.identity.nationality
-                    ? `· Nationalité ${normalized.identity.nationality}`
-                    : "",
-                ]
-                  .filter(Boolean)
-                  .join(" ")}
-              </p>
+                {normalized?.contacts.personalEmails[0] && (
+                  <p className="mt-0.5 truncate text-[13px] text-[var(--text-secondary)]">
+                    {normalized.contacts.personalEmails[0]}
+                  </p>
+                )}
+              </div>
+
+              <div className="hidden gap-7 text-[13px] text-[var(--text-secondary)] md:flex">
+                <div>
+                  <div>Année</div>
+                  <div className="mt-0.5 text-[14px] font-semibold text-[var(--text-primary)]">
+                    {activeSelection.year}
+                  </div>
+                </div>
+                <div>
+                  <div>Semestre actif</div>
+                  <div className="mt-0.5 text-[14px] font-semibold text-[var(--text-primary)]">
+                    {activeSelection.semester}
+                  </div>
+                </div>
+              </div>
             </div>
           </section>
-        ) : null}
+        )}
 
-        {/* Cursus Selection */}
-        <section
-          aria-label="Sélection du cursus"
-          className="surface-card space-y-4 rounded-2xl p-5"
-        >
-          <div className="flex flex-wrap items-start justify-between gap-3">
-            <div className="flex items-start gap-2.5">
-              <GraduationCap className="mt-0.5 h-5 w-5 shrink-0 text-[#3a8fb7] dark:text-[#80b8d3]" />
-              <div>
-                <h3 className="font-display text-base font-bold text-[var(--text-primary)]">
-                  Cursus académique
-                </h3>
-                <p className="mt-0.5 text-xs text-[var(--text-secondary)]">
-                  Sélectionnez votre année et votre cursus. Le semestre se
-                  choisit dans l&apos;onglet Notes.
-                </p>
-              </div>
+        {/* Settings Sections (Desktop 2-col layout / Mobile grouped cards) */}
+        <div className="space-y-6 md:space-y-0 md:divide-y md:divide-[var(--border-desktop)]">
+          {/* 1. Cursus académique */}
+          <section
+            aria-label="Sélection du cursus"
+            className="flex flex-col gap-3 md:flex-row md:gap-6 md:py-7"
+          >
+            <div className="px-2 md:w-[280px] md:shrink-0 md:px-0">
+              <h2 className="text-[15px] font-semibold text-[var(--text-primary)] md:text-[14px]">
+                Cursus académique
+              </h2>
+              <p className="mt-0.5 text-[13px] leading-[1.5] text-[var(--text-secondary)]">
+                Sélectionne ton année et ta filière pour le calcul de moyenne et
+                des ECTS.
+              </p>
             </div>
-
-            <div className="flex items-center gap-2">
-              {cursusSaved ? (
-                <span className="inline-flex min-h-[32px] items-center gap-1.5 rounded-lg bg-[var(--status-success-soft)] px-2.5 py-1 text-xs font-semibold text-[var(--status-success)]">
-                  <Check className="h-3.5 w-3.5" />
-                  <span>Enregistré</span>
-                </span>
-              ) : showAutoDetectReset ? (
-                <button
-                  type="button"
-                  onClick={handleResetCursus}
-                  className="inline-flex min-h-[36px] items-center gap-1.5 rounded-lg border border-[var(--border-subtle)] bg-[var(--bg-elevated)] px-3 py-1.5 text-xs font-semibold text-[var(--text-primary)] transition-colors hover:border-[var(--border-strong)] cursor-pointer"
-                >
-                  <RotateCcw className="h-3.5 w-3.5 text-[#3a8fb7] dark:text-[#80b8d3]" />
-                  <span>Détection auto</span>
-                </button>
-              ) : null}
-            </div>
-          </div>
-
-          <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
-            <div>
-              <label
-                htmlFor="select-year"
-                className="mb-1.5 block text-[11px] font-semibold uppercase tracking-wider text-[var(--text-muted)]"
-              >
-                Année
-              </label>
-              <select
-                id="select-year"
-                value={activeSelection.year}
-                onChange={(e) => handleYearChange(e.target.value)}
-                className="min-h-[44px] w-full rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-elevated)] px-3 text-sm font-medium text-[var(--text-primary)] focus:border-[#3a8fb7] focus:outline-none dark:focus:border-[#80b8d3]"
-              >
-                {years.map((y) => (
-                  <option key={y} value={y}>
-                    {y}
-                  </option>
-                ))}
-              </select>
-            </div>
-
-            <div>
-              <label
-                htmlFor="select-major"
-                className="mb-1.5 block text-[11px] font-semibold uppercase tracking-wider text-[var(--text-muted)]"
-              >
-                Cursus
-              </label>
-              <select
-                id="select-major"
-                value={activeSelection.major}
-                onChange={(e) => handleMajorChange(e.target.value)}
-                className="min-h-[44px] w-full rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-elevated)] px-3 text-sm font-medium text-[var(--text-primary)] focus:border-[#3a8fb7] focus:outline-none dark:focus:border-[#80b8d3]"
-              >
-                {majors.map((m) => (
-                  <option key={m} value={m}>
-                    {m}
-                  </option>
-                ))}
-              </select>
-            </div>
-          </div>
-        </section>
-
-        {/* App Preferences & Actions */}
-        <section
-          aria-label="Préférences et session"
-          className="surface-card space-y-5 rounded-2xl p-5"
-        >
-          <div>
-            <h3 className="font-display text-base font-bold text-[var(--text-primary)]">
-              Apparence
-            </h3>
-            <p className="mt-0.5 text-xs text-[var(--text-secondary)]">
-              Choisissez le thème d&apos;affichage de l&apos;application.
-            </p>
-            <div className="mt-3 grid grid-cols-3 gap-2">
-              {(
-                [
-                  { value: "light", label: "Clair", icon: Sun },
-                  { value: "dark", label: "Sombre", icon: Moon },
-                  { value: "system", label: "Système", icon: Monitor },
-                ] as const
-              ).map((opt) => {
-                const Icon = opt.icon;
-                const active = theme === opt.value;
-                return (
-                  <button
-                    key={opt.value}
-                    type="button"
-                    onClick={() => setTheme(opt.value as Theme)}
-                    aria-pressed={active}
-                    className={`flex min-h-[44px] items-center justify-center gap-2 rounded-xl border px-3 py-2 text-xs font-semibold transition-colors sm:text-sm cursor-pointer ${
-                      active
-                        ? "border-[#1e2042] bg-[#1e2042] text-white dark:border-[#e70021] dark:bg-[#e70021]"
-                        : "border-[var(--border-subtle)] bg-[var(--bg-elevated)] text-[var(--text-primary)] hover:border-[var(--border-strong)]"
-                    }`}
-                  >
-                    <Icon className="h-4 w-4 shrink-0" />
-                    <span>{opt.label}</span>
-                  </button>
-                );
-              })}
-            </div>
-          </div>
-
-          <div className="flex flex-col gap-3 border-t border-[var(--border-subtle)] pt-4 sm:flex-row sm:items-center sm:justify-between">
-            <button
-              type="button"
-              onClick={handleClearCache}
-              className="inline-flex min-h-[44px] items-center justify-center gap-2 rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-elevated)] px-4 py-2 text-sm font-semibold text-[var(--text-primary)] transition-colors hover:border-[var(--border-strong)] cursor-pointer"
-            >
-              {cacheCleared ? (
-                <>
-                  <Check className="h-4 w-4 text-[var(--status-success)]" />
-                  <span>Cache local vidé</span>
-                </>
-              ) : (
-                <>
-                  <Trash2 className="h-4 w-4 text-[var(--text-muted)]" />
-                  <span>Vider le cache local</span>
-                </>
-              )}
-            </button>
-
-            <button
-              type="button"
-              onClick={handleLogout}
-              className="inline-flex min-h-[44px] items-center justify-center gap-2 rounded-xl bg-[#e70021] px-4 py-2 text-sm font-semibold text-white transition-colors hover:bg-[#b4001a] cursor-pointer"
-            >
-              <LogOut className="h-4 w-4" />
-              <span>Déconnexion</span>
-            </button>
-          </div>
-        </section>
-
-        {/* Personal Info Tabbed Section */}
-        {normalized && (
-          <div className="space-y-4">
-            <div
-              role="tablist"
-              aria-label="Sections du profil"
-              className="surface-card grid w-full grid-cols-2 gap-1 rounded-xl p-1"
-            >
-              <button
-                type="button"
-                role="tab"
-                aria-selected={profileTab === "general"}
-                onClick={() => setProfileTab("general")}
-                className={`flex min-h-[44px] w-full items-center justify-center rounded-lg px-3 text-center text-xs font-semibold transition-colors sm:px-4 sm:text-sm cursor-pointer ${
-                  profileTab === "general"
-                    ? "bg-[#1e2042] text-white dark:bg-[#e70021]"
-                    : "text-[var(--text-secondary)] hover:text-[var(--text-primary)]"
-                }`}
-              >
-                Informations Générales
-              </button>
-              <button
-                type="button"
-                role="tab"
-                aria-selected={profileTab === "complement"}
-                onClick={() => setProfileTab("complement")}
-                className={`flex min-h-[44px] w-full items-center justify-center rounded-lg px-3 text-center text-xs font-semibold transition-colors sm:px-4 sm:text-sm cursor-pointer ${
-                  profileTab === "complement"
-                    ? "bg-[#1e2042] text-white dark:bg-[#e70021]"
-                    : "text-[var(--text-secondary)] hover:text-[var(--text-primary)]"
-                }`}
-              >
-                Complément
-              </button>
-            </div>
-
-            {profileTab === "general" ? (
-              <div className="space-y-4">
-                <div className="grid grid-cols-1 gap-4 md:grid-cols-2">
-                  {/* Identité (Photo 1) */}
-                  <section className="surface-card rounded-2xl p-5">
-                    <div className="mb-2 flex items-center gap-2 border-b border-[var(--border-subtle)] pb-2.5">
-                      <User className="h-4 w-4 text-[#3a8fb7] dark:text-[#80b8d3]" />
-                      <h3 className="font-display text-base font-bold text-[var(--text-primary)]">
-                        Identité
-                      </h3>
-                    </div>
-                    <dl>
-                      <InfoFieldRow
-                        label="Titre"
-                        value={normalized.identity.title}
-                      />
-                      <InfoFieldRow
-                        label="Nom"
-                        value={normalized.identity.name}
-                      />
-                      <InfoFieldRow
-                        label="Prénom"
-                        value={normalized.identity.firstName}
-                      />
-                      <InfoFieldRow
-                        label="Autres prénoms"
-                        value={normalized.identity.middleNames}
-                      />
-                      <InfoFieldRow
-                        label="Sexe"
-                        value={normalized.identity.sex}
-                      />
-                      <InfoFieldRow
-                        label="Date naissance"
-                        value={normalized.identity.birthDate}
-                        mono
-                      />
-                      <InfoFieldRow
-                        label="Code postal ville naissance"
-                        value={normalized.identity.birthPlace}
-                        mono
-                      />
-                      <InfoFieldRow
-                        label="Nationalité"
-                        value={normalized.identity.nationality}
-                      />
-                      {normalized.identity.birthCountry && (
-                        <InfoFieldRow
-                          label="Pays de naissance"
-                          value={normalized.identity.birthCountry}
-                        />
-                      )}
-                    </dl>
-                  </section>
-
-                  {/* Coordonnées (Photo 6) */}
-                  <section className="surface-card rounded-2xl p-5">
-                    <div className="mb-2 flex items-center gap-2 border-b border-[var(--border-subtle)] pb-2.5">
-                      <Phone className="h-4 w-4 text-[#e70021] dark:text-[#ff3b52]" />
-                      <h3 className="font-display text-base font-bold text-[var(--text-primary)]">
-                        Coordonnées
-                      </h3>
-                    </div>
-                    <dl>
-                      <InfoMultiRow
-                        label="Téléphone personnel"
-                        values={normalized.contacts.personalPhones}
-                        mono
-                      />
-                      <InfoMultiRow
-                        label="Téléphone parents"
-                        values={normalized.contacts.parentsPhones}
-                        mono
-                      />
-                      <InfoMultiRow
-                        label="Email pour l'envoi des bulletins"
-                        values={normalized.contacts.reportSendingEmails}
-                      />
-                      <InfoMultiRow
-                        label="Email parents"
-                        values={normalized.contacts.parentsEmails}
-                      />
-                      <InfoMultiRow
-                        label="Email personnel"
-                        values={normalized.contacts.personalEmails}
-                      />
-                    </dl>
-                  </section>
+            <div className="min-w-0 flex-1">
+              <div className="surface-card space-y-4 rounded-[12px] p-4">
+                <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
+                  <div>
+                    <label
+                      htmlFor="select-year"
+                      className="mb-1.5 block text-[13px] font-medium text-[var(--text-secondary)]"
+                    >
+                      Année
+                    </label>
+                    <select
+                      id="select-year"
+                      value={activeSelection.year}
+                      onChange={(e) => handleYearChange(e.target.value)}
+                      className="h-[40px] w-full rounded-[8px] border border-[var(--border-desktop)] bg-[var(--bg-elevated)] px-3 text-[14px] font-medium text-[var(--text-primary)] focus:border-[#E70021] focus:outline-none cursor-pointer"
+                    >
+                      {years.map((y) => (
+                        <option key={y} value={y}>
+                          {y}
+                        </option>
+                      ))}
+                    </select>
+                  </div>
+                  <div>
+                    <label
+                      htmlFor="select-major"
+                      className="mb-1.5 block text-[13px] font-medium text-[var(--text-secondary)]"
+                    >
+                      Cursus
+                    </label>
+                    <select
+                      id="select-major"
+                      value={activeSelection.major}
+                      onChange={(e) => handleMajorChange(e.target.value)}
+                      className="h-[40px] w-full rounded-[8px] border border-[var(--border-desktop)] bg-[var(--bg-elevated)] px-3 text-[14px] font-medium text-[var(--text-primary)] focus:border-[#E70021] focus:outline-none cursor-pointer"
+                    >
+                      {majors.map((m) => (
+                        <option key={m} value={m}>
+                          {m}
+                        </option>
+                      ))}
+                    </select>
+                  </div>
                 </div>
 
-                {/* 4 Adresses (Photos 2–5) */}
-                <div className="grid grid-cols-1 gap-4 md:grid-cols-2">
-                  <AddressStructuredCard
-                    title="Adresse personnelle"
-                    address={normalized.addresses.personal}
-                  />
-                  <AddressStructuredCard
-                    title="Adresse parents"
-                    address={normalized.addresses.parents}
-                  />
-                  <AddressStructuredCard
-                    title="Adresse pour l'envoi du bulletin"
-                    address={normalized.addresses.reportSending}
-                  />
-                  <AddressStructuredCard
-                    title="Adresse de facturation"
-                    address={normalized.addresses.billing}
-                  />
-                </div>
-              </div>
-            ) : (
-              <div className="space-y-4">
-                {normalized.isComplementTruncatedByApi && (
-                  <div
-                    role="status"
-                    className="flex items-start gap-2.5 rounded-xl border border-[#3a8fb7]/35 bg-[var(--isen-sky-soft)] px-4 py-3 text-xs text-[var(--text-primary)]"
-                  >
-                    <Info className="mt-0.5 h-4 w-4 shrink-0 text-[#3a8fb7] dark:text-[#80b8d3]" />
-                    <span>
-                      L&apos;API WebAurion (api-ent.isenengineering.fr) ne
-                      transmet actuellement qu&apos;une partie des champs de
-                      l&apos;onglet Complément suite à un décalage côté serveur.
-                      Seuls les champs reçus sont affichés.
-                    </span>
+                {(cursusSaved || showAutoDetectReset) && (
+                  <div className="flex items-center justify-end gap-2">
+                    {cursusSaved ? (
+                      <span className="inline-flex items-center gap-1.5 rounded-full bg-[var(--status-success-soft)] px-3 py-1 text-[12px] font-semibold text-[var(--status-success)]">
+                        <Check className="h-3.5 w-3.5" />
+                        <span>Enregistré</span>
+                      </span>
+                    ) : (
+                      <button
+                        type="button"
+                        onClick={handleResetCursus}
+                        className="inline-flex h-8 items-center gap-1.5 rounded-[8px] border border-[var(--border-desktop)] bg-[var(--bg-surface)] px-3 text-[13px] font-medium text-[var(--text-primary)] hover:bg-[var(--bg-elevated)] cursor-pointer"
+                      >
+                        <RotateCcw className="h-3.5 w-3.5" />
+                        <span>Détection auto</span>
+                      </button>
+                    )}
                   </div>
                 )}
+              </div>
+            </div>
+          </section>
 
-                <div className="grid grid-cols-1 gap-4 md:grid-cols-2">
-                  {/* Baccalauréat (Photo 7) */}
-                  <section className="surface-card rounded-2xl p-5">
-                    <div className="mb-2 flex items-center gap-2 border-b border-[var(--border-subtle)] pb-2.5">
-                      <GraduationCap className="h-4 w-4 text-[#3a8fb7] dark:text-[#80b8d3]" />
-                      <h3 className="font-display text-base font-bold text-[var(--text-primary)]">
-                        Baccalauréat
-                      </h3>
-                    </div>
-                    <dl>
-                      <InfoFieldRow
-                        label="Année d'obtention du bac"
-                        value={normalized.bac.year}
-                        mono
-                      />
-                      <InfoFieldRow
-                        label="Série du BAC"
-                        value={normalized.bac.type}
-                      />
-                      {normalized.bac.otherTypeDetail && (
-                        <InfoFieldRow
-                          label="Détail autre série du BAC"
-                          value={normalized.bac.otherTypeDetail}
-                        />
-                      )}
-                      {normalized.bac.spe1 && (
-                        <InfoFieldRow
-                          label="Terminale générale spé 1"
-                          value={normalized.bac.spe1}
-                        />
-                      )}
-                      {normalized.bac.spe2 && (
-                        <InfoFieldRow
-                          label="Terminale générale spé 2"
-                          value={normalized.bac.spe2}
-                        />
-                      )}
-                      {normalized.bac.abandonedSpe && (
-                        <InfoFieldRow
-                          label="Terminale générale spé abandonnée"
-                          value={normalized.bac.abandonedSpe}
-                        />
-                      )}
-                      {normalized.bac.note && (
-                        <InfoFieldRow
-                          label="Moyenne du BAC"
-                          value={normalized.bac.note}
-                          mono
-                        />
-                      )}
-                      {normalized.bac.merit && (
-                        <InfoFieldRow
-                          label="Mention du bac"
-                          value={normalized.bac.merit}
-                        />
-                      )}
-                      {normalized.bac.academy && (
-                        <InfoFieldRow
-                          label="Académie du bac"
-                          value={normalized.bac.academy}
-                        />
-                      )}
-                      {normalized.bac.school && (
-                        <InfoFieldRow
-                          label="Établissement du Bac"
-                          value={normalized.bac.school}
-                        />
-                      )}
-                      {normalized.bac.schoolCode && (
-                        <InfoFieldRow
-                          label="Code établissement"
-                          value={normalized.bac.schoolCode}
-                          mono
-                        />
-                      )}
-                    </dl>
-                  </section>
+          {/* 2. Personal Info: Mobile Tabs (< md) vs Desktop Stacked (>= md) */}
+          {normalized &&
+            (!isDesktop ? (
+              <div className="space-y-4">
+                <SegmentedControl
+                  ariaLabel="Sections du profil"
+                  value={mobileTab}
+                  onChange={setMobileTab}
+                  options={[
+                    { value: "general", label: "Informations générales" },
+                    { value: "complement", label: "Complément" },
+                  ]}
+                />
+                {mobileTab === "general"
+                  ? renderGeneralContent()
+                  : renderComplementContent()}
+              </div>
+            ) : (
+              <>
+                <section className="flex gap-6 py-7">
+                  <div className="w-[280px] shrink-0">
+                    <h2 className="text-[14px] font-semibold text-[var(--text-primary)]">
+                      Informations générales
+                    </h2>
+                    <p className="mt-1 text-[13px] leading-[1.5] text-[var(--text-secondary)]">
+                      Issues de WebAurion. Pour toute correction, contacte la
+                      scolarité.
+                    </p>
+                  </div>
+                  <div className="min-w-0 flex-1">{renderGeneralContent()}</div>
+                </section>
 
-                  {/* Dernier diplôme obtenu (Photo 8 top) */}
-                  <section className="surface-card rounded-2xl p-5">
-                    <div className="mb-2 flex items-center gap-2 border-b border-[var(--border-subtle)] pb-2.5">
-                      <GraduationCap className="h-4 w-4 text-[#e70021] dark:text-[#ff3b52]" />
-                      <h3 className="font-display text-base font-bold text-[var(--text-primary)]">
-                        Dernier diplôme obtenu
-                      </h3>
-                    </div>
-                    <dl>
-                      <InfoFieldRow
-                        label="Type du dernier diplôme obtenu (dont prépa)"
-                        value={normalized.lastDiploma.type}
-                      />
-                      {(normalized.lastDiploma.school ||
-                        !normalized.isComplementTruncatedByApi) && (
-                        <InfoFieldRow
-                          label="Établissement dernier diplôme obtenu (dont prépa)"
-                          value={normalized.lastDiploma.school}
-                        />
-                      )}
-                      {(normalized.lastDiploma.schoolCode ||
-                        !normalized.isComplementTruncatedByApi) && (
-                        <InfoFieldRow
-                          label="Code établissement dernier diplôme obtenu (dont prépa)"
-                          value={normalized.lastDiploma.schoolCode}
-                          mono
-                        />
-                      )}
-                    </dl>
-                  </section>
+                <section className="flex gap-6 py-7">
+                  <div className="w-[280px] shrink-0">
+                    <h2 className="text-[14px] font-semibold text-[var(--text-primary)]">
+                      Complément
+                    </h2>
+                    <p className="mt-1 text-[13px] leading-[1.5] text-[var(--text-secondary)]">
+                      Baccalauréat, diplôme, responsables légaux et chartes.
+                    </p>
+                  </div>
+                  <div className="min-w-0 flex-1">
+                    {renderComplementContent()}
+                  </div>
+                </section>
+              </>
+            ))}
 
-                  {/* Responsables légaux (Photo 8 middle) */}
-                  <section className="surface-card rounded-2xl p-5">
-                    <div className="mb-2 flex items-center gap-2 border-b border-[var(--border-subtle)] pb-2.5">
-                      <Users className="h-4 w-4 text-[#3a8fb7] dark:text-[#80b8d3]" />
-                      <h3 className="font-display text-base font-bold text-[var(--text-primary)]">
-                        Responsables légaux
-                      </h3>
+          {/* 3. Préférences (Apparence + Calendrier .ics) */}
+          <section
+            aria-label="Préférences"
+            className="flex flex-col gap-3 md:flex-row md:gap-6 md:py-7"
+          >
+            <div className="px-2 md:w-[280px] md:shrink-0 md:px-0">
+              <h2 className="text-[15px] font-semibold text-[var(--text-primary)] md:text-[14px]">
+                Préférences
+              </h2>
+              <p className="mt-0.5 text-[13px] leading-[1.5] text-[var(--text-secondary)]">
+                Enregistrées localement sur cet appareil.
+              </p>
+            </div>
+            <div className="min-w-0 flex-1">
+              <div className="surface-card overflow-hidden rounded-[12px]">
+                <div className="flex flex-wrap items-center justify-between gap-3 px-4 py-3.5">
+                  <div className="min-w-[180px] flex-1">
+                    <div className="text-[14px] font-medium text-[var(--text-primary)]">
+                      Apparence
                     </div>
-                    <dl>
-                      <InfoFieldRow
-                        label="NOM du père"
-                        value={normalized.parents.father.name}
-                      />
-                      <InfoFieldRow
-                        label="Prénom du père"
-                        value={normalized.parents.father.firstName}
-                      />
-                      <InfoFieldRow
-                        label="Profession du père"
-                        value={normalized.parents.father.occupation}
-                      />
-                      <InfoFieldRow
-                        label="NOM de la mère"
-                        value={normalized.parents.mother.name}
-                      />
-                      <InfoFieldRow
-                        label="Prénom de la mère"
-                        value={normalized.parents.mother.firstName}
-                      />
-                      <InfoFieldRow
-                        label="Profession de la mère"
-                        value={normalized.parents.mother.occupation}
-                      />
-                    </dl>
-                  </section>
+                    <div className="mt-0.5 text-[13px] text-[var(--text-secondary)]">
+                      Mode clair, sombre ou selon le système.
+                    </div>
+                  </div>
+                  <ThemeSegmentedButtons theme={theme} onSelect={setTheme} />
+                </div>
 
-                  {/* Autorisations & Chartes (Photo 8 bottom) */}
-                  <section className="surface-card rounded-2xl p-5">
-                    <div className="mb-3 flex items-center gap-2 border-b border-[var(--border-subtle)] pb-2.5">
-                      <ShieldCheck className="h-4 w-4 text-[var(--status-success)]" />
-                      <h3 className="font-display text-base font-bold text-[var(--text-primary)]">
-                        Autorisations &amp; Chartes
-                      </h3>
+                <div className="flex flex-wrap items-center justify-between gap-3 border-t border-[var(--border-subtle)]/70 px-4 py-3.5">
+                  <div className="min-w-[180px] flex-1">
+                    <div className="text-[14px] font-medium text-[var(--text-primary)]">
+                      Exporter l&apos;emploi du temps
                     </div>
-                    <div className="space-y-3 text-sm">
-                      <div className="flex items-center justify-between gap-3 border-b border-[var(--border-subtle)]/70 pb-2.5">
-                        <span className="text-xs font-medium text-[var(--text-secondary)]">
-                          Utilisation de mon image à des fins de promotion de
-                          mon école
-                        </span>
-                        <BooleanBadge
-                          value={normalized.authorizations.personalImage}
-                          trueLabel="Accepte"
-                          falseLabel="Refuse"
-                        />
-                      </div>
-                      <div className="flex items-center justify-between gap-3 border-b border-[var(--border-subtle)]/70 pb-2.5">
-                        <span className="text-xs font-medium text-[var(--text-secondary)]">
-                          Règlement intérieur
-                        </span>
-                        <BooleanBadge
-                          value={normalized.authorizations.globalRules}
-                        />
-                      </div>
-                      <div className="flex items-center justify-between gap-3">
-                        <span className="text-xs font-medium text-[var(--text-secondary)]">
-                          Charte vie étudiante
-                        </span>
-                        <BooleanBadge
-                          value={normalized.authorizations.studentLifeCharter}
-                        />
-                      </div>
+                    <div className="mt-0.5 text-[13px] text-[var(--text-secondary)]">
+                      Télécharge tes cours au format .ics (Apple, Google,
+                      Outlook).
                     </div>
-                  </section>
+                  </div>
+                  <button
+                    type="button"
+                    onClick={handleExportAgendaIcs}
+                    className="inline-flex h-[34px] items-center gap-1.5 rounded-[8px] border border-[var(--border-desktop)] bg-[var(--bg-surface)] px-3 text-[13px] font-medium text-[var(--text-primary)] hover:bg-[var(--bg-elevated)] cursor-pointer"
+                  >
+                    <Download className="h-3.5 w-3.5" />
+                    <span>Télécharger .ics</span>
+                  </button>
                 </div>
               </div>
-            )}
-          </div>
-        )}
+            </div>
+          </section>
+
+          {/* 4. Synchronisation & Données */}
+          <section
+            aria-label="Synchronisation et confidentialité"
+            className="flex flex-col gap-3 md:flex-row md:gap-6 md:py-7"
+          >
+            <div className="px-2 md:w-[280px] md:shrink-0 md:px-0">
+              <h2 className="text-[15px] font-semibold text-[var(--text-primary)] md:text-[14px]">
+                Synchronisation &amp; Données
+              </h2>
+              <p className="mt-0.5 text-[13px] leading-[1.5] text-[var(--text-secondary)]">
+                Application 100 % autonome. Ton mot de passe n&apos;est jamais
+                conservé.
+              </p>
+            </div>
+            <div className="min-w-0 flex-1">
+              <div className="surface-card overflow-hidden rounded-[12px]">
+                <div className="flex flex-wrap items-center justify-between gap-3 px-4 py-3.5">
+                  <div className="min-w-0 flex-1">
+                    <div className="text-[14px] font-medium text-[var(--text-primary)]">
+                      Cache SWR
+                    </div>
+                    <div className="mt-0.5 text-[13px] text-[var(--text-secondary)]">
+                      Données servies depuis le cache local puis revalidées.
+                    </div>
+                  </div>
+                  <span className="inline-flex items-center gap-1.5 text-[13px] font-medium text-[var(--status-success)]">
+                    <span className="h-[7px] w-[7px] rounded-full bg-[var(--status-success-fill)]" />
+                    Actif
+                  </span>
+                </div>
+
+                <ProfilSyncRow />
+
+                <div className="flex flex-wrap items-center justify-between gap-3 border-t border-[var(--border-subtle)]/70 px-4 py-3.5">
+                  <div className="min-w-0 flex-1">
+                    <div className="flex items-center gap-1.5 text-[14px] font-medium text-[var(--text-primary)]">
+                      <Lock className="h-3.5 w-3.5 text-[var(--text-secondary)]" />
+                      <span>Sur cet appareil</span>
+                    </div>
+                    <div className="mt-0.5 text-[13px] text-[var(--text-secondary)]">
+                      Cache local de l&apos;agenda, des notes et des absences.
+                    </div>
+                  </div>
+                  <button
+                    type="button"
+                    onClick={handleClearCache}
+                    className="inline-flex h-[34px] items-center gap-1.5 rounded-[8px] border border-[var(--border-desktop)] bg-[var(--bg-surface)] px-3 text-[13px] font-medium text-[var(--text-primary)] hover:bg-[var(--bg-elevated)] cursor-pointer"
+                  >
+                    {cacheCleared ? (
+                      <>
+                        <Check className="h-3.5 w-3.5 text-[var(--status-success)]" />
+                        <span>Cache local vidé</span>
+                      </>
+                    ) : (
+                      <>
+                        <Trash2 className="h-3.5 w-3.5 text-[var(--text-secondary)]" />
+                        <span>Vider le cache local</span>
+                      </>
+                    )}
+                  </button>
+                </div>
+              </div>
+            </div>
+          </section>
+
+          {/* 5. Session / Déconnexion */}
+          <section
+            aria-label="Session"
+            className="flex flex-col gap-3 md:flex-row md:gap-6 md:py-7"
+          >
+            <div className="hidden md:block md:w-[280px] md:shrink-0">
+              <h2 className="text-[14px] font-semibold text-[var(--text-primary)]">
+                Session
+              </h2>
+              <p className="mt-0.5 text-[13px] leading-[1.5] text-[var(--text-secondary)]">
+                Ferme ta session sur cet appareil.
+              </p>
+            </div>
+            <div className="min-w-0 flex-1">
+              <div className="surface-card overflow-hidden rounded-[12px]">
+                <div className="flex flex-wrap items-center justify-between gap-3 px-4 py-3.5">
+                  <div className="hidden min-w-0 flex-1 md:block">
+                    <div className="text-[14px] font-medium text-[var(--text-primary)]">
+                      Se déconnecter de l&apos;ENT
+                    </div>
+                    <div className="mt-0.5 text-[13px] text-[var(--text-secondary)]">
+                      Supprime le jeton et le cache local sur ce navigateur.
+                    </div>
+                  </div>
+                  <button
+                    type="button"
+                    onClick={handleLogout}
+                    className="flex h-[44px] w-full items-center justify-center gap-2 text-[16px] font-medium text-[var(--tint-text)] md:h-[34px] md:w-auto md:rounded-[8px] md:border md:border-[var(--border-desktop)] md:bg-[var(--bg-surface)] md:px-3.5 md:text-[14px] md:hover:bg-[var(--status-danger-soft)] cursor-pointer"
+                  >
+                    <LogOut className="h-4 w-4" />
+                    <span>Se déconnecter</span>
+                  </button>
+                </div>
+              </div>
+            </div>
+          </section>
+        </div>
+
+        {/* Brand Footer */}
+        <footer className="flex items-center justify-center gap-2 pt-2 pb-4 text-[13px] text-[var(--text-secondary)]">
+          <EntMark size={18} muted />
+          <span>ent 5.0</span>
+          <span aria-hidden="true">·</span>
+          <span className="inline-flex items-center gap-1.5 font-medium">
+            <span>by</span>
+            {/* eslint-disable-next-line @next/next/no-img-element */}
+            <img
+              src="/images/isen-logo.png"
+              alt="ISEN"
+              className="block h-[10px] w-auto"
+            />
+          </span>
+        </footer>
       </div>
     </AppShell>
   );

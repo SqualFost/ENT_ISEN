@@ -1,6 +1,13 @@
 "use client";
 
-import React, { useEffect, useState } from "react";
+import React, {
+  createContext,
+  useCallback,
+  useContext,
+  useEffect,
+  useMemo,
+  useState,
+} from "react";
 import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
 import {
@@ -9,15 +16,42 @@ import {
   GraduationCap,
   Clock,
   User,
-  RefreshCw,
   Sun,
   Moon,
-  Loader2,
+  Search,
   AlertCircle,
+  WifiOff,
   X,
 } from "lucide-react";
 import { useTheme } from "@/context/ThemeContext";
 import { useAuth } from "@/context/AuthContext";
+import { BrandLogo, EntMark, UserAvatar } from "@/components/ui/BrandLogo";
+import { GlobalSearchModal } from "@/components/layout/GlobalSearchModal";
+import { getCacheKey, getCachedEntry } from "@/lib/isen-api";
+import { DEMO_NOTATIONS, DEMO_PERSONAL_INFORMATIONS } from "@/lib/demo-data";
+import { autoDetectCursus } from "@/lib/grades-engine";
+import { useSavedCursus } from "@/lib/cursus-storage";
+import type { Notation, PersonalInformations } from "@/types/isen";
+
+export interface ShellContextValue {
+  openSearch: () => void;
+  triggerRefresh: () => Promise<void>;
+  isRefreshing: boolean;
+  isOnline: boolean;
+  lastSyncLabel: string;
+}
+
+const ShellContext = createContext<ShellContextValue>({
+  openSearch: () => {},
+  triggerRefresh: async () => {},
+  isRefreshing: false,
+  isOnline: true,
+  lastSyncLabel: "Synchronisé",
+});
+
+export function useShellActions(): ShellContextValue {
+  return useContext(ShellContext);
+}
 
 export interface AppShellProps {
   children: React.ReactNode;
@@ -25,12 +59,13 @@ export interface AppShellProps {
   isDemo?: boolean;
   onRefresh?: () => void | Promise<void>;
   isRefreshing?: boolean;
+  fullBleedDesktop?: boolean;
 }
 
 interface NavItem {
   href: string;
   label: string;
-  icon: React.ComponentType<{ className?: string }>;
+  icon: React.ComponentType<{ className?: string; strokeWidth?: number }>;
 }
 
 const NAV_ITEMS: NavItem[] = [
@@ -41,27 +76,42 @@ const NAV_ITEMS: NavItem[] = [
   { href: "/profil", label: "Profil", icon: User },
 ];
 
-const ROUTE_TITLES: Record<string, string> = {
-  "/": "Accueil",
-  "/agenda": "Agenda",
-  "/notes": "Notes & Moyenne",
-  "/absences": "Absences",
-  "/profil": "Profil",
-};
+function formatRelativeSync(timestamps: Record<string, number>): string {
+  const vals = Object.values(timestamps).filter((n) => n > 0);
+  if (vals.length === 0) return "Synchroniser";
+  const latest = Math.max(...vals);
+  const diffMin = Math.max(0, Math.floor((Date.now() - latest) / 60_000));
+  if (diffMin < 1) return "Synchronisé à l'instant";
+  if (diffMin < 60) return `Synchronisé il y a ${diffMin} min`;
+  const diffH = Math.floor(diffMin / 60);
+  return `Synchronisé il y a ${diffH} h`;
+}
 
 export function AppShell({
   children,
-  title,
   isDemo,
   onRefresh,
   isRefreshing = false,
+  fullBleedDesktop = false,
 }: AppShellProps) {
   const pathname = usePathname();
   const router = useRouter();
   const { toggleTheme } = useTheme();
-  const { isDemo: authIsDemo, isAuthenticated, isLoading, refreshAll } = useAuth();
+  const {
+    isDemo: authIsDemo,
+    isAuthenticated,
+    isLoading,
+    refreshAll,
+    lastUpdated,
+  } = useAuth();
+  const savedCursus = useSavedCursus();
+
   const [localRefreshing, setLocalRefreshing] = useState(false);
   const [refreshError, setRefreshError] = useState<string | null>(null);
+  const [searchOpen, setSearchOpen] = useState(false);
+  const [isOnline, setIsOnline] = useState<boolean>(() =>
+    typeof navigator !== "undefined" ? navigator.onLine : true
+  );
 
   const isLoginRoute = pathname === "/login";
 
@@ -71,31 +121,35 @@ export function AppShell({
     }
   }, [isLoginRoute, isLoading, isAuthenticated, router]);
 
-  if (isLoginRoute) {
-    return <>{children}</>;
-  }
+  useEffect(() => {
+    const onOnline = () => setIsOnline(true);
+    const onOffline = () => setIsOnline(false);
+    window.addEventListener("online", onOnline);
+    window.addEventListener("offline", onOffline);
+    return () => {
+      window.removeEventListener("online", onOnline);
+      window.removeEventListener("offline", onOffline);
+    };
+  }, []);
 
-  if (isLoading || !isAuthenticated) {
-    return (
-      <div className="flex min-h-screen flex-col items-center justify-center gap-3 bg-[var(--bg-page)] text-[var(--text-primary)]">
-        <div className="flex h-12 w-12 items-center justify-center rounded-xl bg-[#26264c] font-display text-sm font-extrabold tracking-tight text-white shadow-sm">
-          ISEN
-        </div>
-        <div className="flex items-center gap-2 text-sm text-[var(--text-secondary)]">
-          <Loader2 className="h-4 w-4 animate-spin text-[#e70021]" />
-          <span>Chargement de votre espace...</span>
-        </div>
-      </div>
-    );
-  }
+  useEffect(() => {
+    if (isLoginRoute) return;
+    const onKeyDown = (e: KeyboardEvent) => {
+      if ((e.metaKey || e.ctrlKey) && e.key.toLowerCase() === "k") {
+        e.preventDefault();
+        setSearchOpen((prev) => !prev);
+      }
+    };
+    window.addEventListener("keydown", onKeyDown);
+    return () => window.removeEventListener("keydown", onKeyDown);
+  }, [isLoginRoute]);
 
-  const pageTitle = title ?? ROUTE_TITLES[pathname] ?? "ENT ISEN";
   const effectiveIsDemo = isDemo ?? authIsDemo;
   const effectiveOnRefresh =
     onRefresh ?? (isAuthenticated ? refreshAll : undefined);
   const spinning = isRefreshing || localRefreshing;
 
-  const handleRefresh = async () => {
+  const triggerRefresh = useCallback(async () => {
     if (!effectiveOnRefresh || spinning) return;
     setLocalRefreshing(true);
     setRefreshError(null);
@@ -103,221 +157,274 @@ export function AppShell({
       await effectiveOnRefresh();
     } catch {
       setRefreshError(
-        "Certaines données n'ont pas pu être actualisées. Les autres sections sont à jour."
+        "Certaines données WebAurion n'ont pas pu être actualisées. Les données en cache restent affichées."
       );
     } finally {
       setLocalRefreshing(false);
     }
-  };
+  }, [effectiveOnRefresh, spinning]);
+
+  const sidebarIdentity = useMemo(() => {
+    if (effectiveIsDemo) {
+      const info = DEMO_PERSONAL_INFORMATIONS;
+      const cursus = savedCursus ?? autoDetectCursus(DEMO_NOTATIONS);
+      return {
+        name: `${info.firstName} ${info.name}`.trim(),
+        subtitle: cursus
+          ? `${cursus.year}, ${cursus.semester}`
+          : "Mode Démo",
+      };
+    }
+    const cachedInfo = getCachedEntry<PersonalInformations>(
+      getCacheKey("personal_info")
+    )?.data;
+    const cachedNotations =
+      getCachedEntry<Notation[]>(getCacheKey("notations"))?.data ?? [];
+    const cursus = savedCursus ?? autoDetectCursus(cachedNotations);
+    const fullName = cachedInfo
+      ? [cachedInfo.firstName, cachedInfo.name].filter(Boolean).join(" ").trim()
+      : "";
+    return {
+      name: fullName || "Étudiant ISEN",
+      subtitle: cursus
+        ? `${cursus.year}, ${cursus.semester}`
+        : "ISEN Méditerranée",
+    };
+  }, [effectiveIsDemo, savedCursus]);
+
+  const lastSyncLabel = useMemo(
+    () => formatRelativeSync(lastUpdated),
+    [lastUpdated]
+  );
+
+  const shellCtx = useMemo<ShellContextValue>(
+    () => ({
+      openSearch: () => setSearchOpen(true),
+      triggerRefresh,
+      isRefreshing: spinning,
+      isOnline,
+      lastSyncLabel,
+    }),
+    [triggerRefresh, spinning, isOnline, lastSyncLabel]
+  );
+
+  if (isLoginRoute) {
+    return <>{children}</>;
+  }
+
+  if (isLoading || !isAuthenticated) {
+    return (
+      <div className="flex min-h-screen flex-col items-center justify-center gap-3 bg-[var(--bg-page)] text-[var(--text-primary)] md:bg-[var(--bg-desktop)]">
+        <EntMark size={40} />
+        <p className="text-[14px] text-[var(--text-secondary)]">
+          Synchronisation avec WebAurion…
+        </p>
+      </div>
+    );
+  }
 
   return (
-    <div className="min-h-screen bg-[var(--bg-page)] text-[var(--text-primary)]">
-      {/* Desktop Sidebar (>= md) */}
-      <aside
-        aria-label="Navigation principale"
-        className="hidden md:fixed md:inset-y-0 md:left-0 md:z-40 md:flex md:w-[248px] md:flex-col border-r border-white/10 bg-[#1e2042] text-white dark:bg-[#0b0e18]"
-      >
-        <div className="flex h-16 items-center gap-3 border-b border-white/10 px-5">
-          <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-lg bg-[#e70021] font-display text-xs font-extrabold tracking-tight text-white shadow-sm">
-            ISEN
-          </div>
-          <div className="min-w-0">
-            <p className="truncate font-display text-sm font-bold leading-tight text-white">
-              ENT ISEN
-            </p>
-            <p className="mono-num truncate text-[11px] font-medium tracking-wider text-[#80b8d3]">
-              MÉDITERRANÉE
-            </p>
-          </div>
-        </div>
-
-        <nav className="flex-1 space-y-1 px-3 py-5">
-          <p className="px-3 pb-2 text-[10px] font-semibold uppercase tracking-[0.08em] text-white/45">
-            Espace étudiant
-          </p>
-          {NAV_ITEMS.map((item) => {
-            const isActive =
-              item.href === "/" ? pathname === "/" : pathname.startsWith(item.href);
-            const Icon = item.icon;
-            return (
-              <Link
-                key={item.href}
-                href={item.href}
-                aria-current={isActive ? "page" : undefined}
-                className={`group relative flex min-h-[44px] items-center gap-3 rounded-lg border px-3 py-2.5 text-sm transition-colors ${
-                  isActive
-                    ? "border-white/12 bg-white/11 font-medium text-white"
-                    : "border-transparent font-normal text-white/72 hover:bg-white/6 hover:text-white"
-                }`}
-              >
-                {isActive && (
-                  <span
-                    aria-hidden="true"
-                    className="absolute left-0 top-2.5 bottom-2.5 w-[3px] rounded-r-full bg-[#e70021]"
-                  />
-                )}
-                <Icon
-                  className={`h-[18px] w-[18px] shrink-0 ${
-                    isActive
-                      ? "text-[#80b8d3]"
-                      : "text-white/65 group-hover:text-white"
-                  }`}
-                />
-                <span>{item.label}</span>
-              </Link>
-            );
-          })}
-        </nav>
-
-        <div className="space-y-2.5 border-t border-white/10 p-3.5">
-          <div className="flex items-center gap-2.5 rounded-lg bg-white/6 px-2.5 py-2">
-            <div className="mono-num flex h-8 w-8 shrink-0 items-center justify-center rounded-md bg-[#80b8d3]/20 text-xs font-semibold text-[#80b8d3]">
-              {effectiveIsDemo ? "DM" : "ET"}
-            </div>
-            <div className="min-w-0">
-              <p className="truncate text-xs font-medium text-white">
-                {effectiveIsDemo ? "Mode Démo" : "Session WebAurion"}
-              </p>
-              <p className="mono-num truncate text-[11px] text-white/55">
-                {effectiveIsDemo ? "ISEN4 · Dev Log" : "Toulon · API v1"}
-              </p>
-            </div>
-          </div>
+    <ShellContext.Provider value={shellCtx}>
+      <div className="min-h-screen bg-[var(--bg-page)] text-[var(--text-primary)] md:bg-[var(--bg-desktop)]">
+        {/* Desktop Sidebar (>= md) */}
+        <aside
+          aria-label="Navigation principale"
+          className="hidden md:fixed md:inset-y-0 md:left-0 md:z-40 md:flex md:w-[240px] md:flex-col md:gap-3.5 md:border-r md:border-[var(--border-desktop)] md:bg-[var(--bg-sidebar)] md:px-3 md:py-3.5"
+        >
+          <Link
+            href="/"
+            className="block rounded-lg px-1.5 py-1 transition-opacity hover:opacity-85"
+          >
+            <BrandLogo size="sm" />
+          </Link>
 
           <button
             type="button"
-            onClick={toggleTheme}
-            aria-label="Basculer le thème clair ou sombre"
-            className="flex min-h-[44px] w-full items-center gap-2.5 rounded-lg border border-white/10 bg-white/5 px-3 py-2 text-xs font-medium text-white/85 transition-colors hover:bg-white/10 hover:text-white cursor-pointer"
+            onClick={() => setSearchOpen(true)}
+            aria-label="Rechercher dans l'ENT"
+            className="flex h-8 w-full items-center gap-2 rounded-[8px] border border-[var(--border-desktop)] bg-[var(--bg-surface)] px-2.5 text-[13px] text-[var(--text-secondary)] transition-colors hover:border-[var(--border-strong)] hover:text-[var(--text-primary)] cursor-pointer"
           >
-            <Sun className="hidden h-4 w-4 text-[#80b8d3] dark:inline" />
-            <Moon className="inline h-4 w-4 text-[#80b8d3] dark:hidden" />
-            <span className="dark:hidden">Passer en mode sombre</span>
-            <span className="hidden dark:inline">Passer en mode clair</span>
+            <Search className="h-[15px] w-[15px] shrink-0" />
+            <span>Rechercher</span>
+            <kbd className="ml-auto rounded-[5px] border border-[var(--border-desktop)] px-1.5 py-[1px] font-sans text-[11px] text-[var(--text-secondary)]">
+              ⌘K
+            </kbd>
           </button>
-        </div>
-      </aside>
 
-      {/* Main Content Area */}
-      <div className="flex min-h-screen flex-col md:pl-[248px]">
-        {/* Compact Sticky Header */}
-        <header className="sticky top-0 z-30 flex h-15 items-center justify-between gap-3 border-b border-[var(--border-subtle)] bg-[var(--bg-surface)]/95 px-4 backdrop-blur-md md:px-7">
-          <div className="flex min-w-0 items-center gap-3">
-            <div className="flex h-8 w-8 shrink-0 items-center justify-center rounded-lg bg-[#26264c] font-display text-[11px] font-extrabold tracking-tight text-white md:hidden">
-              ISEN
-            </div>
-            <div className="min-w-0">
-              <h1 className="truncate font-display text-lg font-bold tracking-tight text-[var(--text-primary)] md:text-xl">
-                {pageTitle}
-              </h1>
-            </div>
-          </div>
+          <nav className="flex flex-1 flex-col gap-0.5">
+            {NAV_ITEMS.map((item) => {
+              const isActive =
+                item.href === "/"
+                  ? pathname === "/"
+                  : pathname.startsWith(item.href);
+              const Icon = item.icon;
+              return (
+                <Link
+                  key={item.href}
+                  href={item.href}
+                  aria-current={isActive ? "page" : undefined}
+                  className={`flex h-[34px] items-center gap-2.5 rounded-[8px] px-2.5 text-[14px] transition-colors ${
+                    isActive
+                      ? "bg-[var(--bg-nav-active)] font-semibold text-[var(--text-primary)]"
+                      : "font-medium text-[var(--text-nav)] hover:bg-[var(--bg-nav-active)]/60 hover:text-[var(--text-primary)]"
+                  }`}
+                >
+                  <Icon
+                    className={`h-[18px] w-[18px] shrink-0 ${
+                      isActive ? "text-[#E70021]" : "text-[var(--text-secondary)]"
+                    }`}
+                    strokeWidth={isActive ? 2.1 : 1.8}
+                  />
+                  <span>{item.label}</span>
+                </Link>
+              );
+            })}
+          </nav>
 
-          <div className="flex items-center gap-1.5">
-            <button
-              type="button"
-              onClick={handleRefresh}
-              disabled={!effectiveOnRefresh || spinning}
-              aria-label="Actualiser les données"
-              title="Actualiser"
-              className="flex min-h-[44px] min-w-[44px] items-center justify-center rounded-lg border border-transparent text-[var(--text-secondary)] transition-colors hover:border-[var(--border-subtle)] hover:bg-[var(--bg-elevated)] hover:text-[var(--text-primary)] disabled:opacity-50 cursor-pointer disabled:cursor-default"
+          {/* Sidebar Footer: Student + Theme Toggle */}
+          <div className="mt-auto flex items-center gap-2.5 border-t border-[var(--border-desktop)] px-1.5 pt-2.5 pb-1">
+            <Link
+              href="/profil"
+              className="flex min-w-0 flex-1 items-center gap-2.5 rounded-lg transition-opacity hover:opacity-85"
             >
-              <RefreshCw className={`h-[18px] w-[18px] ${spinning ? "animate-spin" : ""}`} />
-            </button>
-
+              <UserAvatar size={32} />
+              <div className="min-w-0 flex-1 leading-[1.3]">
+                <p className="truncate text-[13px] font-semibold text-[var(--text-primary)]">
+                  {sidebarIdentity.name}
+                </p>
+                <p className="truncate text-[12px] text-[var(--text-secondary)]">
+                  {sidebarIdentity.subtitle}
+                </p>
+              </div>
+            </Link>
             <button
               type="button"
               onClick={toggleTheme}
-              aria-label="Basculer le thème"
+              aria-label="Basculer le thème clair ou sombre"
               title="Changer de thème"
-              className="flex min-h-[44px] min-w-[44px] items-center justify-center rounded-lg border border-transparent text-[var(--text-secondary)] transition-colors hover:border-[var(--border-subtle)] hover:bg-[var(--bg-elevated)] hover:text-[var(--text-primary)] cursor-pointer"
+              className="flex h-8 w-8 shrink-0 items-center justify-center rounded-[8px] text-[var(--text-secondary)] transition-colors hover:bg-[var(--bg-nav-active)] hover:text-[var(--text-primary)] cursor-pointer"
             >
-              <Sun className="hidden h-[18px] w-[18px] dark:inline" />
-              <Moon className="inline h-[18px] w-[18px] dark:hidden" />
+              <Sun className="hidden h-[17px] w-[17px] dark:inline" />
+              <Moon className="inline h-[17px] w-[17px] dark:hidden" />
             </button>
           </div>
-        </header>
+        </aside>
 
-        {/* Demo Mode Banner */}
-        {effectiveIsDemo && (
-          <div
-            role="status"
-            className="flex items-center justify-center gap-2.5 border-b border-white/10 bg-[#26264c] px-4 py-2 text-xs font-medium text-white dark:bg-[#131827] dark:border-[var(--border-subtle)]"
-          >
-            <span
-              aria-hidden="true"
-              className="h-2 w-2 shrink-0 rounded-full bg-[#80b8d3]"
-            />
-            <span className="mono-num rounded border border-white/15 bg-white/10 px-1.5 py-0.5 text-[10px] font-semibold uppercase tracking-wider text-[#80b8d3]">
-              Mode Démo
-            </span>
-            <span className="truncate text-white/90">
-              Données fictives ISEN4 — Développement Logiciel
-            </span>
-          </div>
-        )}
-
-        {/* Partial Refresh Warning Banner */}
-        {refreshError && (
-          <div
-            role="status"
-            className="flex items-center justify-between gap-3 border-b border-amber-300/60 bg-[var(--status-warning-soft)] px-4 py-2 text-xs font-medium text-[var(--status-warning)]"
-          >
-            <span className="flex items-center gap-2">
-              <AlertCircle className="h-4 w-4 shrink-0" />
-              <span>{refreshError}</span>
-            </span>
-            <button
-              type="button"
-              onClick={() => setRefreshError(null)}
-              aria-label="Fermer l'alerte d'actualisation"
-              className="flex h-7 w-7 shrink-0 items-center justify-center rounded-lg hover:bg-black/5 dark:hover:bg-white/10 cursor-pointer"
+        {/* Main Content Area */}
+        <div className="flex min-h-screen flex-col md:pl-[240px]">
+          {/* Demo Mode Banner */}
+          {effectiveIsDemo && (
+            <div
+              role="status"
+              className="flex items-center justify-center gap-2 border-b border-[var(--border-desktop)] bg-[var(--bg-sidebar)] px-4 py-1.5 text-[12px] text-[var(--text-secondary)]"
             >
-              <X className="h-3.5 w-3.5" />
-            </button>
-          </div>
-        )}
+              <span
+                aria-hidden="true"
+                className="h-1.5 w-1.5 shrink-0 rounded-full bg-[#E70021]"
+              />
+              <span className="font-semibold text-[var(--text-primary)]">
+                Mode Démo
+              </span>
+              <span className="truncate">
+                · Données fictives ISEN4 Développement Logiciel
+              </span>
+            </div>
+          )}
 
-        {/* Page Content */}
-        <main className="mx-auto w-full flex-1 px-4 py-5 pb-24 md:w-[92%] md:px-5 md:py-6 md:pb-10 lg:w-[80%] lg:px-0">
-          {children}
-        </main>
-      </div>
+          {/* Offline Banner */}
+          {!isOnline && (
+            <div
+              role="status"
+              className="flex items-center justify-between gap-3 border-b border-[var(--border-subtle)] bg-[var(--status-warning-soft)] px-4 py-2 text-[13px] text-[var(--status-warning)]"
+            >
+              <span className="flex items-center gap-2 font-medium">
+                <WifiOff className="h-4 w-4 shrink-0" />
+                <span>
+                  Hors ligne — Les cours et les notes affichés proviennent du
+                  cache local.
+                </span>
+              </span>
+            </div>
+          )}
 
-      {/* Mobile Bottom Navigation (< md) */}
-      <nav
-        aria-label="Navigation mobile"
-        className="fixed inset-x-0 bottom-0 z-40 border-t border-[var(--border-subtle)] bg-[var(--bg-surface)]/95 backdrop-blur-md md:hidden pb-[env(safe-area-inset-bottom)]"
-      >
-        <div className="grid grid-cols-5">
-          {NAV_ITEMS.map((item) => {
-            const isActive =
-              item.href === "/" ? pathname === "/" : pathname.startsWith(item.href);
-            const Icon = item.icon;
-            return (
-              <Link
-                key={item.href}
-                href={item.href}
-                aria-current={isActive ? "page" : undefined}
-                className={`relative flex min-h-[56px] min-w-[44px] flex-col items-center justify-center gap-1 px-1 py-1.5 text-[11px] font-medium transition-colors ${
-                  isActive
-                    ? "font-semibold text-[#e70021] dark:text-[#ff3b52]"
-                    : "text-[var(--text-secondary)] hover:text-[var(--text-primary)]"
-                }`}
+          {/* Partial Refresh Warning Banner */}
+          {refreshError && (
+            <div
+              role="status"
+              className="flex items-center justify-between gap-3 border-b border-[var(--border-subtle)] bg-[var(--status-warning-soft)] px-4 py-2 text-[13px] font-medium text-[var(--status-warning)]"
+            >
+              <span className="flex items-center gap-2">
+                <AlertCircle className="h-4 w-4 shrink-0" />
+                <span>{refreshError}</span>
+              </span>
+              <button
+                type="button"
+                onClick={() => setRefreshError(null)}
+                aria-label="Fermer l'alerte d'actualisation"
+                className="flex h-7 w-7 shrink-0 items-center justify-center rounded-lg hover:bg-black/5 dark:hover:bg-white/10 cursor-pointer"
               >
-                {isActive && (
-                  <span
-                    aria-hidden="true"
-                    className="absolute top-0 left-1/2 h-[2.5px] w-7 -translate-x-1/2 rounded-b-full bg-[#e70021] dark:bg-[#ff3b52]"
-                  />
-                )}
-                <Icon className="h-[19px] w-[19px] shrink-0" />
-                <span className="max-w-full truncate">{item.label}</span>
-              </Link>
-            );
-          })}
+                <X className="h-3.5 w-3.5" />
+              </button>
+            </div>
+          )}
+
+          {/* Page Content */}
+          <main
+            className={
+              fullBleedDesktop
+                ? "flex-1 pb-[96px] md:pb-0"
+                : "w-full flex-1 px-4 pt-3 pb-[104px] md:px-10 md:pt-7 md:pb-12"
+            }
+          >
+            {fullBleedDesktop ? (
+              children
+            ) : (
+              <div className="mx-auto w-full max-w-[1160px]">{children}</div>
+            )}
+          </main>
         </div>
-      </nav>
-    </div>
+
+        {/* Mobile Bottom Navigation (< md) */}
+        <nav
+          aria-label="Navigation mobile"
+          className="fixed inset-x-0 bottom-0 z-40 border-t border-[var(--border-subtle)] bg-[var(--bg-nav-bar)] backdrop-blur-xl pb-[env(safe-area-inset-bottom)] md:hidden"
+        >
+          <div className="grid grid-cols-5">
+            {NAV_ITEMS.map((item) => {
+              const isActive =
+                item.href === "/"
+                  ? pathname === "/"
+                  : pathname.startsWith(item.href);
+              const Icon = item.icon;
+              return (
+                <Link
+                  key={item.href}
+                  href={item.href}
+                  aria-current={isActive ? "page" : undefined}
+                  className={`flex min-h-[58px] min-w-[44px] flex-col items-center justify-start gap-[2px] pt-[7px] pb-2 text-[11px] font-medium transition-colors ${
+                    isActive
+                      ? "text-[#E70021] dark:text-[#FF6B7A]"
+                      : "text-[var(--text-secondary)]"
+                  }`}
+                >
+                  <Icon
+                    className={`h-[24px] w-[24px] shrink-0 ${
+                      isActive ? "text-[#E70021]" : "text-[var(--text-secondary)]"
+                    }`}
+                    strokeWidth={isActive ? 2.1 : 1.6}
+                  />
+                  <span className="max-w-full truncate">{item.label}</span>
+                </Link>
+              );
+            })}
+          </div>
+        </nav>
+
+        <GlobalSearchModal
+          open={searchOpen}
+          onClose={() => setSearchOpen(false)}
+        />
+      </div>
+    </ShellContext.Provider>
   );
 }

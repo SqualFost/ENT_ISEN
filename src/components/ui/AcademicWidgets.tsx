@@ -10,70 +10,135 @@ export const COURSE_TYPE_STYLES: Record<
     rail: string;
     cardBg: string;
     dot: string;
+    hex: string;
     label: string;
+    fullName: string;
   }
 > = {
   cm: {
     badge:
-      "border-[#26264c]/30 bg-[#f2f3f9] text-[#26264c] dark:border-[#80b8d3]/35 dark:bg-[#181e34] dark:text-[#80b8d3]",
-    border: "border-l-[#26264c] dark:border-l-[#80b8d3]",
-    rail: "bg-[#26264c] dark:bg-[#80b8d3]",
+      "bg-[#E9E8FA] text-[#3A38A8] dark:bg-[#24234A] dark:text-[#CBCAFF]",
+    border: "border-l-[#5856D6] dark:border-l-[#7D7AFF]",
+    rail: "bg-[#5856D6] dark:bg-[#7D7AFF]",
     cardBg:
-      "bg-[#f2f3f9]/85 hover:bg-[#e6e8f4]/80 text-[#131827] dark:bg-[#181e34]/95 dark:hover:bg-[#1f2742] dark:text-[#f6f8fb]",
-    dot: "bg-[#26264c] dark:bg-[#80b8d3]",
+      "bg-[#E9E8FA] hover:bg-[#DFDDF8] text-[#3A38A8] dark:bg-[#24234A] dark:hover:bg-[#2D2B5B] dark:text-[#CBCAFF]",
+    dot: "bg-[#5856D6] dark:bg-[#7D7AFF]",
+    hex: "#5856D6",
     label: "CM",
+    fullName: "Cours magistral",
   },
   td: {
     badge:
-      "border-[#0284c7]/35 bg-[#e8f5fc] text-[#0369a1] dark:border-[#38bdf8]/35 dark:bg-[#0e2638] dark:text-[#38bdf8]",
-    border: "border-l-[#0284c7] dark:border-l-[#38bdf8]",
-    rail: "bg-[#0284c7] dark:bg-[#38bdf8]",
+      "bg-[#E1EFF7] text-[#1B5E85] dark:bg-[#122D3D] dark:text-[#A9D8F2]",
+    border: "border-l-[#2E86B8] dark:border-l-[#5AB4E5]",
+    rail: "bg-[#2E86B8] dark:bg-[#5AB4E5]",
     cardBg:
-      "bg-[#e8f5fc]/90 hover:bg-[#d8eefb] text-[#0c2d42] dark:bg-[#0e2638]/95 dark:hover:bg-[#133249] dark:text-[#e8f5fc]",
-    dot: "bg-[#0284c7] dark:bg-[#38bdf8]",
+      "bg-[#E1EFF7] hover:bg-[#D3E7F3] text-[#1B5E85] dark:bg-[#122D3D] dark:hover:bg-[#18394D] dark:text-[#A9D8F2]",
+    dot: "bg-[#2E86B8] dark:bg-[#5AB4E5]",
+    hex: "#2E86B8",
     label: "TD",
+    fullName: "Travaux dirigés",
   },
   tp: {
     badge:
-      "border-[#147d48]/35 bg-[#e8f7ee] text-[#147d48] dark:border-[#34c774]/35 dark:bg-[#102b20] dark:text-[#34c774]",
-    border: "border-l-[#147d48] dark:border-l-[#34c774]",
-    rail: "bg-[#147d48] dark:bg-[#34c774]",
+      "bg-[#E2F5E7] text-[#1C6B32] dark:bg-[#11331B] dark:text-[#9DE5B0]",
+    border: "border-l-[#30B455] dark:border-l-[#30D158]",
+    rail: "bg-[#30B455] dark:bg-[#30D158]",
     cardBg:
-      "bg-[#e8f7ee]/90 hover:bg-[#d8f1e2] text-[#0d3321] dark:bg-[#102b20]/95 dark:hover:bg-[#15382a] dark:text-[#e8f7ee]",
-    dot: "bg-[#147d48] dark:bg-[#34c774]",
+      "bg-[#E2F5E7] hover:bg-[#D2EEDA] text-[#1C6B32] dark:bg-[#11331B] dark:hover:bg-[#174224] dark:text-[#9DE5B0]",
+    dot: "bg-[#30B455] dark:bg-[#30D158]",
+    hex: "#30B455",
     label: "TP",
+    fullName: "Travaux pratiques",
   },
   exam: {
     badge:
-      "border-[#e70021]/35 bg-[#fdecee] text-[#b4001a] dark:border-[#ff3b52]/40 dark:bg-[#31141b] dark:text-[#ff6678]",
-    border: "border-l-[#e70021] dark:border-l-[#ff3b52]",
-    rail: "bg-[#e70021] dark:bg-[#ff3b52]",
+      "bg-[#FCE4E7] text-[#A3001A] dark:bg-[#3D0F16] dark:text-[#FFB3BC]",
+    border: "border-l-[#E70021] dark:border-l-[#FF3347]",
+    rail: "bg-[#E70021] dark:bg-[#FF3347]",
     cardBg:
-      "bg-[#fdecee]/90 hover:bg-[#fbdde1] text-[#450a13] dark:bg-[#31141b]/95 dark:hover:bg-[#3f1922] dark:text-[#fdecee]",
-    dot: "bg-[#e70021] dark:bg-[#ff3b52]",
+      "bg-[#FCE4E7] hover:bg-[#FAD2D7] text-[#A3001A] dark:bg-[#3D0F16] dark:hover:bg-[#4D141D] dark:text-[#FFB3BC]",
+    dot: "bg-[#E70021] dark:bg-[#FF3347]",
+    hex: "#E70021",
     label: "EXAM",
+    fullName: "Examen",
   },
   projet: {
     badge:
-      "border-[#b96b00]/35 bg-[#fef5e6] text-[#9a5800] dark:border-[#f5b038]/35 dark:bg-[#2e2210] dark:text-[#f5b038]",
-    border: "border-l-[#b96b00] dark:border-l-[#f5b038]",
-    rail: "bg-[#b96b00] dark:bg-[#f5b038]",
+      "bg-[#FFF0DB] text-[#8A5000] dark:bg-[#3A2808] dark:text-[#FFD08A]",
+    border: "border-l-[#F28C00] dark:border-l-[#FF9F0A]",
+    rail: "bg-[#F28C00] dark:bg-[#FF9F0A]",
     cardBg:
-      "bg-[#fef5e6]/90 hover:bg-[#fcebd0] text-[#3f2604] dark:bg-[#2e2210]/95 dark:hover:bg-[#3a2b14] dark:text-[#fef5e6]",
-    dot: "bg-[#b96b00] dark:bg-[#f5b038]",
+      "bg-[#FFF0DB] hover:bg-[#FFE4BF] text-[#8A5000] dark:bg-[#3A2808] dark:hover:bg-[#4A330B] dark:text-[#FFD08A]",
+    dot: "bg-[#F28C00] dark:bg-[#FF9F0A]",
+    hex: "#F28C00",
     label: "PROJET",
+    fullName: "Projet",
   },
   autre: {
     badge:
-      "border-[var(--border-strong)] bg-[var(--bg-elevated)] text-[var(--text-secondary)]",
-    border: "border-l-[#656d87] dark:border-l-[#8e96b0]",
-    rail: "bg-[#656d87] dark:bg-[#8e96b0]",
+      "bg-[#EEEEF0] text-[#6E6E73] dark:bg-[#2C2C2E] dark:text-[#98989F]",
+    border: "border-l-[#8E8E93] dark:border-l-[#636366]",
+    rail: "bg-[#8E8E93] dark:bg-[#636366]",
     cardBg:
-      "bg-[var(--bg-elevated)] hover:bg-[var(--border-subtle)]/50 text-[var(--text-primary)]",
-    dot: "bg-[#656d87] dark:bg-[#8e96b0]",
+      "bg-[#EEEEF0] hover:bg-[#E5E5EA] text-[#3A3A3F] dark:bg-[#2C2C2E] dark:hover:bg-[#3A3A3C] dark:text-[#D1D1D6]",
+    dot: "bg-[#8E8E93] dark:bg-[#636366]",
+    hex: "#8E8E93",
     label: "AUTRE",
+    fullName: "Autre",
   },
 };
+
+export const UE_BADGE_PALETTES = [
+  {
+    bg: "bg-[#E9E8FA] dark:bg-[#24234A]",
+    text: "text-[#3A38A8] dark:text-[#CBCAFF]",
+  },
+  {
+    bg: "bg-[#E1EFF7] dark:bg-[#122D3D]",
+    text: "text-[#1B5E85] dark:text-[#A9D8F2]",
+  },
+  {
+    bg: "bg-[#FFF0DB] dark:bg-[#3A2808]",
+    text: "text-[#8A5000] dark:text-[#FFD08A]",
+  },
+  {
+    bg: "bg-[#E2F5E7] dark:bg-[#11331B]",
+    text: "text-[#1C6B32] dark:text-[#9DE5B0]",
+  },
+  {
+    bg: "bg-[#FCE4E7] dark:bg-[#3D0F16]",
+    text: "text-[#A3001A] dark:text-[#FFB3BC]",
+  },
+] as const;
+
+export function getUePalette(index: number) {
+  return UE_BADGE_PALETTES[index % UE_BADGE_PALETTES.length];
+}
+
+export function formatFrenchNumber(value: number, decimals = 2): string {
+  return value.toFixed(decimals).replace(".", ",");
+}
+
+export function SplitDecimal({
+  value,
+  decimals = 2,
+  intClassName = "",
+  decClassName = "",
+}: {
+  value: number;
+  decimals?: number;
+  intClassName?: string;
+  decClassName?: string;
+}) {
+  const [intPart, decPart] = value.toFixed(decimals).split(".");
+  return (
+    <span className={`tabular-nums whitespace-nowrap ${intClassName}`}>
+      {intPart}
+      <span className={decClassName}>,{decPart}</span>
+    </span>
+  );
+}
 
 export function CourseTypeBadge({
   type,
@@ -87,7 +152,7 @@ export function CourseTypeBadge({
   const style = COURSE_TYPE_STYLES[colorKey] ?? COURSE_TYPE_STYLES.autre;
   return (
     <span
-      className={`mono-num inline-flex items-center rounded border px-1.5 py-0.5 text-[11px] font-semibold uppercase tracking-wide ${style.badge} ${className}`}
+      className={`tabular-nums inline-flex items-center rounded-[6px] px-2 py-0.5 text-[12px] font-semibold tracking-wide ${style.badge} ${className}`}
     >
       {type}
     </span>
@@ -95,10 +160,8 @@ export function CourseTypeBadge({
 }
 
 export function EctsSegmentedBar({
-  ues,
   ects,
   totalEcts,
-  surface = "default",
   className = "",
 }: {
   ues?: ComputedUe[];
@@ -107,81 +170,26 @@ export function EctsSegmentedBar({
   surface?: "default" | "brand";
   className?: string;
 }) {
-  const isBrand = surface === "brand";
-  const creditUes = (ues ?? []).filter((u) => u.ects > 0);
-
-  const segments: { key: string; weight: number; colorClass: string; title: string }[] =
-    creditUes.length > 0
-      ? creditUes.map((u, i) => ({
-          key: `${u.ue}-${i}`,
-          weight: u.ects,
-          colorClass: u.isValidated
-            ? isBrand
-              ? "bg-[#34c774]"
-              : "bg-[var(--status-success)]"
-            : u.isComplete
-              ? isBrand
-                ? "bg-[#ff3b52]"
-                : "bg-[var(--status-danger)]"
-              : u.moyenne !== null
-                ? isBrand
-                  ? "bg-[#80b8d3]"
-                  : "bg-[var(--isen-sky)]"
-                : isBrand
-                  ? "bg-white/15"
-                  : "bg-[var(--border-subtle)]",
-          title: `${u.ue} (${u.ects} ECTS)`,
-        }))
-      : Array.from({ length: 6 }, (_, idx) => {
-          const threshold = ((idx + 1) / 6) * Math.max(1, totalEcts);
-          const filled = totalEcts > 0 && ects >= threshold - 0.5;
-          return {
-            key: `seg-${idx}`,
-            weight: 1,
-            colorClass: filled
-              ? isBrand
-                ? "bg-[#34c774]"
-                : "bg-[var(--status-success)]"
-              : isBrand
-                ? "bg-white/15"
-                : "bg-[var(--border-subtle)]",
-            title: `${ects} / ${totalEcts} ECTS`,
-          };
-        });
+  const pct =
+    totalEcts > 0 ? Math.max(0, Math.min(100, (ects / totalEcts) * 100)) : 0;
 
   return (
-    <div
-      className={`rounded-xl border px-3.5 py-2.5 ${
-        isBrand
-          ? "border-white/12 bg-white/6"
-          : "border-[var(--border-subtle)] bg-[var(--bg-elevated)]"
-      } ${className}`}
-    >
-      <div className="flex flex-wrap items-center justify-between gap-x-2 gap-y-1">
-        <span
-          className={`text-[10px] font-semibold uppercase tracking-[0.07em] ${
-            isBrand ? "text-[#80b8d3]" : "text-[var(--text-secondary)]"
-          }`}
-        >
-          Crédits ECTS validés
-        </span>
-        <span
-          className={`mono-num text-xs font-bold ${
-            isBrand ? "text-white" : "text-[var(--text-primary)]"
-          }`}
-        >
+    <div className={className}>
+      <div className="flex items-center justify-between text-[14px]">
+        <span className="text-[var(--text-secondary)]">Crédits ECTS</span>
+        <span className="tabular-nums font-semibold text-[var(--text-primary)]">
           {ects} / {totalEcts}
         </span>
       </div>
-      <div className="mt-2 flex h-2 w-full items-center gap-1" aria-hidden="true">
-        {segments.map((seg) => (
-          <div
-            key={seg.key}
-            title={seg.title}
-            style={{ flexGrow: seg.weight }}
-            className={`h-full rounded-[3px] transition-colors ${seg.colorClass}`}
-          />
-        ))}
+      <div
+        role="img"
+        aria-label={`${ects} crédits validés sur ${totalEcts}`}
+        className="mt-2 h-2 w-full overflow-hidden rounded-full bg-[var(--bg-fill)]"
+      >
+        <div
+          className="h-full rounded-full bg-[var(--text-primary)] transition-all duration-300"
+          style={{ width: `${pct}%` }}
+        />
       </div>
     </div>
   );
@@ -190,42 +198,39 @@ export function EctsSegmentedBar({
 export function ClassRangeBar({
   stats,
   studentNote,
+  compact = false,
 }: {
   stats: ClassStats;
   studentNote: number | null;
+  compact?: boolean;
 }) {
   const { min, avg, max } = stats;
   if (min === null && avg === null && max === null) return null;
 
   const clampPct = (n: number) => Math.max(0, Math.min(100, (n / 20) * 100));
 
-  return (
-    <div className="mt-2.5 rounded-lg border border-[var(--border-subtle)] bg-[var(--bg-elevated)] px-3 py-2">
-      <div className="flex flex-wrap items-center justify-between gap-2 text-[11px]">
-        <span className="mono-num text-[var(--text-muted)]">
-          MIN{" "}
-          <strong className="font-semibold text-[var(--text-primary)]">
-            {min !== null ? min.toFixed(2) : "—"}
-          </strong>
-        </span>
-        <span className="mono-num text-[var(--text-secondary)]">
-          CLASSE{" "}
-          <strong className="font-semibold text-[var(--text-primary)]">
-            {avg !== null ? avg.toFixed(2) : "—"}
-          </strong>
-        </span>
-        <span className="mono-num text-[var(--text-muted)]">
-          MAX{" "}
-          <strong className="font-semibold text-[var(--text-primary)]">
-            {max !== null ? max.toFixed(2) : "—"}
-          </strong>
-        </span>
-      </div>
-      <div className="relative mt-2 h-2.5 w-full">
-        <div className="absolute inset-x-0 top-1/2 h-1 -translate-y-1/2 rounded-full bg-[var(--border-subtle)]" />
+  const ariaLabel = [
+    min !== null && max !== null
+      ? `Promo de ${formatFrenchNumber(min)} à ${formatFrenchNumber(max)}`
+      : "",
+    avg !== null ? `moyenne ${formatFrenchNumber(avg)}` : "",
+    studentNote !== null ? `ta note ${formatFrenchNumber(studentNote)}` : "",
+  ]
+    .filter(Boolean)
+    .join(", ");
+
+  if (compact) {
+    return (
+      <div
+        role="img"
+        aria-label={ariaLabel}
+        title={ariaLabel}
+        className="relative h-[14px] w-[140px]"
+      >
+        <span className="absolute inset-x-0 top-[6px] h-[2px] rounded-full bg-[var(--border-subtle)]" />
         {min !== null && max !== null && max > min && (
-          <div
-            className="absolute top-1/2 h-1 -translate-y-1/2 rounded-full bg-[#3a8fb7]/55 dark:bg-[#80b8d3]/55"
+          <span
+            className="absolute top-[5px] h-[4px] rounded-[2px] bg-[#C7C7CC] dark:bg-[#636366]"
             style={{
               left: `${clampPct(min)}%`,
               width: `${Math.max(2, clampPct(max) - clampPct(min))}%`,
@@ -233,17 +238,68 @@ export function ClassRangeBar({
           />
         )}
         {avg !== null && (
-          <div
-            className="absolute top-0 bottom-0 w-0.5 -translate-x-1/2 rounded-full bg-[var(--text-primary)]"
+          <span
+            className="absolute top-[2px] h-[10px] w-[2px] -translate-x-1/2 rounded-full bg-[var(--text-secondary)]"
             style={{ left: `${clampPct(avg)}%` }}
-            title={`Moyenne classe : ${avg.toFixed(2)}`}
           />
         )}
         {studentNote !== null && (
-          <div
-            className="absolute top-1/2 h-2.5 w-2.5 -translate-x-1/2 -translate-y-1/2 rounded-full border-[1.5px] border-[var(--bg-surface)] bg-[#e70021] dark:bg-[#ff3b52]"
+          <span
+            className="absolute top-[2px] h-[10px] w-[10px] -translate-x-1/2 rounded-full border-2 border-[var(--bg-surface)] bg-[#E70021]"
             style={{ left: `${clampPct(studentNote)}%` }}
-            title={`Votre note : ${studentNote.toFixed(2)}`}
+          />
+        )}
+      </div>
+    );
+  }
+
+  return (
+    <div className="mt-2 rounded-[10px] bg-[var(--bg-elevated)] px-3 py-2 dark:bg-[var(--bg-fill)]/70">
+      <div className="flex flex-wrap items-center justify-between gap-2 text-[12px] text-[var(--text-secondary)]">
+        <span className="tabular-nums">
+          Min{" "}
+          <strong className="font-semibold text-[var(--text-primary)]">
+            {min !== null ? formatFrenchNumber(min) : "—"}
+          </strong>
+        </span>
+        <span className="tabular-nums">
+          Moy. promo{" "}
+          <strong className="font-semibold text-[var(--text-primary)]">
+            {avg !== null ? formatFrenchNumber(avg) : "—"}
+          </strong>
+        </span>
+        <span className="tabular-nums">
+          Max{" "}
+          <strong className="font-semibold text-[var(--text-primary)]">
+            {max !== null ? formatFrenchNumber(max) : "—"}
+          </strong>
+        </span>
+      </div>
+      <div
+        role="img"
+        aria-label={ariaLabel}
+        className="relative mt-1.5 h-[14px] w-full"
+      >
+        <span className="absolute inset-x-0 top-[6px] h-[2px] rounded-full bg-[var(--border-subtle)]" />
+        {min !== null && max !== null && max > min && (
+          <span
+            className="absolute top-[5px] h-[4px] rounded-[2px] bg-[#C7C7CC] dark:bg-[#636366]"
+            style={{
+              left: `${clampPct(min)}%`,
+              width: `${Math.max(2, clampPct(max) - clampPct(min))}%`,
+            }}
+          />
+        )}
+        {avg !== null && (
+          <span
+            className="absolute top-[2px] h-[10px] w-[2px] -translate-x-1/2 rounded-full bg-[var(--text-secondary)]"
+            style={{ left: `${clampPct(avg)}%` }}
+          />
+        )}
+        {studentNote !== null && (
+          <span
+            className="absolute top-[2px] h-[10px] w-[10px] -translate-x-1/2 rounded-full border-2 border-[var(--bg-surface)] bg-[#E70021]"
+            style={{ left: `${clampPct(studentNote)}%` }}
           />
         )}
       </div>

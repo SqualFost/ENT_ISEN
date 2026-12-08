@@ -2,63 +2,109 @@
 @custom-variant dark (&:where(.dark, .dark *));
 
 :root {
-  --isen-navy: #1e2042;
-  --isen-navy-heritage: #26264c;
-  --isen-sidebar: #1e2042;
-  --isen-header: #1e2042;
-  --isen-red: #e70021;
-  --isen-red-hover: #b4001a;
-  --isen-red-soft: #fdecee;
-  --isen-sky: #3a8fb7;
-  --isen-sky-light: #80b8d3;
-  --isen-sky-soft: #eaf4f9;
-  --bg-page: #eceff4;
+  /* v5 ENT ISEN Light Palette (Apple/iOS grouped + Crisp Desktop) */
+  --bg-page: #f2f2f7;
+  --bg-desktop: #ffffff;
+  --bg-sidebar: #f7f7f8;
   --bg-surface: #ffffff;
-  --bg-elevated: #f6f8fb;
-  --border-subtle: #dce1ec;
-  --border-strong: #c3cbd9;
-  --text-primary: #131827;
-  --text-secondary: #4f5670;
-  --text-muted: #656d87;
-  --status-success: #147d48;
-  --status-success-soft: #e8f7ee;
-  --status-warning: #b96b00;
-  --status-warning-soft: #fef5e6;
-  --status-danger: #d11f36;
-  --status-danger-soft: #fdecee;
+  --bg-elevated: #f7f7f8;
+  --bg-fill: #eeeef0;
+  --bg-fill-strong: #e5e5ea;
+  --bg-nav-active: #eaeaed;
+  --bg-nav-bar: rgba(249, 249, 251, 0.94);
+
+  --border-subtle: #e5e5ea;
+  --border-desktop: #e7e7ea;
+  --border-row: #f0f0f2;
+  --border-strong: #c7c7cc;
+
+  --text-primary: #111114;
+  --text-nav: #3a3a3f;
+  --text-secondary: #6e6e73;
+  --text-muted: #6e6e73;
+  --text-tertiary: #aeaeb2;
+
+  --tint: #e70021;
+  --tint-hover: #c8001c;
+  --tint-text: #d0001e;
+  --tint-soft: #fde7ea;
+  --live-dot: #ff3347;
+
+  --status-success: #177a35;
+  --status-success-fill: #34c759;
+  --status-success-soft: #e3f5e8;
+  --status-warning: #9e4f00;
+  --status-warning-fill: #ff9500;
+  --status-warning-soft: #fff1de;
+  --status-danger: #d0001e;
+  --status-danger-soft: #fde7ea;
+  --status-info: #0a66c2;
+
+  /* Legacy alias vars kept for compatibility */
+  --isen-navy: #111114;
+  --isen-navy-heritage: #15161a;
+  --isen-red: #e70021;
+  --isen-red-hover: #c8001c;
+  --isen-red-soft: #fde7ea;
+  --isen-sky: #2e86b8;
+  --isen-sky-light: #5ab4e5;
+  --isen-sky-soft: #e1eff7;
 }
 
 .dark {
-  --isen-navy: #80b8d3;
-  --isen-navy-heritage: #26264c;
-  --isen-sidebar: #0b0e18;
-  --isen-header: #131827;
-  --isen-red: #ff3b52;
-  --isen-red-hover: #e70021;
-  --isen-red-soft: #31141b;
-  --isen-sky: #80b8d3;
-  --isen-sky-light: #80b8d3;
-  --isen-sky-soft: #122736;
-  --bg-page: #0b0e18;
-  --bg-surface: #131827;
-  --bg-elevated: #1b2236;
-  --border-subtle: #242d45;
-  --border-strong: #33405e;
-  --text-primary: #f6f8fb;
-  --text-secondary: #9aa4be;
-  --text-muted: #6b7591;
-  --status-success: #34c774;
-  --status-success-soft: #102b20;
-  --status-warning: #f5b038;
-  --status-warning-soft: #2e2210;
-  --status-danger: #ff3b52;
-  --status-danger-soft: #31141b;
+  /* v5 ENT ISEN Dark Palette (OLED True Black + Apple Dark Elevation) */
+  --bg-page: #000000;
+  --bg-desktop: #0c0c0e;
+  --bg-sidebar: #141416;
+  --bg-surface: #1c1c1e;
+  --bg-elevated: #1c1c1e;
+  --bg-fill: #2c2c2e;
+  --bg-fill-strong: #3a3a3c;
+  --bg-nav-active: #2c2c2e;
+  --bg-nav-bar: rgba(22, 22, 24, 0.94);
+
+  --border-subtle: #38383a;
+  --border-desktop: #2c2c2e;
+  --border-row: #242426;
+  --border-strong: #48484a;
+
+  --text-primary: #ffffff;
+  --text-nav: #d1d1d6;
+  --text-secondary: #98989f;
+  --text-muted: #98989f;
+  --text-tertiary: #636366;
+
+  --tint: #e70021;
+  --tint-hover: #ff1e3a;
+  --tint-text: #ff6b7a;
+  --tint-soft: #3d0f16;
+  --live-dot: #ff3347;
+
+  --status-success: #30d158;
+  --status-success-fill: #30d158;
+  --status-success-soft: #11331b;
+  --status-warning: #ff9f0a;
+  --status-warning-fill: #ff9f0a;
+  --status-warning-soft: #3a2808;
+  --status-danger: #ff6b7a;
+  --status-danger-soft: #3d0f16;
+  --status-info: #5ab4e5;
+
+  /* Legacy alias vars */
+  --isen-navy: #ffffff;
+  --isen-navy-heritage: #1c1c1e;
+  --isen-red: #e70021;
+  --isen-red-hover: #ff1e3a;
+  --isen-red-soft: #3d0f16;
+  --isen-sky: #5ab4e5;
+  --isen-sky-light: #a9d8f2;
+  --isen-sky-soft: #122d3d;
 }
 
 @theme inline {
-  --font-sans: var(--font-inter), ui-sans-serif, system-ui, sans-serif;
-  --font-display: var(--font-plus-jakarta), ui-sans-serif, system-ui, sans-serif;
-  --font-mono: var(--font-ibm-plex-mono), ui-monospace, SFMono-Regular, monospace;
+  --font-sans: -apple-system, BlinkMacSystemFont, "SF Pro Text", "SF Pro Display", "SF Pro", "Segoe UI", Roboto, "Helvetica Neue", Helvetica, Arial, sans-serif;
+  --font-display: -apple-system, BlinkMacSystemFont, "SF Pro Display", "SF Pro Text", "SF Pro", "Segoe UI", Roboto, "Helvetica Neue", Helvetica, Arial, sans-serif;
+  --font-mono: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
 }
 
 html {
@@ -77,21 +123,88 @@ body {
   -moz-osx-font-smoothing: grayscale;
 }
 
-.tabular-nums {
+@media (min-width: 768px) {
+  body {
+    background-color: var(--bg-desktop);
+  }
+}
+
+.tabular-nums,
+.mono-num {
   font-variant-numeric: tabular-nums;
 }
 
-.mono-num {
-  font-family: var(--font-mono);
-  font-variant-numeric: tabular-nums;
+.noscroll::-webkit-scrollbar {
+  display: none;
+}
+.noscroll {
+  scrollbar-width: none;
 }
 
 .surface-card {
-  border: 1px solid var(--border-subtle);
   background-color: var(--bg-surface);
-  box-shadow: 0 1px 2px rgba(19, 24, 39, 0.05), 0 6px 16px -2px rgba(19, 24, 39, 0.04);
+  border: 1px solid transparent;
 }
 
-.dark .surface-card {
-  box-shadow: 0 4px 14px rgba(0, 0, 0, 0.35);
+@media (min-width: 768px) {
+  .surface-card {
+    border-color: var(--border-desktop);
+  }
+}
+
+:focus-visible {
+  outline: 2px solid #e70021;
+  outline-offset: 2px;
+}
+
+@keyframes livepulse {
+  0% {
+    opacity: 1;
+  }
+  50% {
+    opacity: 0.35;
+  }
+  100% {
+    opacity: 1;
+  }
+}
+
+.animate-live {
+  animation: livepulse 1.6s ease-in-out infinite;
+}
+
+@keyframes sheetin {
+  from {
+    transform: translateY(100%);
+  }
+  to {
+    transform: translateY(0);
+  }
+}
+
+.animate-sheet {
+  animation: sheetin 0.34s cubic-bezier(0.32, 0.72, 0, 1);
+}
+
+@keyframes fadein {
+  from {
+    opacity: 0;
+  }
+  to {
+    opacity: 1;
+  }
+}
+
+.animate-overlay {
+  animation: fadein 0.2s ease-out;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.001ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.001ms !important;
+  }
 }

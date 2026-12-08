@@ -1,0 +1,361 @@
+"use client";
+
+import React, { useEffect, useMemo, useRef, useState } from "react";
+import { useRouter } from "next/navigation";
+import {
+  Search,
+  DoorOpen,
+  BookOpen,
+  User,
+  Clock,
+  GraduationCap,
+  X,
+} from "lucide-react";
+import { useAuth } from "@/context/AuthContext";
+import { getCacheKey, getCachedEntry } from "@/lib/isen-api";
+import {
+  DEMO_ABSENCES,
+  DEMO_NOTATIONS,
+  getDemoAgenda,
+} from "@/lib/demo-data";
+import { parseScheduleEvents } from "@/lib/agenda-parser";
+import type { Absence, Notation, ScheduleEvent } from "@/types/isen";
+
+interface SearchResultItem {
+  id: string;
+  group: "Salles" | "Cours" | "Enseignants" | "Notes" | "Absences";
+  title: string;
+  subtitle: string;
+  href: string;
+  searchText: string;
+}
+
+function normalizeText(value: string): string {
+  return value
+    .trim()
+    .toLowerCase()
+    .normalize("NFD")
+    .replace(/[\u0300-\u036f]/g, "");
+}
+
+function readCachedAgendaEvents(): ScheduleEvent[] {
+  if (typeof window === "undefined") return [];
+  const events: ScheduleEvent[] = [];
+  const seen = new Set<string>();
+  try {
+    for (let i = 0; i < window.localStorage.length; i++) {
+      const key = window.localStorage.key(i);
+      if (!key || !key.includes("agenda_")) continue;
+      const entry = getCachedEntry<ScheduleEvent[]>(key);
+      if (entry && Array.isArray(entry.data)) {
+        for (const ev of entry.data) {
+          const uid = String(ev.id ?? `${ev.start}-${ev.title}`);
+          if (!seen.has(uid)) {
+            seen.add(uid);
+            events.push(ev);
+          }
+        }
+      }
+    }
+  } catch {
+    // Ignore storage read errors
+  }
+  return events;
+}
+
+export function GlobalSearchModal({
+  open,
+  onClose,
+}: {
+  open: boolean;
+  onClose: () => void;
+}) {
+  const router = useRouter();
+  const { isDemo } = useAuth();
+  const [query, setQuery] = useState("");
+  const inputRef = useRef<HTMLInputElement | null>(null);
+
+  useEffect(() => {
+    if (!open) return;
+    const id = window.setTimeout(() => inputRef.current?.focus(), 20);
+    const onKey = (e: KeyboardEvent) => {
+      if (e.key === "Escape") onClose();
+    };
+    window.addEventListener("keydown", onKey);
+    return () => {
+      window.clearTimeout(id);
+      window.removeEventListener("keydown", onKey);
+    };
+  }, [open, onClose]);
+
+  const allItems = useMemo<SearchResultItem[]>(() => {
+    if (!open) return [];
+
+    const rawAgenda: ScheduleEvent[] = isDemo
+      ? getDemoAgenda()
+      : readCachedAgendaEvents();
+    const rawNotations: Notation[] = isDemo
+      ? DEMO_NOTATIONS
+      : (getCachedEntry<Notation[]>(getCacheKey("notations"))?.data ?? []);
+    const rawAbsences: Absence[] = isDemo
+      ? DEMO_ABSENCES
+      : (getCachedEntry<Absence[]>(getCacheKey("absences"))?.data ?? []);
+
+    const parsed = parseScheduleEvents(rawAgenda);
+    const items: SearchResultItem[] = [];
+
+    // Rooms
+    const roomMap = new Map<string, string[]>();
+    for (const ev of parsed) {
+      if (!ev.room) continue;
+      const list = roomMap.get(ev.room) ?? [];
+      const info = `${ev.courseName} (${ev.startTime})`;
+      if (!list.includes(info)) list.push(info);
+      roomMap.set(ev.room, list);
+    }
+    for (const [room, courses] of roomMap.entries()) {
+      items.push({
+        id: `room-${room}`,
+        group: "Salles",
+        title: room,
+        subtitle: courses.slice(0, 2).join(" · "),
+        href: "/agenda",
+        searchText: normalizeText(`salle ${room} ${courses.join(" ")}`),
+      });
+    }
+
+    // Courses
+    const courseSeen = new Set<string>();
+    for (const ev of parsed) {
+      const key = `${ev.courseName}-${ev.type}`;
+      if (courseSeen.has(key)) continue;
+      courseSeen.add(key);
+      items.push({
+        id: `course-${key}`,
+        group: "Cours",
+        title: ev.courseName,
+        subtitle: [ev.type, ev.room, ev.teacher].filter(Boolean).join(" · "),
+        href: "/agenda",
+        searchText: normalizeText(
+          `cours ${ev.courseName} ${ev.type} ${ev.room} ${ev.teacher}`
+        ),
+      });
+    }
+
+    // Teachers
+    const teacherMap = new Map<string, Set<string>>();
+    for (const ev of parsed) {
+      if (!ev.teacher) continue;
+      const set = teacherMap.get(ev.teacher) ?? new Set<string>();
+      set.add(ev.courseName);
+      teacherMap.set(ev.teacher, set);
+    }
+    for (const [teacher, subjects] of teacherMap.entries()) {
+      const sub = Array.from(subjects).slice(0, 2).join(", ");
+      items.push({
+        id: `teacher-${teacher}`,
+        group: "Enseignants",
+        title: teacher,
+        subtitle: sub,
+        href: "/agenda",
+        searchText: normalizeText(`prof enseignant ${teacher} ${sub}`),
+      });
+    }
+
+    // Notes
+    for (let i = 0; i < rawNotations.length; i++) {
+      const n = rawNotations[i];
+      const name = typeof n.name === "string" ? n.name : "";
+      if (!name) continue;
+      const noteText =
+        typeof n.note === "string" && n.note.trim() ? `${n.note}/20` : "";
+      items.push({
+        id: `note-${n.code ?? i}-${i}`,
+        group: "Notes",
+        title: name,
+        subtitle: [noteText, n.date, n.code].filter(Boolean).join(" · "),
+        href: "/notes",
+        searchText: normalizeText(
+          `note ${name} ${n.code ?? ""} ${n.comments ?? ""} ${(n.teachers ?? []).join(" ")}`
+        ),
+      });
+    }
+
+    // Absences
+    for (let i = 0; i < rawAbsences.length; i++) {
+      const abs = rawAbsences[i];
+      const title = abs.course || abs.subject || "";
+      if (!title) continue;
+      items.push({
+        id: `abs-${i}`,
+        group: "Absences",
+        title,
+        subtitle: [abs.date, abs.duration, abs.reason]
+          .filter(Boolean)
+          .join(" · "),
+        href: "/absences",
+        searchText: normalizeText(
+          `absence ${title} ${abs.reason ?? ""} ${abs.date ?? ""} ${(abs.teachers ?? []).join(" ")}`
+        ),
+      });
+    }
+
+    return items;
+  }, [open, isDemo]);
+
+  const groupedResults = useMemo(() => {
+    const q = normalizeText(query);
+    if (!q) return [];
+    const tokens = q.split(/\s+/).filter(Boolean);
+    const matched = allItems.filter((item) =>
+      tokens.every((t) => item.searchText.includes(t))
+    );
+
+    const order: SearchResultItem["group"][] = [
+      "Salles",
+      "Cours",
+      "Enseignants",
+      "Notes",
+      "Absences",
+    ];
+    return order
+      .map((group) => ({
+        group,
+        items: matched.filter((i) => i.group === group).slice(0, 5),
+      }))
+      .filter((g) => g.items.length > 0);
+  }, [allItems, query]);
+
+  if (!open) return null;
+
+  const handleSelect = (href: string) => {
+    onClose();
+    setQuery("");
+    router.push(href);
+  };
+
+  const renderGroupIcon = (group: SearchResultItem["group"]) => {
+    switch (group) {
+      case "Salles":
+        return <DoorOpen className="h-[18px] w-[18px]" />;
+      case "Cours":
+        return <BookOpen className="h-[18px] w-[18px]" />;
+      case "Enseignants":
+        return <User className="h-[18px] w-[18px]" />;
+      case "Notes":
+        return <GraduationCap className="h-[18px] w-[18px]" />;
+      case "Absences":
+        return <Clock className="h-[18px] w-[18px]" />;
+    }
+  };
+
+  return (
+    <div
+      role="dialog"
+      aria-modal="true"
+      aria-label="Recherche globale"
+      className="fixed inset-0 z-50 flex items-start justify-center bg-black/35 backdrop-blur-[2px] md:pt-[10vh] dark:bg-black/60"
+      onClick={onClose}
+    >
+      <div
+        className="flex h-full w-full flex-col bg-[var(--bg-page)] md:h-auto md:max-h-[72vh] md:max-w-[560px] md:overflow-hidden md:rounded-[14px] md:border md:border-[var(--border-desktop)] md:bg-[var(--bg-surface)] md:shadow-2xl"
+        onClick={(e) => e.stopPropagation()}
+      >
+        {/* Search Input Header */}
+        <div className="flex items-center gap-2 px-4 pt-3.5 pb-3 md:border-b md:border-[var(--border-desktop)] md:py-3">
+          <label
+            htmlFor="global-search-input"
+            className="flex h-[44px] min-w-0 flex-1 items-center gap-2.5 rounded-[12px] bg-[var(--bg-fill)] px-3 text-[var(--text-secondary)] md:h-9 md:bg-transparent md:px-1"
+          >
+            <Search className="h-[18px] w-[18px] shrink-0" />
+            <input
+              ref={inputRef}
+              id="global-search-input"
+              type="search"
+              value={query}
+              onChange={(e) => setQuery(e.target.value)}
+              placeholder="Prof, salle, cours, note…"
+              className="h-full min-w-0 flex-1 border-0 bg-transparent text-[17px] text-[var(--text-primary)] placeholder:text-[var(--text-secondary)] focus:outline-none md:text-[15px]"
+            />
+            {query && (
+              <button
+                type="button"
+                onClick={() => setQuery("")}
+                aria-label="Effacer la recherche"
+                className="flex h-6 w-6 items-center justify-center rounded-full bg-[var(--border-strong)]/40 text-[var(--text-primary)] cursor-pointer"
+              >
+                <X className="h-3.5 w-3.5" />
+              </button>
+            )}
+          </label>
+          <button
+            type="button"
+            onClick={onClose}
+            className="flex h-[44px] shrink-0 items-center px-1 text-[17px] text-[var(--tint-text)] md:h-8 md:rounded-md md:border md:border-[var(--border-desktop)] md:px-2 md:text-[12px] md:text-[var(--text-secondary)] cursor-pointer"
+          >
+            <span className="md:hidden">Annuler</span>
+            <span className="hidden md:inline">Échap</span>
+          </button>
+        </div>
+
+        {/* Results */}
+        <div className="noscroll flex-1 space-y-4 overflow-y-auto px-4 pb-8 md:p-4">
+          {query.trim().length === 0 ? (
+            <p className="px-2 pt-1 text-[13px] text-[var(--text-secondary)]">
+              Essaie un nom de prof, une salle, une matière ou une note.
+            </p>
+          ) : groupedResults.length === 0 ? (
+            <div className="flex flex-col items-center gap-1.5 py-12 text-center">
+              <Search className="h-7 w-7 text-[var(--text-secondary)]" />
+              <p className="text-[17px] font-semibold text-[var(--text-primary)]">
+                Aucun résultat pour « {query.trim()} »
+              </p>
+              <p className="text-[14px] text-[var(--text-secondary)]">
+                Cherche un nom de prof, une salle ou une matière.
+              </p>
+            </div>
+          ) : (
+            groupedResults.map((section) => (
+              <div key={section.group} className="space-y-1.5">
+                <h2 className="px-3 text-[13px] font-semibold text-[var(--text-secondary)] md:px-1">
+                  {section.group}
+                </h2>
+                <div className="overflow-hidden rounded-[12px] bg-[var(--bg-surface)] md:border md:border-[var(--border-desktop)]">
+                  {section.items.map((item, idx) => (
+                    <button
+                      key={item.id}
+                      type="button"
+                      onClick={() => handleSelect(item.href)}
+                      className={`flex min-h-[54px] w-full items-center gap-3 px-4 py-2 text-left transition-colors hover:bg-[var(--bg-elevated)] cursor-pointer ${
+                        idx > 0
+                          ? "border-t border-[var(--border-subtle)]/70"
+                          : ""
+                      }`}
+                    >
+                      <span
+                        aria-hidden="true"
+                        className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-[var(--bg-fill)] text-[var(--text-primary)]"
+                      >
+                        {renderGroupIcon(item.group)}
+                      </span>
+                      <span className="min-w-0 flex-1">
+                        <span className="block truncate text-[16px] font-medium text-[var(--text-primary)] md:text-[14px]">
+                          {item.title}
+                        </span>
+                        {item.subtitle && (
+                          <span className="mt-0.5 block truncate text-[13px] text-[var(--text-secondary)]">
+                            {item.subtitle}
+                          </span>
+                        )}
+                      </span>
+                    </button>
+                  ))}
+                </div>
+              </div>
+            ))
+          )}
+        </div>
+      </div>
+    </div>
+  );
+}
