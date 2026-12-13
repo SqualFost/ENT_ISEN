@@ -199,6 +199,36 @@ body {
   animation: fadein 0.2s ease-out;
 }
 
+@keyframes slideFromRight {
+  from {
+    opacity: 0.45;
+    transform: translateX(32px);
+  }
+  to {
+    opacity: 1;
+    transform: translateX(0);
+  }
+}
+
+@keyframes slideFromLeft {
+  from {
+    opacity: 0.45;
+    transform: translateX(-32px);
+  }
+  to {
+    opacity: 1;
+    transform: translateX(0);
+  }
+}
+
+.animate-slide-from-right {
+  animation: slideFromRight 0.22s cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+.animate-slide-from-left {
+  animation: slideFromLeft 0.22s cubic-bezier(0.22, 1, 0.36, 1);
+}
+
 @media (prefers-reduced-motion: reduce) {
   *,
   *::before,

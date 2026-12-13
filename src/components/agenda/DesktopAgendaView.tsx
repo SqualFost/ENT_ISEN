@@ -1,6 +1,6 @@
 "use client";
 
-import React from "react";
+import React, { useCallback, useEffect, useRef } from "react";
 import { format } from "date-fns";
 import { fr } from "date-fns/locale";
 import {
@@ -21,6 +21,7 @@ import {
   toDateKey,
   type WeekBounds,
 } from "./agenda-layout";
+import { useHorizontalSwipe } from "./useHorizontalSwipe";
 
 export function DesktopAgendaView({
   weekAnchorDate,
@@ -77,6 +78,71 @@ export function DesktopAgendaView({
   onExportIcs: () => void;
   onSelectEvent: (id: string) => void;
 }) {
+  const wheelLockUntilRef = useRef(0);
+  const gridSwipe = useHorizontalSwipe({
+    onSwipeLeft: onNextRange,
+    onSwipeRight: onPrevRange,
+    thresholdPx: 64,
+    maxDragPx: 96,
+  });
+
+  // Keyboard navigation (← / →) when no input or modal is active
+  useEffect(() => {
+    const onKeyDown = (e: KeyboardEvent) => {
+      if (e.metaKey || e.ctrlKey || e.altKey) return;
+      const target = e.target as HTMLElement | null;
+      if (
+        target &&
+        (target.tagName === "INPUT" ||
+          target.tagName === "TEXTAREA" ||
+          target.tagName === "SELECT" ||
+          target.isContentEditable)
+      ) {
+        return;
+      }
+      if (document.querySelector('[role="dialog"]')) return;
+
+      if (e.key === "ArrowLeft") {
+        e.preventDefault();
+        onPrevRange();
+      } else if (e.key === "ArrowRight") {
+        e.preventDefault();
+        onNextRange();
+      }
+    };
+    window.addEventListener("keydown", onKeyDown);
+    return () => window.removeEventListener("keydown", onKeyDown);
+  }, [onPrevRange, onNextRange]);
+
+  // Two-finger horizontal trackpad swipe on desktop when grid does not need horizontal scroll
+  const handleWheel = useCallback(
+    (e: React.WheelEvent<HTMLDivElement>) => {
+      const el = e.currentTarget;
+      if (el.scrollWidth > el.clientWidth + 2) return;
+      const absX = Math.abs(e.deltaX);
+      const absY = Math.abs(e.deltaY);
+      if (absX < 36 || absX <= absY * 1.6) return;
+
+      const now = Date.now();
+      if (now < wheelLockUntilRef.current) return;
+      wheelLockUntilRef.current = now + 450;
+
+      if (e.deltaX > 0) {
+        onNextRange();
+      } else {
+        onPrevRange();
+      }
+    },
+    [onNextRange, onPrevRange]
+  );
+
+  const slideAnimClass =
+    gridSwipe.enterFrom === "right"
+      ? "animate-slide-from-right"
+      : gridSwipe.enterFrom === "left"
+        ? "animate-slide-from-left"
+        : "";
+
   return (
     <div className="flex min-h-screen">
       {/* Desktop Agenda Mini-Sidebar (>= xl) */}
@@ -213,9 +279,23 @@ export function DesktopAgendaView({
           </div>
         )}
 
-        {/* Column Headers + Time Grid */}
-        <div className="flex-1 overflow-x-auto">
-          <div className="min-w-[620px]">
+        {/* Column Headers + Time Grid (swipeable on touch/trackpad) */}
+        <div
+          onWheel={handleWheel}
+          {...gridSwipe.handlers}
+          className="flex-1 touch-pan-y overflow-x-auto"
+        >
+          <div
+            style={{
+              transform: gridSwipe.dragX
+                ? `translateX(${gridSwipe.dragX}px)`
+                : undefined,
+              transition: gridSwipe.isDragging
+                ? "none"
+                : "transform 0.2s cubic-bezier(0.22, 1, 0.36, 1)",
+            }}
+            className={`min-w-[620px] ${slideAnimClass}`}
+          >
             {/* Day Column Headers */}
             <div
               className="grid border-b border-[var(--border-desktop)]"

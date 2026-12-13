@@ -15,7 +15,6 @@ import {
   START_HOUR,
   getInitialDayIndex,
   getWeekBounds,
-  layoutDayEvents,
   toDateKey,
   type WeekBounds,
 } from "@/components/agenda/agenda-layout";
@@ -46,6 +45,8 @@ function AgendaInner({
   setSelectedDayIndex,
   weekBounds,
   events,
+  prevWeekEvents,
+  nextWeekEvents,
   isFetching,
   isDemo,
   error,
@@ -58,6 +59,8 @@ function AgendaInner({
   setSelectedDayIndex: React.Dispatch<React.SetStateAction<number>>;
   weekBounds: WeekBounds;
   events: ScheduleEvent[];
+  prevWeekEvents: ScheduleEvent[];
+  nextWeekEvents: ScheduleEvent[];
   isFetching: boolean;
   isDemo: boolean;
   error: string | null;
@@ -83,22 +86,64 @@ function AgendaInner({
 
   const allParsed = useMemo(() => parseScheduleEvents(events), [events]);
 
-  const groupedByDay = useMemo(() => {
-    const allGrouped = groupEventsByDay(events);
-    if (hiddenTypes.length === 0) return allGrouped;
-    const filtered: Record<string, ParsedScheduleEvent[]> = {};
-    for (const [k, list] of Object.entries(allGrouped)) {
-      filtered[k] = list.filter((ev) => !hiddenTypes.includes(ev.colorKey));
-    }
-    return filtered;
-  }, [events, hiddenTypes]);
+  const filterGrouped = useCallback(
+    (source: ScheduleEvent[]) => {
+      const allGrouped = groupEventsByDay(source);
+      if (hiddenTypes.length === 0) return allGrouped;
+      const filtered: Record<string, ParsedScheduleEvent[]> = {};
+      for (const [k, list] of Object.entries(allGrouped)) {
+        filtered[k] = list.filter((ev) => !hiddenTypes.includes(ev.colorKey));
+      }
+      return filtered;
+    },
+    [hiddenTypes]
+  );
+
+  const groupedByDay = useMemo(
+    () => filterGrouped(events),
+    [events, filterGrouped]
+  );
+  const prevWeekGrouped = useMemo(
+    () => filterGrouped(prevWeekEvents),
+    [prevWeekEvents, filterGrouped]
+  );
+  const nextWeekGrouped = useMemo(
+    () => filterGrouped(nextWeekEvents),
+    [nextWeekEvents, filterGrouped]
+  );
 
   const selectedDayDate =
     weekBounds.days7[selectedDayIndex] ?? weekBounds.days7[0];
+  const prevDayDate = useMemo(
+    () => addDays(selectedDayDate, -1),
+    [selectedDayDate]
+  );
+  const nextDayDate = useMemo(
+    () => addDays(selectedDayDate, 1),
+    [selectedDayDate]
+  );
+
   const selectedDayKey = toDateKey(selectedDayDate);
+  const prevDayKey = toDateKey(prevDayDate);
+  const nextDayKey = toDateKey(nextDayDate);
+
   const mobileDayEvents = useMemo(
     () => groupedByDay[selectedDayKey] ?? [],
     [groupedByDay, selectedDayKey]
+  );
+  const prevDayEvents = useMemo(
+    () =>
+      selectedDayIndex > 0
+        ? (groupedByDay[prevDayKey] ?? [])
+        : (prevWeekGrouped[prevDayKey] ?? []),
+    [selectedDayIndex, groupedByDay, prevWeekGrouped, prevDayKey]
+  );
+  const nextDayEvents = useMemo(
+    () =>
+      selectedDayIndex < 6
+        ? (groupedByDay[nextDayKey] ?? [])
+        : (nextWeekGrouped[nextDayKey] ?? []),
+    [selectedDayIndex, groupedByDay, nextWeekGrouped, nextDayKey]
   );
 
   const desktopDays =
@@ -156,15 +201,28 @@ function AgendaInner({
     setSelectedDayIndex(getInitialDayIndex());
   };
 
+  const handlePrevDay = useCallback(() => {
+    if (selectedDayIndex > 0) {
+      setSelectedDayIndex((i) => i - 1);
+    } else {
+      setWeekAnchorDate((d) => addDays(d, -7));
+      setSelectedDayIndex(6);
+    }
+  }, [selectedDayIndex, setSelectedDayIndex, setWeekAnchorDate]);
+
+  const handleNextDay = useCallback(() => {
+    if (selectedDayIndex < 6) {
+      setSelectedDayIndex((i) => i + 1);
+    } else {
+      setWeekAnchorDate((d) => addDays(d, 7));
+      setSelectedDayIndex(0);
+    }
+  }, [selectedDayIndex, setSelectedDayIndex, setWeekAnchorDate]);
+
   const handleExportIcs = () => {
     if (allParsed.length === 0) return;
     downloadIcsFile(allParsed, `ent-isen-semaine-${isoWeekNumber}.ics`);
   };
-
-  const positionedMobileEvents = useMemo(
-    () => layoutDayEvents(mobileDayEvents),
-    [mobileDayEvents]
-  );
 
   return (
     <>
@@ -194,11 +252,14 @@ function AgendaInner({
           selectedDayIndex={selectedDayIndex}
           selectedDayDate={selectedDayDate}
           selectedDayKey={selectedDayKey}
+          prevDayKey={prevDayKey}
+          nextDayKey={nextDayKey}
           monthHeading={monthHeading}
           todayKey={todayKey}
           groupedByDay={groupedByDay}
+          prevDayEvents={prevDayEvents}
           mobileDayEvents={mobileDayEvents}
-          positionedMobileEvents={positionedMobileEvents}
+          nextDayEvents={nextDayEvents}
           startHour={startHour}
           endHour={endHour}
           nowInfo={nowInfo}
@@ -206,6 +267,8 @@ function AgendaInner({
           isDemo={isDemo}
           onPrevWeek={() => setWeekAnchorDate((d) => addDays(d, -7))}
           onNextWeek={() => setWeekAnchorDate((d) => addDays(d, 7))}
+          onPrevDay={handlePrevDay}
+          onNextDay={handleNextDay}
           onGoToday={handleGoToday}
           onOpenSearch={openSearch}
           onSelectDayIndex={setSelectedDayIndex}
@@ -238,14 +301,20 @@ function AgendaInner({
           }}
           onToggleType={toggleType}
           onGoToday={handleGoToday}
-          onPrevRange={() =>
-            setWeekAnchorDate((d) =>
-              addDays(d, desktopMode === "day" ? -1 : -7)
-            )
-          }
-          onNextRange={() =>
-            setWeekAnchorDate((d) => addDays(d, desktopMode === "day" ? 1 : 7))
-          }
+          onPrevRange={() => {
+            if (desktopMode === "day") {
+              handlePrevDay();
+            } else {
+              setWeekAnchorDate((d) => addDays(d, -7));
+            }
+          }}
+          onNextRange={() => {
+            if (desktopMode === "day") {
+              handleNextDay();
+            } else {
+              setWeekAnchorDate((d) => addDays(d, 7));
+            }
+          }}
           onChangeMode={setDesktopMode}
           onExportIcs={handleExportIcs}
           onSelectEvent={onSelectEvent}
@@ -272,6 +341,8 @@ export default function AgendaPage() {
   const [selectedEventId, setSelectedEventId] = useState<string | null>(null);
 
   const [fetchedEvents, setFetchedEvents] = useState<ScheduleEvent[]>([]);
+  const [fetchedPrevWeek, setFetchedPrevWeek] = useState<ScheduleEvent[]>([]);
+  const [fetchedNextWeek, setFetchedNextWeek] = useState<ScheduleEvent[]>([]);
   const [isFetching, setIsFetching] = useState(false);
   const [isRefreshing, setIsRefreshing] = useState(false);
   const [isRevalidating, setIsRevalidating] = useState(false);
@@ -281,6 +352,14 @@ export default function AgendaPage() {
 
   const weekBounds = useMemo(
     () => getWeekBounds(weekAnchorDate),
+    [weekAnchorDate]
+  );
+  const prevWeekBounds = useMemo(
+    () => getWeekBounds(addDays(weekAnchorDate, -7)),
+    [weekAnchorDate]
+  );
+  const nextWeekBounds = useMemo(
+    () => getWeekBounds(addDays(weekAnchorDate, 7)),
     [weekAnchorDate]
   );
 
@@ -373,6 +452,65 @@ export default function AgendaPage() {
     handleAuthError,
   ]);
 
+  // Silently load cached / prefetch adjacent weeks so cross-week day swipes show real courses immediately
+  useEffect(() => {
+    if (isLoading || !isAuthenticated || isDemo || !token) return;
+    let cancelled = false;
+
+    const prevKey = getCacheKey(
+      `agenda_${prevWeekBounds.startMs}_${prevWeekBounds.endMs}`
+    );
+    const nextKey = getCacheKey(
+      `agenda_${nextWeekBounds.startMs}_${nextWeekBounds.endMs}`
+    );
+
+    // Only hit the network for an adjacent week when user is near that boundary & cache is missing
+    const prefetch = async () => {
+      const cachedPrev = getCachedEntry<ScheduleEvent[]>(prevKey);
+      const cachedNext = getCachedEntry<ScheduleEvent[]>(nextKey);
+      if (!cancelled) {
+        setFetchedPrevWeek(cachedPrev?.data ?? []);
+        setFetchedNextWeek(cachedNext?.data ?? []);
+      }
+
+      if (selectedDayIndex <= 1 && !cachedPrev) {
+        try {
+          const res = await fetchWithSWR(prevKey, CACHE_TTL.AGENDA, () =>
+            isenApi.getAgenda(token, prevWeekBounds.startMs, prevWeekBounds.endMs)
+          );
+          if (!cancelled) setFetchedPrevWeek(res.data);
+        } catch {
+          // Silent background prefetch failure is non-fatal
+        }
+      }
+      if (selectedDayIndex >= 5 && !cachedNext) {
+        try {
+          const res = await fetchWithSWR(nextKey, CACHE_TTL.AGENDA, () =>
+            isenApi.getAgenda(token, nextWeekBounds.startMs, nextWeekBounds.endMs)
+          );
+          if (!cancelled) setFetchedNextWeek(res.data);
+        } catch {
+          // Silent background prefetch failure is non-fatal
+        }
+      }
+    };
+
+    void prefetch();
+    return () => {
+      cancelled = true;
+    };
+  }, [
+    isLoading,
+    isAuthenticated,
+    isDemo,
+    token,
+    selectedDayIndex,
+    prevWeekBounds.startMs,
+    prevWeekBounds.endMs,
+    nextWeekBounds.startMs,
+    nextWeekBounds.endMs,
+  ]);
+
   const handleRefreshWeek = useCallback(async () => {
     if (isDemo) return;
     forceRefreshRef.current = true;
@@ -386,6 +524,20 @@ export default function AgendaPage() {
     }
     return fetchedEvents;
   }, [isDemo, weekAnchorDate, fetchedEvents]);
+
+  const prevWeekEvents = useMemo(() => {
+    if (isDemo) {
+      return getDemoAgenda(addDays(weekAnchorDate, -7));
+    }
+    return fetchedPrevWeek;
+  }, [isDemo, weekAnchorDate, fetchedPrevWeek]);
+
+  const nextWeekEvents = useMemo(() => {
+    if (isDemo) {
+      return getDemoAgenda(addDays(weekAnchorDate, 7));
+    }
+    return fetchedNextWeek;
+  }, [isDemo, weekAnchorDate, fetchedNextWeek]);
 
   const groupedByDay = useMemo(() => groupEventsByDay(events), [events]);
 
@@ -412,6 +564,8 @@ export default function AgendaPage() {
         setSelectedDayIndex={setSelectedDayIndex}
         weekBounds={weekBounds}
         events={events}
+        prevWeekEvents={prevWeekEvents}
+        nextWeekEvents={nextWeekEvents}
         isFetching={isFetching}
         isDemo={isDemo}
         error={error}
