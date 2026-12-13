@@ -40,6 +40,7 @@ export const CACHE_TTL = {
   CLASS_NOTATIONS: 30 * 60_000,
   ABSENCES: 30 * 60_000,
   PERSONAL_INFO: 24 * 60 * 60_000,
+  PERSONAL_PHOTO: 24 * 60 * 60_000,
 } as const;
 
 export class IsenApiError extends Error {
@@ -422,6 +423,90 @@ export const isenApi = {
     return request<PersonalInformations>(`/personal-informations${suffix}`, {
       token,
     });
+  },
+
+  /**
+   * Fetches the student's binary profile photo from GET /v1/personal-informations/photo
+   * and returns it as a base64 data URI (ready for <img src> and localStorage SWR cache).
+   * Returns null when WebAurion has no photo (HTTP 404).
+   */
+  getPersonalPhoto(
+    token: string,
+    forceRefresh = false
+  ): Promise<string | null> {
+    const suffix = forceRefresh ? "?refresh=true" : "";
+    const path = `/personal-informations/photo${suffix}`;
+    const dedupeKey = `GET:${path}:${token}`;
+    const existing = inFlightRequests.get(dedupeKey);
+    if (existing) {
+      return existing as Promise<string | null>;
+    }
+
+    const promise = enqueueForToken(token, async () => {
+      const controller = new AbortController();
+      const timeoutId = setTimeout(() => controller.abort(), DEFAULT_TIMEOUT_MS);
+      let res: Response;
+      try {
+        res = await fetch(`${getIsenApiBaseUrl()}${path}`, {
+          method: "GET",
+          headers: { Token: token },
+          signal: controller.signal,
+        });
+      } catch (err) {
+        clearTimeout(timeoutId);
+        if (err instanceof Error && err.name === "AbortError") {
+          throw new IsenApiError(
+            504,
+            "TIMEOUT",
+            "Délai d'attente dépassé lors de la récupération de la photo"
+          );
+        }
+        throw new IsenApiError(
+          0,
+          "NETWORK",
+          err instanceof Error && err.message
+            ? err.message
+            : "Impossible de joindre l'API ISEN"
+        );
+      }
+      clearTimeout(timeoutId);
+
+      if (res.status === 404) {
+        return null;
+      }
+
+      if (!res.ok) {
+        const rawText = await res.text().catch(() => "");
+        const parsed = safeParseJson(rawText);
+        throw mapStatusToError(
+          res.status,
+          parsed.ok ? parsed.value : null,
+          rawText
+        );
+      }
+
+      const contentType =
+        res.headers.get("content-type")?.split(";")[0]?.trim() || "image/jpeg";
+      const buffer = await res.arrayBuffer();
+      const bytes = new Uint8Array(buffer);
+      if (bytes.length === 0) return null;
+
+      let binary = "";
+      const chunkSize = 0x8000;
+      for (let i = 0; i < bytes.length; i += chunkSize) {
+        binary += String.fromCharCode(...bytes.subarray(i, i + chunkSize));
+      }
+      const base64 = btoa(binary);
+      return `data:${contentType};base64,${base64}`;
+    });
+
+    inFlightRequests.set(dedupeKey, promise);
+    promise.finally(() => {
+      if (inFlightRequests.get(dedupeKey) === promise) {
+        inFlightRequests.delete(dedupeKey);
+      }
+    });
+    return promise;
   },
 };
 

@@ -12,7 +12,7 @@ import {
   Download,
   Lock,
 } from "lucide-react";
-import { AppShell } from "@/components/layout/AppShell";
+import { AppShell, useShellActions } from "@/components/layout/AppShell";
 import { EntMark, UserAvatar } from "@/components/ui/BrandLogo";
 import { SegmentedControl } from "@/components/ui/SegmentedControl";
 import {
@@ -58,6 +58,23 @@ import type {
   PersonalInformations,
   ScheduleEvent,
 } from "@/types/isen";
+
+function ProfileBannerAvatar({
+  infoPhoto,
+  fullName,
+}: {
+  infoPhoto?: string | null;
+  fullName: string;
+}) {
+  const { profilePhoto } = useShellActions();
+  return (
+    <UserAvatar
+      size={64}
+      src={infoPhoto || profilePhoto}
+      alt={`Photo de ${fullName}`}
+    />
+  );
+}
 
 export default function ProfilPage() {
   const router = useRouter();
@@ -350,7 +367,10 @@ export default function ProfilPage() {
         ) : (
           <section className="surface-card overflow-hidden rounded-[12px]">
             <div className="flex flex-wrap items-center gap-4 p-4 md:p-5">
-              <UserAvatar size={64} />
+              <ProfileBannerAvatar
+                infoPhoto={info?.photo}
+                fullName={fullName}
+              />
               <div className="min-w-[200px] flex-1">
                 <div className="flex flex-wrap items-center gap-2.5">
                   <h2 className="text-[22px] font-semibold text-[var(--text-primary)] md:text-[24px] md:font-bold [overflow-wrap:anywhere]">

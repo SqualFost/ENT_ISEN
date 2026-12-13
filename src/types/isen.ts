@@ -134,6 +134,8 @@ export interface PersonalInformations {
   haveAcknowledgeGlobalRules: boolean | null;
   haveAcknowledgeStudentLifeCharter: boolean | null;
   canIsenUsePersonalImage: boolean | null;
+  /** Optional profile photo data URI (data:image/...;base64,...) returned by API_ISEN */
+  photo?: string | null;
 }
 
 // structures_notes types (from Tony83400/CalculNotesIsen)

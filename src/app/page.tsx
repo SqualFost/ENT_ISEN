@@ -64,7 +64,7 @@ function DashboardContent({
   onRetry: () => void;
   onSelectEvent: (id: string) => void;
 }) {
-  const { openSearch, triggerRefresh, isRefreshing, lastSyncLabel } =
+  const { openSearch, triggerRefresh, isRefreshing, lastSyncLabel, profilePhoto } =
     useShellActions();
   const isDesktop = useMediaQuery("(min-width: 768px)");
   const [nowMs, setNowMs] = useState<number>(() => Date.now());
@@ -246,6 +246,7 @@ function DashboardContent({
       {!isDesktop ? (
         <MobileDashboard
           firstName={firstName}
+          profilePhoto={data.personalInfo?.photo || profilePhoto}
           todayFormatted={todayFormatted}
           isFetching={isFetching}
           isRefreshing={isRefreshing}

@@ -27,7 +27,13 @@ import { useTheme } from "@/context/ThemeContext";
 import { useAuth } from "@/context/AuthContext";
 import { BrandLogo, EntMark, UserAvatar } from "@/components/ui/BrandLogo";
 import { GlobalSearchModal } from "@/components/layout/GlobalSearchModal";
-import { getCacheKey, getCachedEntry } from "@/lib/isen-api";
+import {
+  CACHE_TTL,
+  fetchWithSWR,
+  getCacheKey,
+  getCachedEntry,
+  isenApi,
+} from "@/lib/isen-api";
 import { DEMO_NOTATIONS, DEMO_PERSONAL_INFORMATIONS } from "@/lib/demo-data";
 import { autoDetectCursus } from "@/lib/grades-engine";
 import { useSavedCursus } from "@/lib/cursus-storage";
@@ -39,6 +45,7 @@ export interface ShellContextValue {
   isRefreshing: boolean;
   isOnline: boolean;
   lastSyncLabel: string;
+  profilePhoto: string | null;
 }
 
 const ShellContext = createContext<ShellContextValue>({
@@ -47,6 +54,7 @@ const ShellContext = createContext<ShellContextValue>({
   isRefreshing: false,
   isOnline: true,
   lastSyncLabel: "Synchronisé",
+  profilePhoto: null,
 });
 
 export function useShellActions(): ShellContextValue {
@@ -98,6 +106,7 @@ export function AppShell({
   const router = useRouter();
   const { toggleTheme } = useTheme();
   const {
+    token,
     isDemo: authIsDemo,
     isAuthenticated,
     isLoading,
@@ -105,6 +114,7 @@ export function AppShell({
     lastUpdated,
   } = useAuth();
   const savedCursus = useSavedCursus();
+  const [fetchedPhoto, setFetchedPhoto] = useState<string | null>(null);
 
   const [localRefreshing, setLocalRefreshing] = useState(false);
   const [refreshError, setRefreshError] = useState<string | null>(null);
@@ -192,6 +202,66 @@ export function AppShell({
     };
   }, [effectiveIsDemo, savedCursus]);
 
+  // Load student profile photo via SWR (using personal_info.photo if already cached, else /v1/personal-informations/photo)
+  useEffect(() => {
+    if (isLoading || !isAuthenticated || effectiveIsDemo || !token) return;
+
+    let cancelled = false;
+    const loadPhoto = async () => {
+      const cachedInfo = getCachedEntry<PersonalInformations>(
+        getCacheKey("personal_info")
+      )?.data;
+      if (cachedInfo?.photo) {
+        if (!cancelled) setFetchedPhoto(cachedInfo.photo);
+        return;
+      }
+
+      const photoKey = getCacheKey("personal_photo");
+      const cachedPhoto = getCachedEntry<string | null>(photoKey);
+      if (cachedPhoto && !cancelled) {
+        setFetchedPhoto(cachedPhoto.data);
+      }
+
+      try {
+        const res = await fetchWithSWR(
+          photoKey,
+          CACHE_TTL.PERSONAL_PHOTO,
+          () => isenApi.getPersonalPhoto(token),
+          {
+            onRevalidate: ({ data, changed }) => {
+              if (!cancelled && changed) setFetchedPhoto(data);
+            },
+          }
+        );
+        if (!cancelled && !cachedPhoto) {
+          setFetchedPhoto(res.data);
+        }
+      } catch {
+        // Non-fatal: silhouette avatar fallback remains displayed
+      }
+    };
+
+    void loadPhoto();
+    return () => {
+      cancelled = true;
+    };
+  }, [
+    isLoading,
+    isAuthenticated,
+    effectiveIsDemo,
+    token,
+    lastUpdated.personalInfo,
+  ]);
+
+  const profilePhoto = useMemo(() => {
+    if (effectiveIsDemo) return DEMO_PERSONAL_INFORMATIONS.photo ?? null;
+    if (fetchedPhoto) return fetchedPhoto;
+    const cachedInfo = getCachedEntry<PersonalInformations>(
+      getCacheKey("personal_info")
+    )?.data;
+    return cachedInfo?.photo ?? null;
+  }, [effectiveIsDemo, fetchedPhoto]);
+
   const lastSyncLabel = useMemo(
     () => formatRelativeSync(lastUpdated),
     [lastUpdated]
@@ -204,8 +274,9 @@ export function AppShell({
       isRefreshing: spinning,
       isOnline,
       lastSyncLabel,
+      profilePhoto,
     }),
-    [triggerRefresh, spinning, isOnline, lastSyncLabel]
+    [triggerRefresh, spinning, isOnline, lastSyncLabel, profilePhoto]
   );
 
   if (isLoginRoute) {
@@ -287,7 +358,11 @@ export function AppShell({
               href="/profil"
               className="flex min-w-0 flex-1 items-center gap-2.5 rounded-lg transition-opacity hover:opacity-85"
             >
-              <UserAvatar size={32} />
+              <UserAvatar
+                size={32}
+                src={profilePhoto}
+                alt={sidebarIdentity.name}
+              />
               <div className="min-w-0 flex-1 leading-[1.3]">
                 <p className="truncate text-[13px] font-semibold text-[var(--text-primary)]">
                   {sidebarIdentity.name}

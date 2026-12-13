@@ -1,4 +1,6 @@
-import React from "react";
+"use client";
+
+import React, { useState } from "react";
 
 export function EntMark({
   size = 30,
@@ -78,26 +80,46 @@ export function BrandLogo({
 
 export function UserAvatar({
   size = 44,
+  src,
+  alt = "Photo de profil",
   className = "",
 }: {
   size?: number;
+  src?: string | null;
+  alt?: string;
   className?: string;
 }) {
+  const [failedSrc, setFailedSrc] = useState<string | null>(null);
+  const trimmedSrc = typeof src === "string" ? src.trim() : "";
+  const showImage = Boolean(trimmedSrc) && failedSrc !== trimmedSrc;
+
   return (
     <span
-      aria-hidden="true"
+      aria-hidden={!showImage}
       style={{ width: size, height: size }}
       className={`block shrink-0 overflow-hidden rounded-full bg-[#B8B8BE] dark:bg-[#5A5A5F] ${className}`}
     >
-      <svg
-        width="100%"
-        height="100%"
-        viewBox="0 0 24 24"
-        className="block fill-white"
-      >
-        <circle cx="12" cy="9.4" r="4.3" />
-        <ellipse cx="12" cy="22.6" rx="8.4" ry="7.2" />
-      </svg>
+      {showImage ? (
+        // eslint-disable-next-line @next/next/no-img-element
+        <img
+          src={trimmedSrc}
+          alt={alt}
+          width={size}
+          height={size}
+          onError={() => setFailedSrc(trimmedSrc)}
+          className="block h-full w-full object-cover object-top"
+        />
+      ) : (
+        <svg
+          width="100%"
+          height="100%"
+          viewBox="0 0 24 24"
+          className="block fill-white"
+        >
+          <circle cx="12" cy="9.4" r="4.3" />
+          <ellipse cx="12" cy="22.6" rx="8.4" ry="7.2" />
+        </svg>
+      )}
     </span>
   );
 }

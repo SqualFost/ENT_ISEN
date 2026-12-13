@@ -34,6 +34,7 @@ import {
 
 export function MobileDashboard({
   firstName,
+  profilePhoto,
   todayFormatted,
   isFetching,
   isRefreshing,
@@ -49,6 +50,7 @@ export function MobileDashboard({
   onSelectEvent,
 }: {
   firstName: string;
+  profilePhoto?: string | null;
   todayFormatted: string;
   isFetching: boolean;
   isRefreshing: boolean;
@@ -74,7 +76,11 @@ export function MobileDashboard({
           aria-label="Mon profil"
           className="flex min-w-0 items-center gap-2.5 rounded-full"
         >
-          <UserAvatar size={44} />
+          <UserAvatar
+            size={44}
+            src={profilePhoto}
+            alt={firstName ? `Photo de ${firstName}` : "Photo de profil"}
+          />
           <div className="min-w-0">
             <div className="truncate text-[16px] font-semibold leading-tight text-[var(--text-primary)]">
               {firstName ? `Bonjour ${firstName}` : "Bonjour"}

@@ -659,4 +659,34 @@ describe("isenApi", () => {
       ]);
     });
   });
+
+  describe("getPersonalPhoto", () => {
+    it("fetches binary image from /personal-informations/photo and returns a base64 data URI", async () => {
+      const sampleBytes = new Uint8Array([0xff, 0xd8, 0xff, 0xe0]);
+      mockFetch.mockResolvedValueOnce(
+        new Response(sampleBytes, {
+          status: 200,
+          headers: { "Content-Type": "image/jpeg" },
+        })
+      );
+
+      const uri = await isenApi.getPersonalPhoto("tok-photo");
+      expect(uri).toBe("data:image/jpeg;base64,/9j/4A==");
+      expect(mockFetch).toHaveBeenCalledWith(
+        expect.stringContaining("/personal-informations/photo"),
+        expect.objectContaining({
+          method: "GET",
+          headers: { Token: "tok-photo" },
+        })
+      );
+    });
+
+    it("returns null on HTTP 404 when no profile photo exists on WebAurion", async () => {
+      mockFetch.mockResolvedValueOnce(
+        new Response(JSON.stringify({ error: "not found" }), { status: 404 })
+      );
+
+      await expect(isenApi.getPersonalPhoto("tok-photo")).resolves.toBeNull();
+    });
+  });
 });
