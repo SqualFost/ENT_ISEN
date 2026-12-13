@@ -11,6 +11,8 @@ import {
   RotateCcw,
   Download,
   Lock,
+  MessageSquarePlus,
+  Bug,
 } from "lucide-react";
 import { AppShell, useShellActions } from "@/components/layout/AppShell";
 import { EntMark, UserAvatar } from "@/components/ui/BrandLogo";
@@ -73,6 +75,68 @@ function ProfileBannerAvatar({
       src={infoPhoto || profilePhoto}
       alt={`Photo de ${fullName}`}
     />
+  );
+}
+
+function ProfileSuggestionSection() {
+  const { openSuggestions } = useShellActions();
+  return (
+    <section
+      aria-label="Suggestions et retours"
+      className="flex flex-col gap-3 md:flex-row md:gap-6 md:py-7"
+    >
+      <div className="px-2 md:w-[280px] md:shrink-0 md:px-0">
+        <h2 className="text-[15px] font-semibold text-[var(--text-primary)] md:text-[14px]">
+          Suggestions
+        </h2>
+        <p className="mt-0.5 text-[13px] leading-[1.5] text-[var(--text-secondary)]">
+          Une idée de fonctionnalité ou un bug ? Envoie ton retour directement
+          depuis l&apos;ENT.
+        </p>
+      </div>
+      <div className="min-w-0 flex-1">
+        <div className="surface-card overflow-hidden rounded-[12px]">
+          <div className="flex flex-wrap items-center justify-between gap-3 px-4 py-3.5">
+            <div className="min-w-[180px] flex-1">
+              <div className="text-[14px] font-medium text-[var(--text-primary)]">
+                Proposer une amélioration
+              </div>
+              <div className="mt-0.5 text-[13px] text-[var(--text-secondary)]">
+                Partage une idée ou un retour d&apos;expérience sur l&apos;ENT.
+              </div>
+            </div>
+            <button
+              type="button"
+              onClick={() => openSuggestions("suggestion")}
+              className="inline-flex h-[34px] items-center gap-1.5 rounded-[8px] bg-[#E70021] px-3 text-[13px] font-semibold text-white transition-colors hover:bg-[var(--tint-hover)] cursor-pointer"
+            >
+              <MessageSquarePlus className="h-3.5 w-3.5" />
+              <span>Proposer une idée</span>
+            </button>
+          </div>
+
+          <div className="flex flex-wrap items-center justify-between gap-3 border-t border-[var(--border-subtle)]/70 px-4 py-3.5">
+            <div className="min-w-[180px] flex-1">
+              <div className="text-[14px] font-medium text-[var(--text-primary)]">
+                Signaler un problème
+              </div>
+              <div className="mt-0.5 text-[13px] text-[var(--text-secondary)]">
+                Un bug d&apos;affichage, de notes ou d&apos;agenda ? Envoie-nous
+                le détail.
+              </div>
+            </div>
+            <button
+              type="button"
+              onClick={() => openSuggestions("bug")}
+              className="inline-flex h-[34px] items-center gap-1.5 rounded-[8px] border border-[var(--border-desktop)] bg-[var(--bg-surface)] px-3 text-[13px] font-medium text-[var(--text-primary)] transition-colors hover:bg-[var(--bg-elevated)] cursor-pointer"
+            >
+              <Bug className="h-3.5 w-3.5 text-[var(--text-secondary)]" />
+              <span>Signaler un bug</span>
+            </button>
+          </div>
+        </div>
+      </div>
+    </section>
   );
 }
 
@@ -493,57 +557,8 @@ export default function ProfilPage() {
             </div>
           </section>
 
-          {/* 2. Personal Info: Mobile Tabs (< md) vs Desktop Stacked (>= md) */}
-          {normalized &&
-            (!isDesktop ? (
-              <div className="space-y-4">
-                <SegmentedControl
-                  ariaLabel="Sections du profil"
-                  value={mobileTab}
-                  onChange={setMobileTab}
-                  options={[
-                    { value: "general", label: "Informations générales" },
-                    { value: "complement", label: "Complément" },
-                  ]}
-                />
-                {mobileTab === "general" ? (
-                  <GeneralInfoCards normalized={normalized} />
-                ) : (
-                  <ComplementInfoCards normalized={normalized} />
-                )}
-              </div>
-            ) : (
-              <>
-                <section className="flex gap-6 py-7">
-                  <div className="w-[280px] shrink-0">
-                    <h2 className="text-[14px] font-semibold text-[var(--text-primary)]">
-                      Informations générales
-                    </h2>
-                    <p className="mt-1 text-[13px] leading-[1.5] text-[var(--text-secondary)]">
-                      Issues de WebAurion. Pour toute correction, contacte la
-                      scolarité.
-                    </p>
-                  </div>
-                  <div className="min-w-0 flex-1">
-                    <GeneralInfoCards normalized={normalized} />
-                  </div>
-                </section>
-
-                <section className="flex gap-6 py-7">
-                  <div className="w-[280px] shrink-0">
-                    <h2 className="text-[14px] font-semibold text-[var(--text-primary)]">
-                      Complément
-                    </h2>
-                    <p className="mt-1 text-[13px] leading-[1.5] text-[var(--text-secondary)]">
-                      Baccalauréat, diplôme, responsables légaux et chartes.
-                    </p>
-                  </div>
-                  <div className="min-w-0 flex-1">
-                    <ComplementInfoCards normalized={normalized} />
-                  </div>
-                </section>
-              </>
-            ))}
+          {/* 2. Suggestions & Retours */}
+          <ProfileSuggestionSection />
 
           {/* 3. Préférences (Apparence + Calendrier .ics) */}
           <section
@@ -660,7 +675,59 @@ export default function ProfilPage() {
             </div>
           </section>
 
-          {/* 5. Session / Déconnexion */}
+          {/* 5. Informations personnelles (+ Complément) */}
+          {normalized &&
+            (!isDesktop ? (
+              <div className="space-y-4">
+                <SegmentedControl
+                  ariaLabel="Sections du profil"
+                  value={mobileTab}
+                  onChange={setMobileTab}
+                  options={[
+                    { value: "general", label: "Informations générales" },
+                    { value: "complement", label: "Complément" },
+                  ]}
+                />
+                {mobileTab === "general" ? (
+                  <GeneralInfoCards normalized={normalized} />
+                ) : (
+                  <ComplementInfoCards normalized={normalized} />
+                )}
+              </div>
+            ) : (
+              <>
+                <section className="flex gap-6 py-7">
+                  <div className="w-[280px] shrink-0">
+                    <h2 className="text-[14px] font-semibold text-[var(--text-primary)]">
+                      Informations générales
+                    </h2>
+                    <p className="mt-1 text-[13px] leading-[1.5] text-[var(--text-secondary)]">
+                      Issues de WebAurion. Pour toute correction, contacte la
+                      scolarité.
+                    </p>
+                  </div>
+                  <div className="min-w-0 flex-1">
+                    <GeneralInfoCards normalized={normalized} />
+                  </div>
+                </section>
+
+                <section className="flex gap-6 py-7">
+                  <div className="w-[280px] shrink-0">
+                    <h2 className="text-[14px] font-semibold text-[var(--text-primary)]">
+                      Complément
+                    </h2>
+                    <p className="mt-1 text-[13px] leading-[1.5] text-[var(--text-secondary)]">
+                      Baccalauréat, diplôme, responsables légaux et chartes.
+                    </p>
+                  </div>
+                  <div className="min-w-0 flex-1">
+                    <ComplementInfoCards normalized={normalized} />
+                  </div>
+                </section>
+              </>
+            ))}
+
+          {/* 6. Session / Déconnexion tout en bas */}
           <section
             aria-label="Session"
             className="flex flex-col gap-3 md:flex-row md:gap-6 md:py-7"

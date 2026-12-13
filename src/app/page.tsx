@@ -64,8 +64,14 @@ function DashboardContent({
   onRetry: () => void;
   onSelectEvent: (id: string) => void;
 }) {
-  const { openSearch, triggerRefresh, isRefreshing, lastSyncLabel, profilePhoto } =
-    useShellActions();
+  const {
+    openSearch,
+    openSuggestions,
+    triggerRefresh,
+    isRefreshing,
+    lastSyncLabel,
+    profilePhoto,
+  } = useShellActions();
   const isDesktop = useMediaQuery("(min-width: 768px)");
   const [nowMs, setNowMs] = useState<number>(() => Date.now());
 
@@ -258,6 +264,7 @@ function DashboardContent({
           recentGrades={recentGrades}
           laterTodayCourses={laterTodayCourses}
           onOpenSearch={openSearch}
+          onOpenSuggestions={() => openSuggestions("suggestion")}
           onRefresh={() => void triggerRefresh()}
           onSelectEvent={onSelectEvent}
         />

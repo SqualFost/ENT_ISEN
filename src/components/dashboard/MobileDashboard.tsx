@@ -12,6 +12,7 @@ import {
   Clock,
   GraduationCap,
   MapPin,
+  MessageSquarePlus,
   RefreshCw,
   Search,
 } from "lucide-react";
@@ -46,6 +47,7 @@ export function MobileDashboard({
   recentGrades,
   laterTodayCourses,
   onOpenSearch,
+  onOpenSuggestions,
   onRefresh,
   onSelectEvent,
 }: {
@@ -62,6 +64,7 @@ export function MobileDashboard({
   recentGrades: RecentGradeItem[];
   laterTodayCourses: ParsedScheduleEvent[];
   onOpenSearch: () => void;
+  onOpenSuggestions: () => void;
   onRefresh: () => void;
   onSelectEvent: (id: string) => void;
 }) {
@@ -403,6 +406,29 @@ export function MobileDashboard({
           </div>
         </div>
       )}
+
+      {/* Suggestions & Retours Pill Card */}
+      <button
+        type="button"
+        onClick={onOpenSuggestions}
+        className="flex w-full items-center gap-3 rounded-[16px] bg-[var(--bg-surface)] px-4 py-3 text-left text-[var(--text-primary)] transition-opacity active:opacity-80 cursor-pointer"
+      >
+        <span
+          aria-hidden="true"
+          className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-[var(--status-danger-soft)] text-[var(--tint-text)]"
+        >
+          <MessageSquarePlus className="h-[18px] w-[18px]" />
+        </span>
+        <div className="min-w-0 flex-1">
+          <div className="text-[15px] font-semibold">
+            Une idée ou un bug ?
+          </div>
+          <div className="mt-0.5 truncate text-[13px] text-[var(--text-secondary)]">
+            Envoyer une suggestion directement depuis l&apos;ENT
+          </div>
+        </div>
+        <ChevronRight className="h-[18px] w-[18px] shrink-0 text-[var(--text-tertiary)]" />
+      </button>
     </div>
   );
 }

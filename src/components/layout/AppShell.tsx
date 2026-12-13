@@ -22,11 +22,16 @@ import {
   AlertCircle,
   WifiOff,
   X,
+  MessageSquarePlus,
 } from "lucide-react";
 import { useTheme } from "@/context/ThemeContext";
 import { useAuth } from "@/context/AuthContext";
 import { BrandLogo, EntMark, UserAvatar } from "@/components/ui/BrandLogo";
 import { GlobalSearchModal } from "@/components/layout/GlobalSearchModal";
+import {
+  SuggestionModal,
+  type FeedbackKind,
+} from "@/components/layout/SuggestionModal";
 import {
   CACHE_TTL,
   fetchWithSWR,
@@ -41,6 +46,7 @@ import type { Notation, PersonalInformations } from "@/types/isen";
 
 export interface ShellContextValue {
   openSearch: () => void;
+  openSuggestions: (kind?: FeedbackKind) => void;
   triggerRefresh: () => Promise<void>;
   isRefreshing: boolean;
   isOnline: boolean;
@@ -50,6 +56,7 @@ export interface ShellContextValue {
 
 const ShellContext = createContext<ShellContextValue>({
   openSearch: () => {},
+  openSuggestions: () => {},
   triggerRefresh: async () => {},
   isRefreshing: false,
   isOnline: true,
@@ -115,6 +122,14 @@ export function AppShell({
   } = useAuth();
   const savedCursus = useSavedCursus();
   const [fetchedPhoto, setFetchedPhoto] = useState<string | null>(null);
+  const [suggestionState, setSuggestionState] = useState<{
+    open: boolean;
+    kind: FeedbackKind;
+  }>({ open: false, kind: "suggestion" });
+
+  const openSuggestions = useCallback((kind: FeedbackKind = "suggestion") => {
+    setSuggestionState({ open: true, kind });
+  }, []);
 
   const [localRefreshing, setLocalRefreshing] = useState(false);
   const [refreshError, setRefreshError] = useState<string | null>(null);
@@ -270,13 +285,14 @@ export function AppShell({
   const shellCtx = useMemo<ShellContextValue>(
     () => ({
       openSearch: () => setSearchOpen(true),
+      openSuggestions,
       triggerRefresh,
       isRefreshing: spinning,
       isOnline,
       lastSyncLabel,
       profilePhoto,
     }),
-    [triggerRefresh, spinning, isOnline, lastSyncLabel, profilePhoto]
+    [openSuggestions, triggerRefresh, spinning, isOnline, lastSyncLabel, profilePhoto]
   );
 
   if (isLoginRoute) {
@@ -352,8 +368,21 @@ export function AppShell({
             })}
           </nav>
 
-          {/* Sidebar Footer: Student + Theme Toggle */}
-          <div className="mt-auto flex items-center gap-2.5 border-t border-[var(--border-desktop)] px-1.5 pt-2.5 pb-1">
+          {/* Quick Suggestion Trigger + Sidebar Footer */}
+          <div className="mt-auto flex flex-col gap-2">
+            <button
+              type="button"
+              onClick={() => openSuggestions("suggestion")}
+              className="flex h-[34px] w-full items-center gap-2.5 rounded-[8px] px-2.5 text-left text-[13px] font-medium text-[var(--text-secondary)] transition-colors hover:bg-[var(--bg-nav-active)]/60 hover:text-[var(--text-primary)] cursor-pointer"
+            >
+              <MessageSquarePlus
+                className="h-[17px] w-[17px] shrink-0"
+                strokeWidth={1.8}
+              />
+              <span>Suggestions</span>
+            </button>
+
+            <div className="flex items-center gap-2.5 border-t border-[var(--border-desktop)] px-1.5 pt-2.5 pb-1">
             <Link
               href="/profil"
               className="flex min-w-0 flex-1 items-center gap-2.5 rounded-lg transition-opacity hover:opacity-85"
@@ -382,6 +411,7 @@ export function AppShell({
               <Sun className="hidden h-[17px] w-[17px] dark:inline" />
               <Moon className="inline h-[17px] w-[17px] dark:hidden" />
             </button>
+          </div>
           </div>
         </aside>
 
@@ -498,6 +528,15 @@ export function AppShell({
         <GlobalSearchModal
           open={searchOpen}
           onClose={() => setSearchOpen(false)}
+        />
+
+        <SuggestionModal
+          open={suggestionState.open}
+          initialKind={suggestionState.kind}
+          currentPathname={pathname}
+          onClose={() =>
+            setSuggestionState((prev) => ({ ...prev, open: false }))
+          }
         />
       </div>
     </ShellContext.Provider>
