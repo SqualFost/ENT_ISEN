@@ -6,6 +6,7 @@ import {
   Search,
   DoorOpen,
   BookOpen,
+  BookMarked,
   User,
   Clock,
   GraduationCap,
@@ -19,11 +20,19 @@ import {
   getDemoAgenda,
 } from "@/lib/demo-data";
 import { parseScheduleEvents } from "@/lib/agenda-parser";
+import { useSavedCursus } from "@/lib/cursus-storage";
+import { autoDetectCursus } from "@/lib/grades-engine";
+import {
+  DEMO_ANNALES,
+  DOC_TYPE_META,
+  type AnnaleItem,
+} from "@/lib/annales-types";
+import { createCursusSubjectMatcher } from "@/lib/annales-curriculum";
 import type { Absence, Notation, ScheduleEvent } from "@/types/isen";
 
 interface SearchResultItem {
   id: string;
-  group: "Salles" | "Cours" | "Enseignants" | "Notes" | "Absences";
+  group: "Salles" | "Cours" | "Enseignants" | "Notes" | "Annales" | "Absences";
   title: string;
   subtitle: string;
   href: string;
@@ -72,8 +81,53 @@ export function GlobalSearchModal({
 }) {
   const router = useRouter();
   const { isDemo } = useAuth();
+  const savedCursus = useSavedCursus();
   const [query, setQuery] = useState("");
+  const [remoteAnnales, setRemoteAnnales] = useState<AnnaleItem[]>([]);
+  const loadedAnnalesKeyRef = useRef<string>("");
   const inputRef = useRef<HTMLInputElement | null>(null);
+
+  const activeCursus = useMemo(() => {
+    if (savedCursus) return savedCursus;
+    if (isDemo) return autoDetectCursus(DEMO_NOTATIONS);
+    const cachedNotations =
+      getCachedEntry<Notation[]>(getCacheKey("notations"))?.data ?? [];
+    return autoDetectCursus(cachedNotations);
+  }, [savedCursus, isDemo]);
+
+  const studentYear = activeCursus?.year ?? "ISEN4";
+  const studentMajor = activeCursus?.major ?? "DEV_LOGICIEL";
+
+  useEffect(() => {
+    if (!open || isDemo) return;
+    const key = `${studentYear}:${studentMajor}`;
+    if (loadedAnnalesKeyRef.current === key) return;
+
+    let cancelled = false;
+    const fetchAnnales = async () => {
+      try {
+        const res = await fetch(
+          `/api/annales?year=${encodeURIComponent(studentYear)}&major=${encodeURIComponent(studentMajor)}`,
+          { cache: "no-store" }
+        );
+        if (!res.ok) return;
+        const data = (await res.json().catch(() => ({}))) as {
+          items?: AnnaleItem[];
+        };
+        if (!cancelled && Array.isArray(data.items)) {
+          loadedAnnalesKeyRef.current = key;
+          setRemoteAnnales(data.items);
+        }
+      } catch {
+        // Non-fatal: global search still works for agenda, notes & absences
+      }
+    };
+
+    void fetchAnnales();
+    return () => {
+      cancelled = true;
+    };
+  }, [open, isDemo, studentYear, studentMajor]);
 
   useEffect(() => {
     if (!open) return;
@@ -181,6 +235,34 @@ export function GlobalSearchModal({
       });
     }
 
+    // Annales
+    const annalesList: AnnaleItem[] = isDemo
+      ? DEMO_ANNALES.filter((a) =>
+          createCursusSubjectMatcher(studentYear, studentMajor).matches(a)
+        )
+      : remoteAnnales;
+
+    for (const annale of annalesList) {
+      const docMeta = DOC_TYPE_META[annale.doc_type];
+      items.push({
+        id: `annale-${annale.id}`,
+        group: "Annales",
+        title: annale.title,
+        subtitle: [
+          docMeta.shortLabel,
+          annale.subject,
+          annale.semester,
+          annale.academic_year,
+        ]
+          .filter(Boolean)
+          .join(" · "),
+        href: `/annales?q=${encodeURIComponent(annale.title)}`,
+        searchText: normalizeText(
+          `annale partiel ${annale.title} ${annale.subject} ${docMeta.label} ${annale.semester} ${annale.academic_year} ${annale.author_display}`
+        ),
+      });
+    }
+
     // Absences
     for (let i = 0; i < rawAbsences.length; i++) {
       const abs = rawAbsences[i];
@@ -201,7 +283,7 @@ export function GlobalSearchModal({
     }
 
     return items;
-  }, [open, isDemo]);
+  }, [open, isDemo, studentYear, studentMajor, remoteAnnales]);
 
   const groupedResults = useMemo(() => {
     const q = normalizeText(query);
@@ -216,6 +298,7 @@ export function GlobalSearchModal({
       "Cours",
       "Enseignants",
       "Notes",
+      "Annales",
       "Absences",
     ];
     return order
@@ -244,6 +327,8 @@ export function GlobalSearchModal({
         return <User className="h-[18px] w-[18px]" />;
       case "Notes":
         return <GraduationCap className="h-[18px] w-[18px]" />;
+      case "Annales":
+        return <BookMarked className="h-[18px] w-[18px]" />;
       case "Absences":
         return <Clock className="h-[18px] w-[18px]" />;
     }
@@ -274,7 +359,7 @@ export function GlobalSearchModal({
               type="search"
               value={query}
               onChange={(e) => setQuery(e.target.value)}
-              placeholder="Prof, salle, cours, note…"
+              placeholder="Prof, salle, cours, note, annale…"
               className="h-full min-w-0 flex-1 border-0 bg-transparent text-[17px] text-[var(--text-primary)] placeholder:text-[var(--text-secondary)] focus:outline-none md:text-[15px]"
             />
             {query && (
@@ -302,7 +387,8 @@ export function GlobalSearchModal({
         <div className="noscroll flex-1 space-y-4 overflow-y-auto px-4 pb-8 md:p-4">
           {query.trim().length === 0 ? (
             <p className="px-2 pt-1 text-[13px] text-[var(--text-secondary)]">
-              Essaie un nom de prof, une salle, une matière ou une note.
+              Essaie un nom de prof, une salle, une matière, une note ou une
+              annale.
             </p>
           ) : groupedResults.length === 0 ? (
             <div className="flex flex-col items-center gap-1.5 py-12 text-center">

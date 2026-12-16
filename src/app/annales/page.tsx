@@ -83,7 +83,10 @@ export default function AnnalesPage() {
   const [selectedDocType, setSelectedDocType] = useState<"" | AnnaleDocType>(
     ""
   );
-  const [searchQuery, setSearchQuery] = useState("");
+  const [searchQuery, setSearchQuery] = useState(() => {
+    if (typeof window === "undefined") return "";
+    return new URLSearchParams(window.location.search).get("q") ?? "";
+  });
   const [uploadOpen, setUploadOpen] = useState(false);
 
   const items = useMemo(() => {
