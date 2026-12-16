@@ -42,7 +42,11 @@ import {
   getDemoAgenda,
 } from "@/lib/demo-data";
 import { parseScheduleEvents } from "@/lib/agenda-parser";
-import { downloadIcsFile } from "@/lib/ics-export";
+import {
+  buildWebAurionIcsUrls,
+  downloadIcsFile,
+  getStoredWebAurionUsername,
+} from "@/lib/ics-export";
 import { useMediaQuery } from "@/lib/use-media-query";
 import {
   getMajors,
@@ -395,6 +399,18 @@ export default function ProfilPage() {
         .join(" ")
     : "Étudiant ISEN";
 
+  const isenEmail = useMemo(() => {
+    const resolved = buildWebAurionIcsUrls({
+      username: isDemo ? null : getStoredWebAurionUsername(),
+      firstName: info?.firstName,
+      lastName: info?.name,
+    });
+    if (resolved?.slug) {
+      return `${resolved.slug}@isen.yncrea.fr`;
+    }
+    return normalized?.contacts.personalEmails[0] ?? "";
+  }, [isDemo, info?.firstName, info?.name, normalized]);
+
   return (
     <AppShell title="Profil" isRefreshing={isRevalidating}>
       <div className="mx-auto max-w-[1040px] space-y-6">
@@ -451,9 +467,9 @@ export default function ProfilPage() {
                 <p className="mt-0.5 text-[14px] text-[var(--text-secondary)]">
                   {activeSelection.year}, {activeSelection.major}
                 </p>
-                {normalized?.contacts.personalEmails[0] && (
+                {isenEmail && (
                   <p className="mt-0.5 truncate text-[13px] text-[var(--text-secondary)]">
-                    {normalized.contacts.personalEmails[0]}
+                    {isenEmail}
                   </p>
                 )}
               </div>
