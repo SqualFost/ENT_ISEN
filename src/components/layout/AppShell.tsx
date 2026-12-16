@@ -23,6 +23,7 @@ import {
   WifiOff,
   X,
   MessageSquarePlus,
+  BookMarked,
 } from "lucide-react";
 import { useTheme } from "@/context/ThemeContext";
 import { useAuth } from "@/context/AuthContext";
@@ -83,10 +84,19 @@ interface NavItem {
   icon: React.ComponentType<{ className?: string; strokeWidth?: number }>;
 }
 
-const NAV_ITEMS: NavItem[] = [
+const MOBILE_NAV_ITEMS: NavItem[] = [
   { href: "/", label: "Accueil", icon: Home },
   { href: "/agenda", label: "Agenda", icon: Calendar },
   { href: "/notes", label: "Notes", icon: GraduationCap },
+  { href: "/absences", label: "Absences", icon: Clock },
+  { href: "/profil", label: "Profil", icon: User },
+];
+
+const DESKTOP_NAV_ITEMS: NavItem[] = [
+  { href: "/", label: "Accueil", icon: Home },
+  { href: "/agenda", label: "Agenda", icon: Calendar },
+  { href: "/notes", label: "Notes", icon: GraduationCap },
+  { href: "/annales", label: "Annales", icon: BookMarked },
   { href: "/absences", label: "Absences", icon: Clock },
   { href: "/profil", label: "Profil", icon: User },
 ];
@@ -339,7 +349,7 @@ export function AppShell({
           </button>
 
           <nav className="flex flex-1 flex-col gap-0.5">
-            {NAV_ITEMS.map((item) => {
+            {DESKTOP_NAV_ITEMS.map((item) => {
               const isActive =
                 item.href === "/"
                   ? pathname === "/"
@@ -495,7 +505,7 @@ export function AppShell({
           className="fixed inset-x-0 bottom-0 z-40 border-t border-[var(--border-subtle)] bg-[var(--bg-nav-bar)] backdrop-blur-xl pb-[env(safe-area-inset-bottom)] md:hidden"
         >
           <div className="grid grid-cols-5">
-            {NAV_ITEMS.map((item) => {
+            {MOBILE_NAV_ITEMS.map((item) => {
               const isActive =
                 item.href === "/"
                   ? pathname === "/"

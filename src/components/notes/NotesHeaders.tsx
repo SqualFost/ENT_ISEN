@@ -3,6 +3,7 @@
 import React from "react";
 import Link from "next/link";
 import {
+  BookMarked,
   ChevronLeft,
   RefreshCw,
   RotateCcw,
@@ -384,6 +385,14 @@ export function NotesSummaryHeader({
           </button>
         </div>
 
+        <Link
+          href="/annales"
+          className="flex h-[44px] items-center justify-center gap-2 rounded-[12px] bg-[var(--bg-surface)] text-[14px] font-semibold text-[var(--text-primary)]"
+        >
+          <BookMarked className="h-4 w-4 text-[var(--tint-text)]" />
+          <span>Consulter les annales de partiels</span>
+        </Link>
+
         {activeTab === "maquette" && (
           <TargetCalculatorCard ues={ues} variant="mobile" />
         )}
@@ -405,6 +414,13 @@ export function NotesSummaryHeader({
               className="font-medium text-[var(--tint-text)] hover:underline"
             >
               Modifier le cursus
+            </Link>{" "}
+            ·{" "}
+            <Link
+              href="/annales"
+              className="font-medium text-[var(--text-primary)] hover:underline"
+            >
+              Annales de partiels
             </Link>
           </p>
         </div>

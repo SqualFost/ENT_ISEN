@@ -5,6 +5,7 @@ import Link from "next/link";
 import { format } from "date-fns";
 import { fr } from "date-fns/locale";
 import {
+  BookMarked,
   BookOpen,
   Calendar,
   Check,
@@ -406,6 +407,26 @@ export function MobileDashboard({
           </div>
         </div>
       )}
+
+      {/* Quick Summary Pill Card (Annales de partiels) */}
+      <Link
+        href="/annales"
+        className="flex items-center gap-3 rounded-[16px] bg-[var(--bg-surface)] px-4 py-3 text-[var(--text-primary)]"
+      >
+        <span
+          aria-hidden="true"
+          className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-[var(--bg-fill)] text-[#3A38A8] dark:text-[#CBCAFF]"
+        >
+          <BookMarked className="h-[18px] w-[18px]" />
+        </span>
+        <div className="min-w-0 flex-1">
+          <div className="text-[16px] font-semibold">Annales de partiels</div>
+          <div className="mt-0.5 truncate text-[13px] text-[var(--text-secondary)]">
+            Sujets, corrigés &amp; fiches de ta promo
+          </div>
+        </div>
+        <ChevronRight className="h-[18px] w-[18px] shrink-0 text-[var(--text-tertiary)]" />
+      </Link>
 
       {/* Suggestions & Retours Pill Card */}
       <button

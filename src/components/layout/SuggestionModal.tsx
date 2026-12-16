@@ -18,6 +18,7 @@ const PAGE_OPTIONS = [
   "Accueil",
   "Agenda",
   "Notes & Simulateur",
+  "Annales",
   "Absences",
   "Profil",
   "Connexion",
@@ -28,6 +29,7 @@ function pathnameToPageLabel(pathname?: string): string {
   if (!pathname) return "Accueil";
   if (pathname.startsWith("/agenda")) return "Agenda";
   if (pathname.startsWith("/notes")) return "Notes & Simulateur";
+  if (pathname.startsWith("/annales")) return "Annales";
   if (pathname.startsWith("/absences")) return "Absences";
   if (pathname.startsWith("/profil")) return "Profil";
   if (pathname.startsWith("/login")) return "Connexion";
