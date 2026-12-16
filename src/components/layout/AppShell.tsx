@@ -9,6 +9,7 @@ import React, {
   useState,
 } from "react";
 import Link from "next/link";
+import dynamic from "next/dynamic";
 import { usePathname, useRouter } from "next/navigation";
 import {
   Home,
@@ -28,22 +29,35 @@ import {
 import { useTheme } from "@/context/ThemeContext";
 import { useAuth } from "@/context/AuthContext";
 import { BrandLogo, EntMark, UserAvatar } from "@/components/ui/BrandLogo";
-import { GlobalSearchModal } from "@/components/layout/GlobalSearchModal";
-import {
-  SuggestionModal,
-  type FeedbackKind,
-} from "@/components/layout/SuggestionModal";
+import type { FeedbackKind } from "@/components/layout/SuggestionModal";
 import {
   CACHE_TTL,
   fetchWithSWR,
   getCacheKey,
   getCachedEntry,
   isenApi,
+  useCacheVersion,
 } from "@/lib/isen-api";
 import { DEMO_NOTATIONS, DEMO_PERSONAL_INFORMATIONS } from "@/lib/demo-data";
 import { autoDetectCursus } from "@/lib/grades-engine";
 import { useSavedCursus } from "@/lib/cursus-storage";
 import type { Notation, PersonalInformations } from "@/types/isen";
+
+const GlobalSearchModal = dynamic(
+  () =>
+    import("@/components/layout/GlobalSearchModal").then(
+      (m) => m.GlobalSearchModal
+    ),
+  { ssr: false }
+);
+
+const SuggestionModal = dynamic(
+  () =>
+    import("@/components/layout/SuggestionModal").then(
+      (m) => m.SuggestionModal
+    ),
+  { ssr: false }
+);
 
 export interface ShellContextValue {
   openSearch: () => void;
@@ -131,6 +145,7 @@ export function AppShell({
     lastUpdated,
   } = useAuth();
   const savedCursus = useSavedCursus();
+  const cacheVersion = useCacheVersion();
   const [fetchedPhoto, setFetchedPhoto] = useState<string | null>(null);
   const [suggestionState, setSuggestionState] = useState<{
     open: boolean;
@@ -200,6 +215,9 @@ export function AppShell({
   }, [effectiveOnRefresh, spinning]);
 
   const sidebarIdentity = useMemo(() => {
+    void cacheVersion;
+    void lastUpdated.personalInfo;
+    void lastUpdated.notations;
     if (effectiveIsDemo) {
       const info = DEMO_PERSONAL_INFORMATIONS;
       const cursus = savedCursus ?? autoDetectCursus(DEMO_NOTATIONS);
@@ -225,19 +243,27 @@ export function AppShell({
         ? `${cursus.year}, ${cursus.semester}`
         : "ISEN Méditerranée",
     };
-  }, [effectiveIsDemo, savedCursus]);
+  }, [
+    effectiveIsDemo,
+    savedCursus,
+    cacheVersion,
+    lastUpdated.personalInfo,
+    lastUpdated.notations,
+  ]);
 
-  // Load student profile photo via SWR (using personal_info.photo if already cached, else /v1/personal-informations/photo)
+  // Load student profile photo via SWR only when personal_info isn't already providing it
   useEffect(() => {
     if (isLoading || !isAuthenticated || effectiveIsDemo || !token) return;
 
     let cancelled = false;
+    let timerId: number | null = null;
+
     const loadPhoto = async () => {
       const cachedInfo = getCachedEntry<PersonalInformations>(
         getCacheKey("personal_info")
       )?.data;
-      if (cachedInfo?.photo) {
-        if (!cancelled) setFetchedPhoto(cachedInfo.photo);
+      if (cachedInfo) {
+        if (!cancelled) setFetchedPhoto(cachedInfo.photo ?? null);
         return;
       }
 
@@ -245,6 +271,22 @@ export function AppShell({
       const cachedPhoto = getCachedEntry<string | null>(photoKey);
       if (cachedPhoto && !cancelled) {
         setFetchedPhoto(cachedPhoto.data);
+      }
+
+      // On / or /profil, personal_info is already being fetched and includes `photo`;
+      // wait briefly so we don't fire a duplicate TeacherPage scrape or duplicate 200 KB in localStorage.
+      if (pathname === "/" || pathname === "/profil") {
+        await new Promise<void>((resolve) => {
+          timerId = window.setTimeout(resolve, 900);
+        });
+        if (cancelled) return;
+        const freshInfo = getCachedEntry<PersonalInformations>(
+          getCacheKey("personal_info")
+        )?.data;
+        if (freshInfo) {
+          setFetchedPhoto(freshInfo.photo ?? null);
+          return;
+        }
       }
 
       try {
@@ -269,23 +311,27 @@ export function AppShell({
     void loadPhoto();
     return () => {
       cancelled = true;
+      if (timerId !== null) window.clearTimeout(timerId);
     };
   }, [
     isLoading,
     isAuthenticated,
     effectiveIsDemo,
     token,
+    pathname,
     lastUpdated.personalInfo,
   ]);
 
   const profilePhoto = useMemo(() => {
+    void cacheVersion;
+    void lastUpdated.personalInfo;
     if (effectiveIsDemo) return DEMO_PERSONAL_INFORMATIONS.photo ?? null;
-    if (fetchedPhoto) return fetchedPhoto;
     const cachedInfo = getCachedEntry<PersonalInformations>(
       getCacheKey("personal_info")
     )?.data;
-    return cachedInfo?.photo ?? null;
-  }, [effectiveIsDemo, fetchedPhoto]);
+    if (cachedInfo?.photo) return cachedInfo.photo;
+    return fetchedPhoto;
+  }, [effectiveIsDemo, fetchedPhoto, cacheVersion, lastUpdated.personalInfo]);
 
   const lastSyncLabel = useMemo(
     () => formatRelativeSync(lastUpdated),
@@ -535,19 +581,23 @@ export function AppShell({
           </div>
         </nav>
 
-        <GlobalSearchModal
-          open={searchOpen}
-          onClose={() => setSearchOpen(false)}
-        />
+        {searchOpen && (
+          <GlobalSearchModal
+            open={searchOpen}
+            onClose={() => setSearchOpen(false)}
+          />
+        )}
 
-        <SuggestionModal
-          open={suggestionState.open}
-          initialKind={suggestionState.kind}
-          currentPathname={pathname}
-          onClose={() =>
-            setSuggestionState((prev) => ({ ...prev, open: false }))
-          }
-        />
+        {suggestionState.open && (
+          <SuggestionModal
+            open={suggestionState.open}
+            initialKind={suggestionState.kind}
+            currentPathname={pathname}
+            onClose={() =>
+              setSuggestionState((prev) => ({ ...prev, open: false }))
+            }
+          />
+        )}
       </div>
     </ShellContext.Provider>
   );

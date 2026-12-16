@@ -1,6 +1,6 @@
 "use client";
 
-import React, { useEffect, useMemo, useRef, useState } from "react";
+import React, { useMemo, useRef, useState } from "react";
 import {
   AlertCircle,
   ArrowDown,
@@ -13,6 +13,9 @@ import {
   Upload,
   X,
 } from "lucide-react";
+import { useAuth } from "@/context/AuthContext";
+import { ModalDialog } from "@/components/ui/ModalDialog";
+import { IsenApiError } from "@/lib/isen-api";
 import { mergeImagesToPdfFile } from "@/lib/images-to-pdf";
 import {
   ACADEMIC_YEAR_OPTIONS,
@@ -31,6 +34,8 @@ import {
 
 const CUSTOM_SUBJECT_VALUE = "__custom__";
 const MAX_MULTI_PHOTOS = 15;
+const MAX_RAW_PHOTO_BYTES = 15 * 1024 * 1024; // 15 Mo per photo before Canvas resize
+const MAX_TOTAL_RAW_PHOTOS_BYTES = 45 * 1024 * 1024; // 45 Mo total across selected photos
 
 const DOC_TYPE_OPTIONS: AnnaleDocType[] = [
   "sujet",
@@ -86,6 +91,7 @@ function AnnaleUploadModalContent({
   onClose,
   onSubmitted,
 }: Omit<AnnaleUploadModalProps, "open">) {
+  const { token, handleAuthError } = useAuth();
   const year = studentYear;
   const major = studentMajor;
   const semestersForYear = useMemo(() => getSemesters(year), [year]);
@@ -134,14 +140,6 @@ function AnnaleUploadModalContent({
   const [submitted, setSubmitted] = useState(false);
 
   const fileInputRef = useRef<HTMLInputElement | null>(null);
-
-  useEffect(() => {
-    const onKeyDown = (e: KeyboardEvent) => {
-      if (e.key === "Escape" && !isUploading) onClose();
-    };
-    window.addEventListener("keydown", onKeyDown);
-    return () => window.removeEventListener("keydown", onKeyDown);
-  }, [isUploading, onClose]);
 
   const handleSemesterChange = (nextSem: string) => {
     setSemester(nextSem);
@@ -193,6 +191,15 @@ function AnnaleUploadModalContent({
       return;
     }
 
+    for (const img of pickedImages) {
+      if (img.size > MAX_RAW_PHOTO_BYTES) {
+        setError(
+          `La photo « ${img.name} » fait ${formatFileSize(img.size)} (maximum 15 Mo par photo).`
+        );
+        return;
+      }
+    }
+
     // Multiple images mode (appends to existing images if any)
     setFiles((prev) => {
       const base = prev.every(isImageFile) ? prev : [];
@@ -206,6 +213,13 @@ function AnnaleUploadModalContent({
       if (merged.length === 1 && merged[0].size > MAX_ANNALE_FILE_BYTES) {
         setError(
           `L'image fait ${formatFileSize(merged[0].size)} (maximum 10 Mo).`
+        );
+        return base;
+      }
+      const totalBytes = merged.reduce((sum, f) => sum + f.size, 0);
+      if (totalBytes > MAX_TOTAL_RAW_PHOTOS_BYTES) {
+        setError(
+          `Le total des photos sélectionnées dépasse 45 Mo (${formatFileSize(totalBytes)}). Retire ou compresse quelques images.`
         );
         return base;
       }
@@ -236,9 +250,9 @@ function AnnaleUploadModalContent({
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
-    if (isDemo) {
+    if (isDemo || !token) {
       setError(
-        "Le dépôt d'annales est désactivé en Mode Démo. Connecte-toi avec ton compte WebAurion pour contribuer."
+        "Le dépôt d'annales nécessite une connexion WebAurion active."
       );
       return;
     }
@@ -277,7 +291,10 @@ function AnnaleUploadModalContent({
       setUploadStep("Préparation du téléversement…");
       const urlRes = await fetch("/api/annales/upload-url", {
         method: "POST",
-        headers: { "Content-Type": "application/json" },
+        headers: {
+          "Content-Type": "application/json",
+          Token: token,
+        },
         body: JSON.stringify({
           fileName: fileToUpload.name,
           fileMime: fileToUpload.type,
@@ -289,6 +306,12 @@ function AnnaleUploadModalContent({
         filePath?: string;
         error?: string;
       };
+      if (urlRes.status === 401) {
+        handleAuthError(
+          new IsenApiError(401, "UNAUTHORIZED", urlData.error || "Session expirée")
+        );
+        return;
+      }
       if (!urlRes.ok || !urlData.signedUrl || !urlData.filePath) {
         setError(
           urlData.error || "Impossible de préparer le téléversement."
@@ -318,7 +341,10 @@ function AnnaleUploadModalContent({
       const authorDisplay = anonymous ? "Anonyme" : studentName || "Étudiant ISEN";
       const submitRes = await fetch("/api/annales", {
         method: "POST",
-        headers: { "Content-Type": "application/json" },
+        headers: {
+          "Content-Type": "application/json",
+          Token: token,
+        },
         body: JSON.stringify({
           title: cleanTitle,
           year,
@@ -340,6 +366,16 @@ function AnnaleUploadModalContent({
         ok?: boolean;
         error?: string;
       };
+      if (submitRes.status === 401) {
+        handleAuthError(
+          new IsenApiError(
+            401,
+            "UNAUTHORIZED",
+            submitData.error || "Session expirée"
+          )
+        );
+        return;
+      }
       if (!submitRes.ok || !submitData.ok) {
         setError(
           submitData.error || "Impossible d'enregistrer l'annale."
@@ -358,19 +394,12 @@ function AnnaleUploadModalContent({
   };
 
   return (
-    <div
-      className="animate-overlay fixed inset-0 z-50 flex items-end justify-center bg-black/35 p-0 sm:items-center sm:p-4 dark:bg-black/60"
-      role="dialog"
-      aria-modal="true"
-      aria-labelledby="annale-upload-title"
-      onClick={() => {
-        if (!isUploading) onClose();
-      }}
+    <ModalDialog
+      onClose={onClose}
+      disableClose={isUploading}
+      ariaLabelledBy="annale-upload-title"
+      panelClassName="animate-sheet relative flex max-h-[92vh] w-full flex-col overflow-hidden rounded-t-[16px] bg-[var(--bg-page)] text-[var(--text-primary)] shadow-2xl sm:max-w-[520px] sm:rounded-[14px] sm:border sm:border-[var(--border-desktop)] sm:bg-[var(--bg-surface)]"
     >
-      <div
-        onClick={(e) => e.stopPropagation()}
-        className="animate-sheet relative flex max-h-[92vh] w-full flex-col overflow-hidden rounded-t-[16px] bg-[var(--bg-page)] text-[var(--text-primary)] shadow-2xl sm:max-w-[520px] sm:rounded-[14px] sm:border sm:border-[var(--border-desktop)] sm:bg-[var(--bg-surface)]"
-      >
         {/* Mobile grab handle */}
         <div
           aria-hidden="true"
@@ -762,7 +791,6 @@ function AnnaleUploadModalContent({
             </form>
           )}
         </div>
-      </div>
-    </div>
+    </ModalDialog>
   );
 }

@@ -4,6 +4,7 @@ import {
   getFileFormatLabel,
 } from "@/lib/annales-types";
 import {
+  deleteDiscordAnnaleMessage,
   deleteStorageObject,
   getAnnaleById,
   isSupabaseConfigured,
@@ -145,11 +146,13 @@ export async function GET(req: Request) {
   const id = searchParams.get("id")?.trim() ?? "";
   const action = parseAction(searchParams.get("action"));
   const sig = searchParams.get("sig")?.trim() ?? "";
+  const expRaw = searchParams.get("exp")?.trim() ?? "";
+  const exp = expRaw ? Number(expRaw) : undefined;
 
-  if (!id || !action || !verifyModerationToken(id, action, sig)) {
+  if (!id || !action || !verifyModerationToken(id, action, sig, exp)) {
     return renderHtmlPage(
       "Lien invalide",
-      `<span class="badge badge-err">Accès refusé</span><h1>Lien de modération invalide</h1><p class="muted">La signature de ce lien est invalide ou incomplète.</p>`,
+      `<span class="badge badge-err">Accès refusé</span><h1>Lien de modération invalide ou expiré</h1><p class="muted">La signature de ce lien est invalide, incomplète ou expirée.</p>`,
       403
     );
   }
@@ -205,6 +208,7 @@ export async function GET(req: Request) {
         <input type="hidden" name="id" value="${escapeHtml(id)}" />
         <input type="hidden" name="action" value="${escapeHtml(action)}" />
         <input type="hidden" name="sig" value="${escapeHtml(sig)}" />
+        ${expRaw ? `<input type="hidden" name="exp" value="${escapeHtml(expRaw)}" />` : ""}
         ${
           !isApprove
             ? `<label for="reason" style="display:block;font-size:13px;font-weight:600;margin-bottom:6px;">Motif du refus (optionnel)</label>
@@ -242,12 +246,14 @@ export async function POST(req: Request) {
   const id = String(formData.get("id") ?? "").trim();
   const action = parseAction(String(formData.get("action") ?? ""));
   const sig = String(formData.get("sig") ?? "").trim();
+  const expRaw = String(formData.get("exp") ?? "").trim();
+  const exp = expRaw ? Number(expRaw) : undefined;
   const reason = String(formData.get("reason") ?? "").trim().slice(0, 300);
 
-  if (!id || !action || !verifyModerationToken(id, action, sig)) {
+  if (!id || !action || !verifyModerationToken(id, action, sig, exp)) {
     return renderHtmlPage(
       "Lien invalide",
-      `<span class="badge badge-err">Accès refusé</span><h1>Signature invalide</h1>`,
+      `<span class="badge badge-err">Accès refusé</span><h1>Signature invalide ou expirée</h1>`,
       403
     );
   }
@@ -271,6 +277,7 @@ export async function POST(req: Request) {
   try {
     if (action === "approve") {
       await updateAnnaleStatus(id, "approved");
+      await deleteDiscordAnnaleMessage(annale.discord_message_id);
       return renderHtmlPage(
         "Annale publiée",
         `<span class="badge badge-ok">Publiée</span><h1>Annale approuvée !</h1><p class="muted"><strong>${escapeHtml(annale.title)}</strong> est maintenant visible sur l'ENT pour le cursus ${escapeHtml(`${annale.year} · ${annale.major}`)}.</p>`
@@ -279,6 +286,7 @@ export async function POST(req: Request) {
 
     await deleteStorageObject(annale.file_path);
     await updateAnnaleStatus(id, "rejected", reason || null);
+    await deleteDiscordAnnaleMessage(annale.discord_message_id);
     return renderHtmlPage(
       "Annale refusée",
       `<span class="badge badge-err">Refusée &amp; supprimée</span><h1>Annale refusée</h1><p class="muted"><strong>${escapeHtml(annale.title)}</strong> a été refusée et son fichier a été supprimé du stockage Supabase.</p>`

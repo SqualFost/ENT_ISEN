@@ -13,7 +13,13 @@ import {
   X,
 } from "lucide-react";
 import { useAuth } from "@/context/AuthContext";
-import { getCacheKey, getCachedEntry } from "@/lib/isen-api";
+import { ModalDialog } from "@/components/ui/ModalDialog";
+import {
+  getCacheKey,
+  getCachedEntry,
+  readAllCachedAgendaEvents,
+  useCacheVersion,
+} from "@/lib/isen-api";
 import {
   DEMO_ABSENCES,
   DEMO_NOTATIONS,
@@ -47,31 +53,6 @@ function normalizeText(value: string): string {
     .replace(/[\u0300-\u036f]/g, "");
 }
 
-function readCachedAgendaEvents(): ScheduleEvent[] {
-  if (typeof window === "undefined") return [];
-  const events: ScheduleEvent[] = [];
-  const seen = new Set<string>();
-  try {
-    for (let i = 0; i < window.localStorage.length; i++) {
-      const key = window.localStorage.key(i);
-      if (!key || !key.includes("agenda_")) continue;
-      const entry = getCachedEntry<ScheduleEvent[]>(key);
-      if (entry && Array.isArray(entry.data)) {
-        for (const ev of entry.data) {
-          const uid = String(ev.id ?? `${ev.start}-${ev.title}`);
-          if (!seen.has(uid)) {
-            seen.add(uid);
-            events.push(ev);
-          }
-        }
-      }
-    }
-  } catch {
-    // Ignore storage read errors
-  }
-  return events;
-}
-
 export function GlobalSearchModal({
   open,
   onClose,
@@ -80,27 +61,29 @@ export function GlobalSearchModal({
   onClose: () => void;
 }) {
   const router = useRouter();
-  const { isDemo } = useAuth();
+  const { token, isDemo } = useAuth();
   const savedCursus = useSavedCursus();
+  const cacheVersion = useCacheVersion();
   const [query, setQuery] = useState("");
   const [remoteAnnales, setRemoteAnnales] = useState<AnnaleItem[]>([]);
   const loadedAnnalesKeyRef = useRef<string>("");
   const inputRef = useRef<HTMLInputElement | null>(null);
 
   const activeCursus = useMemo(() => {
+    void cacheVersion;
     if (savedCursus) return savedCursus;
     if (isDemo) return autoDetectCursus(DEMO_NOTATIONS);
     const cachedNotations =
       getCachedEntry<Notation[]>(getCacheKey("notations"))?.data ?? [];
     return autoDetectCursus(cachedNotations);
-  }, [savedCursus, isDemo]);
+  }, [savedCursus, isDemo, cacheVersion]);
 
   const studentYear = activeCursus?.year ?? "ISEN4";
   const studentMajor = activeCursus?.major ?? "DEV_LOGICIEL";
 
   useEffect(() => {
-    if (!open || isDemo) return;
-    const key = `${studentYear}:${studentMajor}`;
+    if (!open || isDemo || !token) return;
+    const key = `${token}:${studentYear}:${studentMajor}`;
     if (loadedAnnalesKeyRef.current === key) return;
 
     let cancelled = false;
@@ -108,7 +91,10 @@ export function GlobalSearchModal({
       try {
         const res = await fetch(
           `/api/annales?year=${encodeURIComponent(studentYear)}&major=${encodeURIComponent(studentMajor)}`,
-          { cache: "no-store" }
+          {
+            headers: { Token: token },
+            cache: "no-store",
+          }
         );
         if (!res.ok) return;
         const data = (await res.json().catch(() => ({}))) as {
@@ -127,27 +113,15 @@ export function GlobalSearchModal({
     return () => {
       cancelled = true;
     };
-  }, [open, isDemo, studentYear, studentMajor]);
-
-  useEffect(() => {
-    if (!open) return;
-    const id = window.setTimeout(() => inputRef.current?.focus(), 20);
-    const onKey = (e: KeyboardEvent) => {
-      if (e.key === "Escape") onClose();
-    };
-    window.addEventListener("keydown", onKey);
-    return () => {
-      window.clearTimeout(id);
-      window.removeEventListener("keydown", onKey);
-    };
-  }, [open, onClose]);
+  }, [open, isDemo, token, studentYear, studentMajor]);
 
   const allItems = useMemo<SearchResultItem[]>(() => {
+    void cacheVersion;
     if (!open) return [];
 
     const rawAgenda: ScheduleEvent[] = isDemo
       ? getDemoAgenda()
-      : readCachedAgendaEvents();
+      : readAllCachedAgendaEvents();
     const rawNotations: Notation[] = isDemo
       ? DEMO_NOTATIONS
       : (getCachedEntry<Notation[]>(getCacheKey("notations"))?.data ?? []);
@@ -283,7 +257,7 @@ export function GlobalSearchModal({
     }
 
     return items;
-  }, [open, isDemo, studentYear, studentMajor, remoteAnnales]);
+  }, [open, isDemo, studentYear, studentMajor, remoteAnnales, cacheVersion]);
 
   const groupedResults = useMemo(() => {
     const q = normalizeText(query);
@@ -335,17 +309,13 @@ export function GlobalSearchModal({
   };
 
   return (
-    <div
-      role="dialog"
-      aria-modal="true"
-      aria-label="Recherche globale"
-      className="fixed inset-0 z-50 flex items-start justify-center bg-black/35 backdrop-blur-[2px] md:pt-[10vh] dark:bg-black/60"
-      onClick={onClose}
+    <ModalDialog
+      onClose={onClose}
+      ariaLabel="Recherche globale"
+      initialFocusRef={inputRef}
+      backdropClassName="fixed inset-0 z-50 flex items-start justify-center bg-black/35 backdrop-blur-[2px] md:pt-[10vh] dark:bg-black/60"
+      panelClassName="flex h-full w-full flex-col bg-[var(--bg-page)] md:h-auto md:max-h-[72vh] md:max-w-[560px] md:overflow-hidden md:rounded-[14px] md:border md:border-[var(--border-desktop)] md:bg-[var(--bg-surface)] md:shadow-2xl"
     >
-      <div
-        className="flex h-full w-full flex-col bg-[var(--bg-page)] md:h-auto md:max-h-[72vh] md:max-w-[560px] md:overflow-hidden md:rounded-[14px] md:border md:border-[var(--border-desktop)] md:bg-[var(--bg-surface)] md:shadow-2xl"
-        onClick={(e) => e.stopPropagation()}
-      >
         {/* Search Input Header */}
         <div className="flex items-center gap-2 px-4 pt-3.5 pb-3 md:border-b md:border-[var(--border-desktop)] md:py-3">
           <label
@@ -441,7 +411,6 @@ export function GlobalSearchModal({
             ))
           )}
         </div>
-      </div>
-    </div>
+    </ModalDialog>
   );
 }

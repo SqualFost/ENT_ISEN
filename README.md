@@ -2,7 +2,7 @@
 
 Application web moderne, rapide et installable (**PWA**) pour consulter l'ENT WebAurion de l'**ISEN Méditerranée** (Toulon, Marseille, Nîmes), propulsée par **Next.js 16**, **React 19** et **Tailwind CSS v4**, connectée directement à l'API Rust [`API_ISEN`](https://github.com/SqualFost/API_ISEN).
 
-> Aucun mot de passe n'est jamais stocké : toutes les requêtes WebAurion partent directement du navigateur avec le jeton de session et un cache **Stale-While-Revalidate (SWR)** local. Seule la route interne `/api/suggestions` tourne côté serveur pour relayer les retours vers Discord sans exposer l'URL du webhook.
+> Aucun mot de passe n'est jamais stocké : toutes les requêtes WebAurion partent directement du navigateur avec le jeton de session et un cache **Stale-While-Revalidate (SWR)** local. Seules les routes serveur `/api/suggestions` (retours Discord) et `/api/annales/*` (annales Supabase réservées aux étudiants connectés + modération Discord) tournent côté serveur.
 
 ## Fonctionnalités
 
@@ -18,7 +18,10 @@ Application web moderne, rapide et installable (**PWA**) pour consulter l'ENT We
   - Barres de positionnement dans la promotion (*min / moyenne / max*), bascule **Rattrapages**, onglet **Toutes les notes** et **Notes hors maquette**.
   - Calculateur interactif **« Il te faut combien ? »** (note minimale pour valider l'UE en cours ou atteindre une moyenne cible).
   - Mode **Simulation** dédié : édition des notes existantes, ajout de notes simulées personnalisées, delta en temps réel et panneau *« Ce qui change »*.
-- **Absences (`/absences`)** : synthèse avec barre proportionnelle justifiées/injustifiées, filtres segmentés, recherche et historique groupé par mois (mobile) ou tableau (desktop).
+- **Annales de partiels (`/annales`)** :
+  - Consultation et dépôt réservés aux étudiants connectés avec leur session WebAurion (et aperçu fictif en Mode Démo), filtrés intelligemment sur le cursus et le tronc commun de l'étudiant.
+  - Dépôt direct vers Supabase Storage (1 PDF ou jusqu'à 15 photos fusionnées automatiquement en PDF côté navigateur) avec validation 1-clic depuis Discord et suppression automatique du message de modération une fois traité.
+- **Absences (`/absences`)** : synthèse avec barre proportionnelle justifiées/injustifiées, filtres segmentés, recherche et historique trié chronologiquement par mois/année (mobile) ou tableau (desktop).
 - **Profil (`/profil`)** :
   - **Photo de profil étudiante** synchronisée depuis `API_ISEN` (`GET /v1/personal-informations/photo` / champ `photo`, mise en cache SWR 24 h avec fallback SVG) et affichée sur l'accueil mobile, la sidebar desktop et `/profil`.
   - Sélection du cursus (ou détection automatique), section **Suggestions**, préférences (**Clair / Sombre OLED / Système**, export `.ics`), synchronisation & gestion du cache local, informations personnelles & complément (état civil, 4 adresses, Bac, diplôme, responsables légaux, chartes) et session.
@@ -69,7 +72,7 @@ src/
 - **Framework** : Next.js 16 (App Router) & React 19
 - **Langage** : TypeScript 5 (mode strict)
 - **UI & Icônes** : Tailwind CSS v4, `lucide-react`, `date-fns`
-- **Tests** : Vitest (84 tests unitaires) + suite E2E Playwright (`e2e/`)
+- **Tests** : Vitest (100+ tests unitaires) + suite E2E Playwright (`e2e/`)
 - **API** : [`API_ISEN`](https://github.com/SqualFost/API_ISEN) (Rust / Axum)
 
 ## Installation et développement
@@ -86,8 +89,14 @@ L'application est disponible sur `http://localhost:3000`. Clique sur **Explorer 
 
 | Variable | Défaut | Description |
 | :--- | :--- | :--- |
-| `NEXT_PUBLIC_ISEN_API_URL` | `http://<hostname>:8080/v1` | URL de base de l'API `API_ISEN` (avec `/v1`). |
-| `DISCORD_SUGGESTIONS_WEBHOOK_URL` | *(optionnel)* | URL secrète du webhook Discord pour la route serveur `/api/suggestions` (jamais exposée au client). |
+| `NEXT_PUBLIC_ISEN_API_URL` | `http://<hostname>:8080/v1` | URL publique de l'API `API_ISEN` (avec `/v1`). |
+| `ISEN_API_BASE_URL` | `NEXT_PUBLIC_ISEN_API_URL` | *(optionnel)* URL interne serveur-à-serveur d'`API_ISEN` pour vérifier les sessions sur `/api/annales/*`. |
+| `APP_ORIGIN` | Origine de la requête / Vercel | *(optionnel)* Origine publique canonique utilisée pour signer les liens de modération Discord. |
+| `DISCORD_SUGGESTIONS_WEBHOOK_URL` | *(optionnel)* | Webhook Discord pour `/api/suggestions`. |
+| `DISCORD_ANNALES_WEBHOOK_URL` | *(optionnel)* | Webhook Discord dédié à la modération des annales. |
+| `SUPABASE_URL` | *(optionnel)* | URL du projet Supabase pour les annales. |
+| `SUPABASE_SERVICE_ROLE_KEY` | *(optionnel)* | Clé `service_role` Supabase (strictement serveur). |
+| `ANNALES_MODERATION_SECRET` | *(recommandé)* | Secret HMAC dédié pour signer les liens de modération et de téléchargement d'annales. |
 
 ### Scripts utiles
 

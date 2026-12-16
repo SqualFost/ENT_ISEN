@@ -1,6 +1,6 @@
 "use client";
 
-import React, { useCallback, useEffect, useRef } from "react";
+import React, { useCallback, useEffect, useMemo, useRef } from "react";
 import { format } from "date-fns";
 import { fr } from "date-fns/locale";
 import {
@@ -137,6 +137,15 @@ export function DesktopAgendaView({
     },
     [onNextRange, onPrevRange]
   );
+
+  const positionedByDay = useMemo(() => {
+    const map: Record<string, ReturnType<typeof layoutDayEvents>> = {};
+    for (const dayDate of desktopDays) {
+      const key = toDateKey(dayDate);
+      map[key] = layoutDayEvents(groupedByDay[key] ?? []);
+    }
+    return map;
+  }, [desktopDays, groupedByDay]);
 
   const slideAnimClass =
     gridSwipe.enterFrom === "right"
@@ -404,8 +413,7 @@ export function DesktopAgendaView({
               {desktopDays.map((dayDate) => {
                 const key = toDateKey(dayDate);
                 const isToday = key === todayKey;
-                const dayEvents = groupedByDay[key] ?? [];
-                const positionedEvents = layoutDayEvents(dayEvents);
+                const positionedEvents = positionedByDay[key] ?? [];
 
                 return (
                   <div

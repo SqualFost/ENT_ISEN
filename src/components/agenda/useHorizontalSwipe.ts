@@ -1,6 +1,6 @@
 "use client";
 
-import { useCallback, useRef, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 
 interface UseHorizontalSwipeOptions {
   onSwipeLeft: () => void;
@@ -48,6 +48,19 @@ export function useHorizontalSwipe({
   const activeTouchIdRef = useRef<number | null>(null);
   const suppressClickRef = useRef(false);
   const enterTimerRef = useRef<number | null>(null);
+  const rafRef = useRef<number | null>(null);
+  const pendingDragXRef = useRef(0);
+
+  useEffect(() => {
+    return () => {
+      if (enterTimerRef.current !== null) {
+        window.clearTimeout(enterTimerRef.current);
+      }
+      if (rafRef.current !== null) {
+        window.cancelAnimationFrame(rafRef.current);
+      }
+    };
+  }, []);
 
   const triggerEnterAnimation = useCallback((direction: "left" | "right") => {
     if (enterTimerRef.current !== null) {
@@ -98,9 +111,23 @@ export function useHorizontalSwipe({
 
       if (lockedAxisRef.current !== "x") return;
 
-      // Rubber-band clamping so the timeline follows the finger smoothly
-      const clamped = Math.max(-maxDragPx, Math.min(maxDragPx, dx * 0.72));
-      setState({ dragX: clamped, isDragging: true, enterFrom: null });
+      // Rubber-band clamping throttled via requestAnimationFrame
+      pendingDragXRef.current = Math.max(
+        -maxDragPx,
+        Math.min(maxDragPx, dx * 0.72)
+      );
+      if (rafRef.current === null) {
+        rafRef.current = window.requestAnimationFrame(() => {
+          rafRef.current = null;
+          if (lockedAxisRef.current === "x") {
+            setState({
+              dragX: pendingDragXRef.current,
+              isDragging: true,
+              enterFrom: null,
+            });
+          }
+        });
+      }
     },
     [disabled, maxDragPx]
   );
@@ -111,6 +138,10 @@ export function useHorizontalSwipe({
       const wasHorizontal = lockedAxisRef.current === "x";
       activeTouchIdRef.current = null;
       lockedAxisRef.current = null;
+      if (rafRef.current !== null) {
+        window.cancelAnimationFrame(rafRef.current);
+        rafRef.current = null;
+      }
 
       if (!wasHorizontal || endClientX === undefined) {
         setState((prev) =>

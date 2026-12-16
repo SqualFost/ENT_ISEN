@@ -1,14 +1,29 @@
 "use client";
 
 import React, { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import dynamic from "next/dynamic";
 import { addDays, format, getISOWeek } from "date-fns";
 import { fr } from "date-fns/locale";
-import { AlertCircle, RefreshCw } from "lucide-react";
 import { AppShell, useShellActions } from "@/components/layout/AppShell";
-import { EventDetailModal } from "@/components/agenda/EventDetailModal";
-import { CalendarSubscribeModal } from "@/components/agenda/CalendarSubscribeModal";
+import { ApiErrorBanner } from "@/components/ui/ApiErrorBanner";
 import { MobileAgendaView } from "@/components/agenda/MobileAgendaView";
 import { DesktopAgendaView } from "@/components/agenda/DesktopAgendaView";
+
+const EventDetailModal = dynamic(
+  () =>
+    import("@/components/agenda/EventDetailModal").then(
+      (m) => m.EventDetailModal
+    ),
+  { ssr: false }
+);
+
+const CalendarSubscribeModal = dynamic(
+  () =>
+    import("@/components/agenda/CalendarSubscribeModal").then(
+      (m) => m.CalendarSubscribeModal
+    ),
+  { ssr: false }
+);
 import {
   DESKTOP_HOUR_HEIGHT,
   END_HOUR,
@@ -230,23 +245,11 @@ function AgendaInner({
   return (
     <>
       {error && (
-        <div
-          role="alert"
-          className="mx-4 mt-3 flex flex-col items-start justify-between gap-3 rounded-[12px] bg-[var(--status-danger-soft)] p-4 text-[14px] text-[var(--status-danger)] sm:flex-row sm:items-center md:mx-5"
-        >
-          <div className="flex items-center gap-2.5">
-            <AlertCircle className="h-5 w-5 shrink-0" />
-            <span>{error}</span>
-          </div>
-          <button
-            type="button"
-            onClick={onRetry}
-            className="inline-flex min-h-[38px] shrink-0 items-center gap-2 rounded-[10px] bg-[#E70021] px-4 py-2 text-[13px] font-semibold text-white cursor-pointer"
-          >
-            <RefreshCw className="h-3.5 w-3.5" />
-            Réessayer
-          </button>
-        </div>
+        <ApiErrorBanner
+          message={error}
+          onRetry={onRetry}
+          className="mx-4 mt-3 md:mx-5"
+        />
       )}
 
       {!isDesktop ? (
@@ -326,11 +329,13 @@ function AgendaInner({
         />
       )}
 
-      <CalendarSubscribeModal
-        open={subscribeOpen}
-        isDemo={isDemo}
-        onClose={() => setSubscribeOpen(false)}
-      />
+      {subscribeOpen && (
+        <CalendarSubscribeModal
+          open={subscribeOpen}
+          isDemo={isDemo}
+          onClose={() => setSubscribeOpen(false)}
+        />
+      )}
     </>
   );
 }
@@ -550,16 +555,24 @@ export default function AgendaPage() {
     return fetchedNextWeek;
   }, [isDemo, weekAnchorDate, fetchedNextWeek]);
 
-  const groupedByDay = useMemo(() => groupEventsByDay(events), [events]);
+  const allVisibleEvents = useMemo(
+    () => [...events, ...prevWeekEvents, ...nextWeekEvents],
+    [events, prevWeekEvents, nextWeekEvents]
+  );
 
   const selectedEvent = useMemo<ParsedScheduleEvent | null>(() => {
     if (!selectedEventId) return null;
-    for (const list of Object.values(groupedByDay)) {
-      const match = list.find((ev) => ev.id === selectedEventId);
-      if (match) return match;
+    const parsedAll = parseScheduleEvents(allVisibleEvents);
+    return parsedAll.find((ev) => ev.id === selectedEventId) ?? null;
+  }, [allVisibleEvents, selectedEventId]);
+
+  const selectedEventWeekBounds = useMemo(() => {
+    if (selectedEvent) {
+      const b = getWeekBounds(selectedEvent.start);
+      return { startMs: b.startMs, endMs: b.endMs };
     }
-    return null;
-  }, [groupedByDay, selectedEventId]);
+    return { startMs: weekBounds.startMs, endMs: weekBounds.endMs };
+  }, [selectedEvent, weekBounds.startMs, weekBounds.endMs]);
 
   return (
     <AppShell
@@ -587,13 +600,15 @@ export default function AgendaPage() {
         onSelectEvent={(id) => setSelectedEventId(id)}
       />
 
-      <EventDetailModal
-        eventId={selectedEventId}
-        referenceDate={weekAnchorDate}
-        weekBounds={{ startMs: weekBounds.startMs, endMs: weekBounds.endMs }}
-        fallbackEvent={selectedEvent}
-        onClose={() => setSelectedEventId(null)}
-      />
+      {selectedEventId && (
+        <EventDetailModal
+          eventId={selectedEventId}
+          referenceDate={selectedEvent?.start ?? weekAnchorDate}
+          weekBounds={selectedEventWeekBounds}
+          fallbackEvent={selectedEvent}
+          onClose={() => setSelectedEventId(null)}
+        />
+      )}
     </AppShell>
   );
 }

@@ -7,25 +7,14 @@ import {
 import {
   createSignedUploadUrl,
   isSupabaseConfigured,
+  verifyIsenRequestAuth,
 } from "@/lib/annales-server";
+import { createRateLimiter, getClientIp } from "@/lib/rate-limit";
 
-const RATE_WINDOW_MS = 10 * 60 * 1000; // 10 minutes
-const MAX_REQUESTS_PER_WINDOW = 10;
-const rateBuckets = new Map<string, number[]>();
-
-function isRateLimited(ip: string): boolean {
-  const now = Date.now();
-  const timestamps = (rateBuckets.get(ip) ?? []).filter(
-    (t) => now - t < RATE_WINDOW_MS
-  );
-  if (timestamps.length >= MAX_REQUESTS_PER_WINDOW) {
-    rateBuckets.set(ip, timestamps);
-    return true;
-  }
-  timestamps.push(now);
-  rateBuckets.set(ip, timestamps);
-  return false;
-}
+const uploadUrlLimiter = createRateLimiter({
+  windowMs: 10 * 60 * 1000, // 10 minutes
+  maxRequests: 10,
+});
 
 function sanitizeFileName(raw: string): string {
   const normalized = raw
@@ -38,6 +27,11 @@ function sanitizeFileName(raw: string): string {
 }
 
 export async function POST(req: Request) {
+  const auth = await verifyIsenRequestAuth(req);
+  if (!auth.ok) {
+    return NextResponse.json({ error: auth.error }, { status: auth.status });
+  }
+
   if (!isSupabaseConfigured()) {
     return NextResponse.json(
       {
@@ -48,9 +42,8 @@ export async function POST(req: Request) {
     );
   }
 
-  const forwarded = req.headers.get("x-forwarded-for");
-  const ip = forwarded?.split(",")[0]?.trim() || "unknown";
-  if (isRateLimited(ip)) {
+  const ip = getClientIp(req);
+  if (uploadUrlLimiter.isRateLimited(ip)) {
     return NextResponse.json(
       {
         error:

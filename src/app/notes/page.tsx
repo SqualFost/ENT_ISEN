@@ -1,8 +1,8 @@
 "use client";
 
 import React, { useEffect, useMemo, useState } from "react";
-import { AlertCircle, RefreshCw } from "lucide-react";
 import { AppShell } from "@/components/layout/AppShell";
+import { ApiErrorBanner } from "@/components/ui/ApiErrorBanner";
 import { formatFrenchNumber } from "@/components/ui/AcademicWidgets";
 import { SegmentedControl } from "@/components/ui/SegmentedControl";
 import { TargetCalculatorCard } from "@/components/notes/TargetCalculatorCard";
@@ -42,9 +42,8 @@ import {
 } from "@/data/structures_notes";
 import {
   autoDetectCursus,
+  buildClassStatsMap,
   computeGrades,
-  parseGradeValue,
-  stripYearPrefix,
 } from "@/lib/grades-engine";
 import {
   resolveActiveCursus,
@@ -283,6 +282,7 @@ export default function NotesPage() {
         classNotations,
         showRattrapages,
         semesterFilter: activeSelection.semester,
+        includeDelta: false,
       }),
     [baseStructure, notations, classNotations, showRattrapages, activeSelection.semester]
   );
@@ -295,6 +295,7 @@ export default function NotesPage() {
         overrides: effectiveOverrides,
         showRattrapages,
         semesterFilter: activeSelection.semester,
+        includeDelta: false,
       }),
     [
       effectiveStructure,
@@ -421,17 +422,10 @@ export default function NotesPage() {
     setExtraNotes([]);
   };
 
-  const classAvgMap = useMemo(() => {
-    const map = new Map<string, number>();
-    for (const cn of classNotations) {
-      const avg = parseGradeValue(cn.average ?? cn.avg ?? cn.classAverage);
-      if (avg !== null && cn.code) {
-        map.set(cn.code.trim(), avg);
-        map.set(stripYearPrefix(cn.code.trim()), avg);
-      }
-    }
-    return map;
-  }, [classNotations]);
+  const classStatsMap = useMemo(
+    () => buildClassStatsMap(classNotations),
+    [classNotations]
+  );
 
   const sortedFilteredNotations = useMemo(() => {
     const q = searchQuery.trim().toLowerCase();
@@ -463,23 +457,10 @@ export default function NotesPage() {
     <AppShell title="Notes & Moyenne" isRefreshing={isRevalidating}>
       <div className="space-y-5 md:space-y-6">
         {error && (
-          <div
-            role="alert"
-            className="flex flex-col items-start justify-between gap-3 rounded-[14px] bg-[var(--status-danger-soft)] p-4 text-[14px] text-[var(--status-danger)] sm:flex-row sm:items-center"
-          >
-            <div className="flex items-center gap-2.5">
-              <AlertCircle className="h-5 w-5 shrink-0" />
-              <span>{error}</span>
-            </div>
-            <button
-              type="button"
-              onClick={() => setRetryTick((t) => t + 1)}
-              className="inline-flex min-h-[38px] shrink-0 items-center gap-2 rounded-[10px] bg-[#E70021] px-4 py-2 text-[13px] font-semibold text-white cursor-pointer"
-            >
-              <RefreshCw className="h-3.5 w-3.5" />
-              Réessayer
-            </button>
-          </div>
+          <ApiErrorBanner
+            message={error}
+            onRetry={() => setRetryTick((t) => t + 1)}
+          />
         )}
 
         {/* Header & Summary */}
@@ -600,7 +581,7 @@ export default function NotesPage() {
             searchQuery={searchQuery}
             onSearchChange={setSearchQuery}
             notations={sortedFilteredNotations}
-            classAvgMap={classAvgMap}
+            classStatsMap={classStatsMap}
           />
         )}
       </div>

@@ -16,6 +16,7 @@ export interface AnnaleItem {
   file_size: number;
   author_display: string;
   created_at: string;
+  download_url?: string;
 }
 
 export interface AnnaleDbRow extends AnnaleItem {
@@ -23,6 +24,7 @@ export interface AnnaleDbRow extends AnnaleItem {
   submitted_by: string;
   status: AnnaleStatus;
   rejection_reason: string | null;
+  discord_message_id?: string | null;
   reviewed_at: string | null;
 }
 

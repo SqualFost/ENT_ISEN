@@ -1,6 +1,6 @@
 "use client";
 
-import React, { useEffect, useState } from "react";
+import React, { useState } from "react";
 import {
   AlertCircle,
   Bug,
@@ -10,6 +10,7 @@ import {
   Send,
   X,
 } from "lucide-react";
+import { ModalDialog } from "@/components/ui/ModalDialog";
 import { SegmentedControl } from "@/components/ui/SegmentedControl";
 
 export type FeedbackKind = "suggestion" | "bug";
@@ -105,14 +106,6 @@ function SuggestionModalContent({
   const [sent, setSent] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
-  useEffect(() => {
-    const onKeyDown = (e: KeyboardEvent) => {
-      if (e.key === "Escape") onClose();
-    };
-    window.addEventListener("keydown", onKeyDown);
-    return () => window.removeEventListener("keydown", onKeyDown);
-  }, [onClose]);
-
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
     const trimmed = message.trim();
@@ -155,17 +148,12 @@ function SuggestionModalContent({
   };
 
   return (
-    <div
-      className="animate-overlay fixed inset-0 z-50 flex items-end justify-center bg-black/35 p-0 sm:items-center sm:p-4 dark:bg-black/60"
-      role="dialog"
-      aria-modal="true"
-      aria-labelledby="suggestion-modal-title"
-      onClick={onClose}
+    <ModalDialog
+      onClose={onClose}
+      disableClose={isSending}
+      ariaLabelledBy="suggestion-modal-title"
+      panelClassName="animate-sheet relative flex max-h-[90vh] w-full flex-col overflow-hidden rounded-t-[16px] bg-[var(--bg-page)] text-[var(--text-primary)] shadow-2xl sm:max-w-[460px] sm:rounded-[14px] sm:border sm:border-[var(--border-desktop)] sm:bg-[var(--bg-surface)]"
     >
-      <div
-        onClick={(e) => e.stopPropagation()}
-        className="animate-sheet relative flex max-h-[90vh] w-full flex-col overflow-hidden rounded-t-[16px] bg-[var(--bg-page)] text-[var(--text-primary)] shadow-2xl sm:max-w-[460px] sm:rounded-[14px] sm:border sm:border-[var(--border-desktop)] sm:bg-[var(--bg-surface)]"
-      >
         {/* Mobile Grab Handle */}
         <div
           aria-hidden="true"
@@ -361,7 +349,6 @@ function SuggestionModalContent({
             </form>
           )}
         </div>
-      </div>
-    </div>
+    </ModalDialog>
   );
 }

@@ -18,8 +18,14 @@ coverage/
 *.tsbuildinfo
 next-env.d.ts
 
-# OS
+# OS & Local scratch
 .DS_Store
+HANDOFF.md
+
+# Python E2E cache
+__pycache__/
+*.py[cod]
+.pytest_cache/
 
 # Agent teamwork metadata
 .agents/

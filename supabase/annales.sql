@@ -21,9 +21,14 @@ create table if not exists public.annales (
   submitted_by text not null default 'Anonyme',
   status text not null default 'pending' check (status in ('pending', 'approved', 'rejected')),
   rejection_reason text,
+  discord_message_id text,
   created_at timestamptz not null default now(),
   reviewed_at timestamptz
 );
+
+-- Migration sûre si la table existait déjà
+alter table public.annales
+  add column if not exists discord_message_id text;
 
 -- 2. Index pour les filtres rapides côté ENT
 create index if not exists idx_annales_status_year_major

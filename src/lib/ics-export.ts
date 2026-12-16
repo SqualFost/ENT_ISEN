@@ -17,12 +17,53 @@ function formatIcsDateUtc(date: Date): string {
   );
 }
 
+function formatIcsLocalDate(date: Date): string {
+  return (
+    date.getFullYear() +
+    pad2(date.getMonth() + 1) +
+    pad2(date.getDate())
+  );
+}
+
 function escapeIcsText(value: string): string {
   return value
     .replace(/\\/g, "\\\\")
     .replace(/;/g, "\\;")
     .replace(/,/g, "\\,")
     .replace(/\r?\n/g, "\\n");
+}
+
+/**
+ * RFC 5545 §3.1 line folding: content lines longer than 75 UTF-8 octets
+ * are folded on safe codepoint boundaries using CRLF + single space (`\r\n `).
+ */
+export function foldIcsLine(line: string): string {
+  const encoder = new TextEncoder();
+  if (encoder.encode(line).length <= 75) {
+    return line;
+  }
+
+  const segments: string[] = [];
+  let current = "";
+  let currentBytes = 0;
+  let maxBytes = 75;
+
+  for (const ch of line) {
+    const chBytes = encoder.encode(ch).length;
+    if (currentBytes + chBytes > maxBytes && current.length > 0) {
+      segments.push(current);
+      current = ch;
+      currentBytes = chBytes;
+      maxBytes = 74; // continuation lines begin with 1 leading space octet
+    } else {
+      current += ch;
+      currentBytes += chBytes;
+    }
+  }
+  if (current.length > 0) {
+    segments.push(current);
+  }
+  return segments.join("\r\n ");
 }
 
 export function buildIcsContent(events: ParsedScheduleEvent[]): string {
@@ -46,8 +87,29 @@ export function buildIcsContent(events: ParsedScheduleEvent[]): string {
     lines.push("BEGIN:VEVENT");
     lines.push(`UID:${escapeIcsText(uid)}`);
     lines.push(`DTSTAMP:${nowStamp}`);
-    lines.push(`DTSTART:${formatIcsDateUtc(ev.start)}`);
-    lines.push(`DTEND:${formatIcsDateUtc(ev.end)}`);
+    if (ev.allDay) {
+      const startDayStr = formatIcsLocalDate(ev.start);
+      let endDate =
+        Number.isNaN(ev.end.getTime()) || ev.end.getTime() <= ev.start.getTime()
+          ? new Date(
+              ev.start.getFullYear(),
+              ev.start.getMonth(),
+              ev.start.getDate() + 1
+            )
+          : ev.end;
+      if (formatIcsLocalDate(endDate) === startDayStr) {
+        endDate = new Date(
+          ev.start.getFullYear(),
+          ev.start.getMonth(),
+          ev.start.getDate() + 1
+        );
+      }
+      lines.push(`DTSTART;VALUE=DATE:${startDayStr}`);
+      lines.push(`DTEND;VALUE=DATE:${formatIcsLocalDate(endDate)}`);
+    } else {
+      lines.push(`DTSTART:${formatIcsDateUtc(ev.start)}`);
+      lines.push(`DTEND:${formatIcsDateUtc(ev.end)}`);
+    }
     lines.push(`SUMMARY:${escapeIcsText(summary)}`);
     if (ev.room) {
       lines.push(`LOCATION:${escapeIcsText(ev.room)}`);
@@ -59,7 +121,7 @@ export function buildIcsContent(events: ParsedScheduleEvent[]): string {
   }
 
   lines.push("END:VCALENDAR");
-  return lines.join("\r\n");
+  return lines.map(foldIcsLine).join("\r\n");
 }
 
 export const WEBAURION_ICS_BASE_URL =

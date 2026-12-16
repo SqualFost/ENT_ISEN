@@ -1,33 +1,13 @@
 import { NextResponse } from "next/server";
+import { createRateLimiter, getClientIp } from "@/lib/rate-limit";
 
 const MAX_MESSAGE_LEN = 2000;
 const MIN_MESSAGE_LEN = 4;
-const RATE_WINDOW_MS = 10 * 60_000;
-const RATE_MAX_REQUESTS = 5;
 
-const rateBuckets = new Map<string, number[]>();
-
-function isRateLimited(ip: string): boolean {
-  const now = Date.now();
-  const recent = (rateBuckets.get(ip) ?? []).filter(
-    (ts) => now - ts < RATE_WINDOW_MS
-  );
-  if (recent.length >= RATE_MAX_REQUESTS) {
-    rateBuckets.set(ip, recent);
-    return true;
-  }
-  recent.push(now);
-  rateBuckets.set(ip, recent);
-  return false;
-}
-
-function getClientIp(request: Request): string {
-  const forwarded = request.headers.get("x-forwarded-for");
-  if (forwarded) {
-    return forwarded.split(",")[0]?.trim() || "unknown";
-  }
-  return request.headers.get("x-real-ip")?.trim() || "unknown";
-}
+const suggestionLimiter = createRateLimiter({
+  windowMs: 10 * 60_000,
+  maxRequests: 5,
+});
 
 interface SuggestionPayload {
   kind?: unknown;
@@ -80,7 +60,7 @@ export async function POST(request: Request) {
   }
 
   const ip = getClientIp(request);
-  if (isRateLimited(ip)) {
+  if (suggestionLimiter.isRateLimited(ip)) {
     return NextResponse.json(
       { error: "Trop de retours envoyés récemment. Réessaie dans quelques minutes." },
       { status: 429 }

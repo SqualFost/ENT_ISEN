@@ -1,6 +1,6 @@
 "use client";
 
-import React, { useEffect, useMemo, useState } from "react";
+import React, { useMemo, useState } from "react";
 import {
   CalendarPlus,
   Check,
@@ -8,6 +8,7 @@ import {
   ExternalLink,
   X,
 } from "lucide-react";
+import { ModalDialog } from "@/components/ui/ModalDialog";
 import {
   WEBAURION_ICS_BASE_URL,
   buildWebAurionIcsUrls,
@@ -61,14 +62,6 @@ function CalendarSubscribeModalContent({
   const [slug, setSlug] = useState(initialSlug);
   const [copied, setCopied] = useState(false);
 
-  useEffect(() => {
-    const onKeyDown = (e: KeyboardEvent) => {
-      if (e.key === "Escape") onClose();
-    };
-    window.addEventListener("keydown", onKeyDown);
-    return () => window.removeEventListener("keydown", onKeyDown);
-  }, [onClose]);
-
   const cleanSlug = slug
     .trim()
     .toLowerCase()
@@ -95,17 +88,11 @@ function CalendarSubscribeModalContent({
   };
 
   return (
-    <div
-      className="animate-overlay fixed inset-0 z-50 flex items-end justify-center bg-black/35 p-0 sm:items-center sm:p-4 dark:bg-black/60"
-      role="dialog"
-      aria-modal="true"
-      aria-labelledby="calendar-subscribe-title"
-      onClick={onClose}
+    <ModalDialog
+      onClose={onClose}
+      ariaLabelledBy="calendar-subscribe-title"
+      panelClassName="animate-sheet relative flex max-h-[90vh] w-full flex-col overflow-hidden rounded-t-[16px] bg-[var(--bg-page)] text-[var(--text-primary)] shadow-2xl sm:max-w-[460px] sm:rounded-[14px] sm:border sm:border-[var(--border-desktop)] sm:bg-[var(--bg-surface)]"
     >
-      <div
-        onClick={(e) => e.stopPropagation()}
-        className="animate-sheet relative flex max-h-[90vh] w-full flex-col overflow-hidden rounded-t-[16px] bg-[var(--bg-page)] text-[var(--text-primary)] shadow-2xl sm:max-w-[460px] sm:rounded-[14px] sm:border sm:border-[var(--border-desktop)] sm:bg-[var(--bg-surface)]"
-      >
         <div
           aria-hidden="true"
           className="mx-auto mt-2 h-[5px] w-9 rounded-full bg-[var(--text-tertiary)] sm:hidden"
@@ -220,7 +207,6 @@ function CalendarSubscribeModalContent({
             </button>
           </div>
         </div>
-      </div>
-    </div>
+    </ModalDialog>
   );
 }

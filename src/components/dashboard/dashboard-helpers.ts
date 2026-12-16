@@ -6,9 +6,12 @@ import type {
   ScheduleEvent,
 } from "@/types/isen";
 
+import { getWeekBounds } from "@/lib/date-utils";
+
 export {
   formatDurationShort,
   formatTotalMinutes,
+  getWeekBounds,
   isAbsenceJustified,
   parseDurationMinutes,
   parseFrenchDateMs,
@@ -38,28 +41,12 @@ export interface AbsenceStatsSummary {
   justified: number;
 }
 
-export function getCurrentWeekBounds(): {
+export function getCurrentWeekBounds(anchor: Date = new Date()): {
   monday: Date;
   startMs: number;
   endMs: number;
   days: Date[];
 } {
-  const now = new Date();
-  const monday = new Date(now.getFullYear(), now.getMonth(), now.getDate());
-  const day = monday.getDay();
-  const diffToMonday = day === 0 ? -6 : 1 - day;
-  monday.setDate(monday.getDate() + diffToMonday);
-  monday.setHours(0, 0, 0, 0);
-
-  const sunday = new Date(monday);
-  sunday.setDate(monday.getDate() + 6);
-  sunday.setHours(23, 59, 59, 999);
-
-  const days = Array.from({ length: 6 }, (_, i) => {
-    const d = new Date(monday);
-    d.setDate(monday.getDate() + i);
-    return d;
-  });
-
-  return { monday, startMs: monday.getTime(), endMs: sunday.getTime(), days };
+  const { monday, startMs, endMs, days6 } = getWeekBounds(anchor);
+  return { monday, startMs, endMs, days: days6 };
 }

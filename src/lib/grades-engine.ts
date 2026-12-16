@@ -7,6 +7,7 @@ import {
   getAllCursusEntries,
   type StructureSelection,
 } from "@/data/structures_notes";
+import { parseFrenchDateMs } from "@/lib/date-utils";
 
 export type NoteSource = "api" | "retake" | "simulation" | "missing";
 
@@ -86,6 +87,7 @@ export interface ComputeGradesOptions {
   overrides?: Record<string, number | null>;
   showRattrapages?: boolean;
   semesterFilter?: string;
+  includeDelta?: boolean;
 }
 
 export function parseGradeValue(
@@ -124,17 +126,7 @@ function isRetakeCode(code: string): boolean {
   return upper.includes("_RATTRAPAGE_") || upper.endsWith("_RATTRAPAGE");
 }
 
-function parseFrenchDateDesc(dateStr: unknown): number {
-  if (typeof dateStr !== "string") return 0;
-  const match = dateStr.trim().match(/^(\d{2})\/(\d{2})\/(\d{4})$/);
-  if (!match) return 0;
-  const day = Number(match[1]);
-  const month = Number(match[2]);
-  const year = Number(match[3]);
-  return new Date(year, month - 1, day).getTime();
-}
-
-function buildClassStatsMap(
+export function buildClassStatsMap(
   classNotations?: ClassNotation[]
 ): Map<string, ClassStats> {
   const map = new Map<string, ClassStats>();
@@ -144,9 +136,11 @@ function buildClassStatsMap(
     const code = typeof item.code === "string" ? item.code.trim() : "";
     if (!code) continue;
 
-    let min = parseGradeValue(item.min ?? item.classMin);
-    let avg = parseGradeValue(item.average ?? item.avg ?? item.classAverage);
-    let max = parseGradeValue(item.max ?? item.classMax);
+    let min = parseGradeValue(item.min ?? item.noteMin ?? item.classMin);
+    let avg = parseGradeValue(
+      item.average ?? item.avg ?? item.noteAverage ?? item.classAverage
+    );
+    let max = parseGradeValue(item.max ?? item.noteMax ?? item.classMax);
 
     if (
       min === null &&
@@ -176,7 +170,7 @@ function buildClassStatsMap(
   return map;
 }
 
-function lookupClassStats(
+export function lookupClassStats(
   map: Map<string, ClassStats>,
   code: string
 ): ClassStats | undefined {
@@ -195,7 +189,7 @@ interface IndexedNotation {
 
 function matchEvaluationNotation(
   evalCode: string,
-  allConfigCodes: string[],
+  allStrippedCodes: string[],
   normalNotes: IndexedNotation[],
   usedIndices: Set<number>
 ): IndexedNotation | null {
@@ -214,7 +208,6 @@ function matchEvaluationNotation(
   if (strippedExact) return strippedExact;
 
   // 3. Unique boundaryPrefix match (excluding longer config codes that also match, even across year prefixes)
-  const allStrippedCodes = allConfigCodes.map(stripYearPrefix);
   const prefixCandidates = available.filter((n) => {
     if (!boundaryPrefixMatch(n.code, trimmedCode)) return false;
     return !allStrippedCodes.some(
@@ -354,6 +347,7 @@ function computeGradesInternal(
       }
     }
   }
+  const allStrippedCodes = allConfigCodes.map(stripYearPrefix);
 
   const usedIndices = new Set<number>();
 
@@ -367,7 +361,7 @@ function computeGradesInternal(
 
             const matched = matchEvaluationNotation(
               evalCode,
-              allConfigCodes,
+              allStrippedCodes,
               normalNotes,
               usedIndices
             );
@@ -562,8 +556,8 @@ function computeGradesInternal(
     )
     .sort(
       (a, b) =>
-        parseFrenchDateDesc(b.notation.date) -
-        parseFrenchDateDesc(a.notation.date)
+        parseFrenchDateMs(b.notation.date) -
+        parseFrenchDateMs(a.notation.date)
     )
     .map((n) => ({
       code: n.code,
@@ -606,5 +600,5 @@ export function computeGrades(
   structure: UeConfig[],
   options: ComputeGradesOptions
 ): GradesComputationResult {
-  return computeGradesInternal(structure, options, true);
+  return computeGradesInternal(structure, options, options.includeDelta ?? true);
 }

@@ -1,6 +1,9 @@
-import { addDays } from "date-fns";
 import type { CourseColorKey, ParsedScheduleEvent } from "@/lib/agenda-parser";
-export { toDateKey } from "@/lib/date-utils";
+export {
+  getWeekBounds,
+  toDateKey,
+  type CanonicalWeekBounds as WeekBounds,
+} from "@/lib/date-utils";
 
 export const DAY_LABELS_SHORT = ["L", "M", "M", "J", "V", "S", "D"];
 export const START_HOUR = 8;
@@ -20,42 +23,6 @@ export const FILTER_TYPES: {
   { key: "projet", code: "PROJET", label: "Projet" },
   { key: "autre", code: "AUTRE", label: "Autres" },
 ];
-
-export interface WeekBounds {
-  monday: Date;
-  sunday: Date;
-  startMs: number;
-  endMs: number;
-  days6: Date[];
-  days7: Date[];
-}
-
-export function getWeekBounds(anchor: Date): WeekBounds {
-  const monday = new Date(
-    anchor.getFullYear(),
-    anchor.getMonth(),
-    anchor.getDate()
-  );
-  const day = monday.getDay();
-  const diffToMonday = day === 0 ? -6 : 1 - day;
-  monday.setDate(monday.getDate() + diffToMonday);
-  monday.setHours(0, 0, 0, 0);
-
-  const sunday = new Date(monday);
-  sunday.setDate(monday.getDate() + 6);
-  sunday.setHours(23, 59, 59, 999);
-
-  const days7 = Array.from({ length: 7 }, (_, i) => addDays(monday, i));
-  const days6 = days7.slice(0, 6);
-  return {
-    monday,
-    sunday,
-    startMs: monday.getTime(),
-    endMs: sunday.getTime(),
-    days6,
-    days7,
-  };
-}
 
 export function getInitialDayIndex(): number {
   const day = new Date().getDay();

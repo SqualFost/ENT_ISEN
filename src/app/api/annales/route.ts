@@ -9,44 +9,35 @@ import {
 } from "@/lib/annales-types";
 import { createCursusSubjectMatcher } from "@/lib/annales-curriculum";
 import {
+  buildSignedAnnaleDownloadPath,
   createSignedDownloadUrl,
   insertAnnale,
   isSupabaseConfigured,
+  isValidPendingAnnalePath,
   listApprovedAnnales,
+  resolveTrustedAppOrigin,
   sendDiscordAnnaleModeration,
+  verifyIsenRequestAuth,
+  verifyPendingStorageObject,
 } from "@/lib/annales-server";
+import { createRateLimiter, getClientIp } from "@/lib/rate-limit";
 
-const SUBMIT_RATE_WINDOW_MS = 15 * 60 * 1000; // 15 minutes
-const MAX_SUBMITS_PER_WINDOW = 8;
-const submitBuckets = new Map<string, number[]>();
-
-function isSubmitRateLimited(ip: string): boolean {
-  const now = Date.now();
-  const timestamps = (submitBuckets.get(ip) ?? []).filter(
-    (t) => now - t < SUBMIT_RATE_WINDOW_MS
-  );
-  if (timestamps.length >= MAX_SUBMITS_PER_WINDOW) {
-    submitBuckets.set(ip, timestamps);
-    return true;
-  }
-  timestamps.push(now);
-  submitBuckets.set(ip, timestamps);
-  return false;
-}
-
-function getRequestOrigin(req: Request): string {
-  const forwardedHost = req.headers.get("x-forwarded-host")?.split(",")[0]?.trim();
-  const forwardedProto =
-    req.headers.get("x-forwarded-proto")?.split(",")[0]?.trim() || "https";
-  if (forwardedHost) {
-    return `${forwardedProto}://${forwardedHost}`;
-  }
-  return new URL(req.url).origin;
-}
+const submitLimiter = createRateLimiter({
+  windowMs: 15 * 60 * 1000, // 15 minutes
+  maxRequests: 8,
+});
 
 export async function GET(req: Request) {
+  const auth = await verifyIsenRequestAuth(req);
+  if (!auth.ok) {
+    return NextResponse.json({ error: auth.error }, { status: auth.status });
+  }
+
   if (!isSupabaseConfigured()) {
-    return NextResponse.json({ items: [], configured: false });
+    return NextResponse.json(
+      { items: [], configured: false },
+      { headers: { "Cache-Control": "private, no-store" } }
+    );
   }
 
   const { searchParams } = new URL(req.url);
@@ -95,9 +86,13 @@ export async function GET(req: Request) {
         file_size: row.file_size,
         author_display: row.author_display,
         created_at: row.created_at,
+        download_url: buildSignedAnnaleDownloadPath(row.id),
       }));
 
-    return NextResponse.json({ items: filtered, configured: true });
+    return NextResponse.json(
+      { items: filtered, configured: true },
+      { headers: { "Cache-Control": "private, no-store" } }
+    );
   } catch (err) {
     console.error("[annales GET]", err);
     return NextResponse.json(
@@ -108,6 +103,11 @@ export async function GET(req: Request) {
 }
 
 export async function POST(req: Request) {
+  const auth = await verifyIsenRequestAuth(req);
+  if (!auth.ok) {
+    return NextResponse.json({ error: auth.error }, { status: auth.status });
+  }
+
   if (!isSupabaseConfigured()) {
     return NextResponse.json(
       {
@@ -135,9 +135,8 @@ export async function POST(req: Request) {
     return NextResponse.json({ ok: true });
   }
 
-  const forwarded = req.headers.get("x-forwarded-for");
-  const ip = forwarded?.split(",")[0]?.trim() || "unknown";
-  if (isSubmitRateLimited(ip)) {
+  const ip = getClientIp(req);
+  if (submitLimiter.isRateLimited(ip)) {
     return NextResponse.json(
       {
         error:
@@ -185,11 +184,7 @@ export async function POST(req: Request) {
     );
   }
 
-  if (
-    !file_path.startsWith("pending/") ||
-    file_path.includes("..") ||
-    !file_name
-  ) {
+  if (!isValidPendingAnnalePath(file_path) || !file_name) {
     return NextResponse.json(
       { error: "Chemin de fichier invalide." },
       { status: 400 }
@@ -215,6 +210,11 @@ export async function POST(req: Request) {
   }
 
   try {
+    const verified = await verifyPendingStorageObject(file_path);
+    if (!verified.ok) {
+      return NextResponse.json({ error: verified.error }, { status: 400 });
+    }
+
     const row = await insertAnnale({
       title,
       year,
@@ -225,8 +225,12 @@ export async function POST(req: Request) {
       doc_type,
       file_path,
       file_name,
-      file_mime,
-      file_size,
+      file_mime:
+        verified.mime &&
+        (ALLOWED_ANNALE_MIMES as readonly string[]).includes(verified.mime)
+          ? verified.mime
+          : file_mime,
+      file_size: verified.size ?? file_size,
       author_display,
       submitted_by,
     });
@@ -235,7 +239,7 @@ export async function POST(req: Request) {
       row.file_path,
       7 * 24 * 3600
     );
-    const origin = getRequestOrigin(req);
+    const origin = resolveTrustedAppOrigin(req);
 
     try {
       await sendDiscordAnnaleModeration(row, origin, previewUrl);

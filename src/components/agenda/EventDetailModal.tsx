@@ -22,6 +22,7 @@ import {
   isenApi,
 } from "@/lib/isen-api";
 import type { ParsedScheduleEvent } from "@/lib/agenda-parser";
+import { getWeekBounds } from "@/lib/date-utils";
 import { COURSE_TYPE_STYLES } from "@/components/ui/AcademicWidgets";
 import { getDemoEventDetails } from "@/lib/demo-data";
 import type { ScheduleEventDetails } from "@/types/isen";
@@ -40,21 +41,10 @@ function resolveWeekBounds(
   referenceDate?: Date
 ): { startMs: number; endMs: number } {
   if (weekBounds) return weekBounds;
-  const anchor = fallbackEvent?.start ?? referenceDate ?? new Date();
-  const monday = new Date(
-    anchor.getFullYear(),
-    anchor.getMonth(),
-    anchor.getDate()
+  const { startMs, endMs } = getWeekBounds(
+    fallbackEvent?.start ?? referenceDate ?? new Date()
   );
-  const day = monday.getDay();
-  const diffToMonday = day === 0 ? -6 : 1 - day;
-  monday.setDate(monday.getDate() + diffToMonday);
-  monday.setHours(0, 0, 0, 0);
-
-  const sunday = new Date(monday);
-  sunday.setDate(monday.getDate() + 6);
-  sunday.setHours(23, 59, 59, 999);
-  return { startMs: monday.getTime(), endMs: sunday.getTime() };
+  return { startMs, endMs };
 }
 
 function parseFrenchEventPart(
@@ -249,33 +239,21 @@ function EventDetailModalContent({
       }
       setError(null);
 
-      const fetchEventWithPrime = async (forceRefresh: boolean) => {
-        const hintOpts = {
+      const fetchEventDetails = (forceRefresh: boolean) =>
+        isenApi.getEventDetails(token, eventId, {
           startMs: bounds.startMs,
           endMs: bounds.endMs,
           eventStart: fallbackEvent?.start.toISOString(),
           eventEnd: fallbackEvent?.end.toISOString(),
           title: fallbackEvent?.title,
-        };
-        const first = await isenApi.getEventDetails(token, eventId, {
-          ...hintOpts,
           forceRefresh,
         });
-        if (!isEventDetailsEmpty(first)) {
-          return first;
-        }
-        await isenApi.getAgenda(token, bounds.startMs, bounds.endMs, true);
-        return isenApi.getEventDetails(token, eventId, {
-          ...hintOpts,
-          forceRefresh: true,
-        });
-      };
 
       try {
         const res = await fetchWithSWR(
           cacheKey,
           CACHE_TTL.EVENT_DETAILS,
-          () => fetchEventWithPrime(shouldForce),
+          () => fetchEventDetails(shouldForce),
           {
             forceRefresh: shouldForce,
             onRevalidate: ({ data, changed }) => {

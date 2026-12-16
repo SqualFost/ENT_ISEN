@@ -19,6 +19,7 @@ import {
   setCached,
 } from "@/lib/isen-api";
 import { clearSavedCursus } from "@/lib/cursus-storage";
+import { getWeekBounds } from "@/lib/date-utils";
 
 const TOKEN_STORAGE_KEY = "isen_token";
 const DEMO_STORAGE_KEY = "isen_demo";
@@ -38,21 +39,6 @@ export interface AuthContextValue {
 }
 
 const AuthContext = createContext<AuthContextValue | undefined>(undefined);
-
-function getCurrentWeekBounds(): { startMs: number; endMs: number } {
-  const now = new Date();
-  const monday = new Date(now.getFullYear(), now.getMonth(), now.getDate());
-  const day = monday.getDay();
-  const diffToMonday = day === 0 ? -6 : 1 - day;
-  monday.setDate(monday.getDate() + diffToMonday);
-  monday.setHours(0, 0, 0, 0);
-
-  const sunday = new Date(monday);
-  sunday.setDate(monday.getDate() + 6);
-  sunday.setHours(23, 59, 59, 999);
-
-  return { startMs: monday.getTime(), endMs: sunday.getTime() };
-}
 
 const emptySubscribe = () => () => {};
 
@@ -216,7 +202,7 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
 
     const gen = sessionGenRef.current;
     const activeToken = token;
-    const { startMs, endMs } = getCurrentWeekBounds();
+    const { startMs, endMs } = getWeekBounds();
 
     const fetchAndCacheIfCurrent = async <T,>(
       cacheKey: string,

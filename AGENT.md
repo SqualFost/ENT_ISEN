@@ -4,23 +4,25 @@ Ce fichier décrit les conventions, l'architecture et les invariants à respecte
 
 ## 1. Architecture & invariants critiques
 
-- **100 % client-autonome** : il n'y a **aucune API Route Next.js** (`app/api/` n'existe pas) ni base de données. Toutes les requêtes vont directement du navigateur vers `API_ISEN` (`src/lib/isen-api.ts`). Ne pas inventer de fonctionnalités nécessitant un backend inexistant (ex. upload de justificatifs d'absence, messagerie, back-office scolarité).
-- **Sécurité & session** : ne jamais persister le mot de passe utilisateur. Seuls le jeton WebAurion et le cache SWR (`localStorage`, préfixé) sont stockés localement.
-- **Mode Démo obligatoire** : toute nouvelle vue ou fonctionnalité doit fonctionner à la fois avec l'API réelle **et** en Mode Démo (`isDemo` dans `AuthContext`, données dans `src/lib/demo-data.ts`).
-- **Cache Stale-While-Revalidate (SWR)** : toutes les lectures API passent par `fetchWithSWR` (`src/lib/isen-api.ts`) avec gestion d'expiration de session via `handleAuthError`.
+- **Client-first + routes serveur minimales (`src/app/api/`)** : toutes les requêtes WebAurion partent directement du navigateur vers `API_ISEN` (`src/lib/isen-api.ts` + `src/lib/swr-cache.ts`). Les seules API Routes Next.js sont `/api/suggestions` (relais webhook Discord) et `/api/annales/*` (consultation/dépôt/téléchargement d'annales authentifiés par session WebAurion via Supabase + modération HMAC Discord avec suppression automatique du message).
+- **Sécurité & session** : ne jamais persister le mot de passe utilisateur. Seuls le jeton WebAurion et le cache SWR (`localStorage`, préfixé `isen_cache_`) sont stockés localement. Les routes `/api/annales`, `/api/annales/upload-url` et `/api/annales/[id]/download` exigent une session WebAurion valide (`verifyIsenRequestAuth` ou lien de téléchargement signé court).
+- **Mode Démo obligatoire** : toute nouvelle vue ou fonctionnalité doit fonctionner à la fois avec l'API réelle **et** en Mode Démo (`isDemo` dans `AuthContext`, données dans `src/lib/demo-data.ts` et `DEMO_ANNALES`).
+- **Cache Stale-While-Revalidate (SWR)** : toutes les lectures API passent par `fetchWithSWR` / `useIsenResource` (`src/lib/swr-cache.ts`, `src/lib/use-isen-resource.ts`) avec gestion d'expiration de session via `handleAuthError`.
 
 ## 2. Cartographie rapide du code
 
 | Dossier / Fichier | Rôle |
 | --- | --- |
 | `src/app/*/page.tsx` | Orchestrateurs de routes (chargement SWR, état de page, assemblage des sous-composants). Garder ces fichiers fins. |
-| `src/components/{agenda,dashboard,notes,profil}/` | Sous-composants métier dédiés à chaque page (vues mobile/desktop, modales, cartes). |
+| `src/app/api/{annales,suggestions}/` | Routes serveur Next.js (annales Supabase + webhooks Discord + rate limiting borné). |
+| `src/components/{agenda,annales,dashboard,notes,profil}/` | Sous-composants métier dédiés à chaque page (vues mobile/desktop, modales, cartes). |
 | `src/components/layout/AppShell.tsx` | Shell principal : sidebar desktop 240 px, bottom nav mobile (cibles ≥ 44 px), bannières Démo/Hors-ligne, contexte `useShellActions()`. |
-| `src/components/layout/GlobalSearchModal.tsx` | Recherche locale `⌘K` dans les données en cache / démo. |
-| `src/components/ui/` | Design system réutilisable (`AcademicWidgets`, `BrandLogo`, `SegmentedControl`). |
+| `src/components/layout/GlobalSearchModal.tsx` | Recherche locale `⌘K` dans les données en cache / démo / annales. |
+| `src/components/ui/` | Design system réutilisable (`AcademicWidgets`, `ApiErrorBanner`, `BrandLogo`, `ModalDialog`, `SegmentedControl`). |
+| `src/lib/isen-api.ts` & `src/lib/swr-cache.ts` | Client HTTP WebAurion sérialisé par jeton + cache SWR réactif (`useCacheVersion`). |
 | `src/lib/grades-engine.ts` | Moteur pur de calcul UE / ECTS / rattrapages / simulation (`computeGrades`). |
 | `src/lib/agenda-parser.ts` | Parsing des événements WebAurion (`CourseColorKey`: `cm`, `td`, `tp`, `exam`, `projet`, `autre`). |
-| `src/lib/date-utils.ts` | Utilitaires partagés (`toDateKey`, `parseFrenchDateMs`, `parseDurationMinutes`, `formatTotalMinutes`, `formatDurationShort`, `isAbsenceJustified`). |
+| `src/lib/date-utils.ts` | Utilitaires partagés (`getWeekBounds`, `toDateKey`, `parseFrenchDateMs`, `parseDurationMinutes`, `formatTotalMinutes`, `formatDurationShort`, `isAbsenceJustified`). |
 | `src/lib/use-media-query.ts` | Hook responsive basé sur `useSyncExternalStore` (hydratation-safe React 19). |
 | `src/data/structures_notes/` | Maquettes académiques (`structure.json` + accesseurs). |
 | `src/types/isen.ts` | Types TypeScript des payloads API. |

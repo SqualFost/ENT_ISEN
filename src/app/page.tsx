@@ -1,16 +1,17 @@
 "use client";
 
 import React, { useEffect, useMemo, useState } from "react";
-import { format } from "date-fns";
+import dynamic from "next/dynamic";
+import { addDays, format } from "date-fns";
 import { fr } from "date-fns/locale";
-import { AlertCircle, RefreshCw } from "lucide-react";
 import { AppShell, useShellActions } from "@/components/layout/AppShell";
-import { EventDetailModal } from "@/components/agenda/EventDetailModal";
+import { ApiErrorBanner } from "@/components/ui/ApiErrorBanner";
 import { MobileDashboard } from "@/components/dashboard/MobileDashboard";
 import { DesktopDashboard } from "@/components/dashboard/DesktopDashboard";
 import {
   formatTotalMinutes,
   getCurrentWeekBounds,
+  getWeekBounds,
   isAbsenceJustified,
   parseDurationMinutes,
   parseFrenchDateMs,
@@ -43,13 +44,22 @@ import {
 } from "@/lib/agenda-parser";
 import {
   autoDetectCursus,
+  buildClassStatsMap,
   computeGrades,
+  lookupClassStats,
   parseGradeValue,
-  stripYearPrefix,
 } from "@/lib/grades-engine";
 import { useSavedCursus } from "@/lib/cursus-storage";
 import { getStructure } from "@/data/structures_notes";
-import type { Notation } from "@/types/isen";
+import type { Notation, ScheduleEvent } from "@/types/isen";
+
+const EventDetailModal = dynamic(
+  () =>
+    import("@/components/agenda/EventDetailModal").then(
+      (m) => m.EventDetailModal
+    ),
+  { ssr: false }
+);
 
 function DashboardContent({
   data,
@@ -152,6 +162,7 @@ function DashboardContent({
       classNotations: data.classNotations,
       showRattrapages: false,
       semesterFilter: activeCursus.semester,
+      includeDelta: false,
     });
   }, [activeCursus, data.notations, data.classNotations]);
 
@@ -180,14 +191,7 @@ function DashboardContent({
   }, [data.absences]);
 
   const recentGrades = useMemo<RecentGradeItem[]>(() => {
-    const classAvgMap = new Map<string, number>();
-    for (const cn of data.classNotations) {
-      const avg = parseGradeValue(cn.average ?? cn.avg ?? cn.classAverage);
-      if (avg !== null && cn.code) {
-        classAvgMap.set(cn.code.trim(), avg);
-        classAvgMap.set(stripYearPrefix(cn.code.trim()), avg);
-      }
-    }
+    const classStatsMap = buildClassStatsMap(data.classNotations);
 
     return data.notations
       .map((n) => ({
@@ -206,13 +210,9 @@ function DashboardContent({
           typeof item.notation.code === "string"
             ? item.notation.code.trim()
             : "";
-        const classAvg =
-          (code
-            ? classAvgMap.get(code) ?? classAvgMap.get(stripYearPrefix(code))
-            : undefined) ?? null;
         return {
           ...item,
-          classAvg,
+          classAvg: lookupClassStats(classStatsMap, code)?.avg ?? null,
         };
       });
   }, [data.notations, data.classNotations]);
@@ -230,23 +230,7 @@ function DashboardContent({
   return (
     <>
       {error && (
-        <div
-          role="alert"
-          className="mb-4 flex flex-col items-start justify-between gap-3 rounded-[14px] bg-[var(--status-danger-soft)] p-4 text-[14px] text-[var(--status-danger)] sm:flex-row sm:items-center"
-        >
-          <div className="flex items-center gap-2.5">
-            <AlertCircle className="h-5 w-5 shrink-0" />
-            <span>{error}</span>
-          </div>
-          <button
-            type="button"
-            onClick={onRetry}
-            className="inline-flex min-h-[38px] shrink-0 items-center gap-2 rounded-[10px] bg-[#E70021] px-4 py-2 text-[13px] font-semibold text-white hover:bg-[var(--tint-hover)] cursor-pointer"
-          >
-            <RefreshCw className="h-3.5 w-3.5" />
-            Réessayer
-          </button>
-        </div>
+        <ApiErrorBanner message={error} onRetry={onRetry} className="mb-4" />
       )}
 
       {!isDesktop ? (
@@ -492,15 +476,40 @@ export default function DashboardPage() {
         }
 
         if (!cancelled) {
+          let resolvedAgenda: ScheduleEvent[] =
+            agendaRes.status === "fulfilled"
+              ? agendaRes.value.data
+              : (cachedAgenda?.data ?? []);
+
+          // Weekend / end-of-week lookahead: if no upcoming course remains in the ending week,
+          // silently merge next week's schedule so Sunday/Friday evening shows Monday's classes.
+          if (getCurrentOrNextCourse(resolvedAgenda).status === "none") {
+            const nextWeek = getWeekBounds(addDays(new Date(), 7));
+            const nextKey = getCacheKey(
+              `agenda_${nextWeek.startMs}_${nextWeek.endMs}`
+            );
+            try {
+              const nextRes = await fetchWithSWR(
+                nextKey,
+                CACHE_TTL.AGENDA,
+                () =>
+                  isenApi.getAgenda(token, nextWeek.startMs, nextWeek.endMs),
+                { onRevalidateError: onBgError }
+              );
+              if (!cancelled && nextRes.data.length > 0) {
+                resolvedAgenda = [...resolvedAgenda, ...nextRes.data];
+              }
+            } catch {
+              // Non-fatal lookahead failure
+            }
+          }
+
           setFetchedData((prev) => ({
             personalInfo:
               personalRes.status === "fulfilled"
                 ? personalRes.value.data
                 : (prev?.personalInfo ?? null),
-            agenda:
-              agendaRes.status === "fulfilled"
-                ? agendaRes.value.data
-                : (prev?.agenda ?? []),
+            agenda: resolvedAgenda,
             notations:
               notationsRes.status === "fulfilled"
                 ? notationsRes.value.data
@@ -607,12 +616,14 @@ export default function DashboardPage() {
         onSelectEvent={(id) => setSelectedEventId(id)}
       />
 
-      <EventDetailModal
-        eventId={selectedEventId}
-        referenceDate={selectedEvent?.start}
-        fallbackEvent={selectedEvent}
-        onClose={() => setSelectedEventId(null)}
-      />
+      {selectedEventId && (
+        <EventDetailModal
+          eventId={selectedEventId}
+          referenceDate={selectedEvent?.start}
+          fallbackEvent={selectedEvent}
+          onClose={() => setSelectedEventId(null)}
+        />
+      )}
     </AppShell>
   );
 }

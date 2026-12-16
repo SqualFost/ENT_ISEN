@@ -1,6 +1,5 @@
 import type {
   Absence,
-  CacheEntry,
   ClassNotation,
   IsenApiErrorCode,
   LoginRequest,
@@ -9,6 +8,8 @@ import type {
   ScheduleEvent,
   ScheduleEventDetails,
 } from "@/types/isen";
+
+export * from "./swr-cache";
 
 export const ISEN_API_BASE_URL = (
   process.env.NEXT_PUBLIC_ISEN_API_URL?.trim() || "http://localhost:8080/v1"
@@ -30,18 +31,8 @@ export function getIsenApiBaseUrl(): string {
   }
   return ISEN_API_BASE_URL;
 }
-export const DEFAULT_TIMEOUT_MS = 60_000;
-export const CACHE_PREFIX = "isen_cache_";
 
-export const CACHE_TTL = {
-  AGENDA: 15 * 60_000,
-  EVENT_DETAILS: 60 * 60_000,
-  NOTATIONS: 30 * 60_000,
-  CLASS_NOTATIONS: 30 * 60_000,
-  ABSENCES: 30 * 60_000,
-  PERSONAL_INFO: 24 * 60 * 60_000,
-  PERSONAL_PHOTO: 24 * 60 * 60_000,
-} as const;
+export const DEFAULT_TIMEOUT_MS = 60_000;
 
 export class IsenApiError extends Error {
   readonly status: number;
@@ -152,6 +143,7 @@ interface RequestOptions {
   body?: unknown;
   timeoutMs?: number;
   expectText?: boolean;
+  responseMode?: "json" | "text" | "photoDataUri";
   normalizeNullArray?: boolean;
 }
 
@@ -189,9 +181,11 @@ async function executeRequest<T>(
     body,
     timeoutMs = DEFAULT_TIMEOUT_MS,
     expectText = false,
+    responseMode,
     normalizeNullArray = false,
   } = options;
 
+  const mode = responseMode ?? (expectText ? "text" : "json");
   const controller = new AbortController();
   const timeoutId = setTimeout(() => controller.abort(), timeoutMs);
 
@@ -231,6 +225,34 @@ async function executeRequest<T>(
     clearTimeout(timeoutId);
   }
 
+  if (mode === "photoDataUri") {
+    if (res.status === 404) {
+      return null as unknown as T;
+    }
+    if (!res.ok) {
+      const rawText = await res.text().catch(() => "");
+      const parsed = safeParseJson(rawText);
+      throw mapStatusToError(
+        res.status,
+        parsed.ok ? parsed.value : null,
+        rawText
+      );
+    }
+    const contentType =
+      res.headers.get("content-type")?.split(";")[0]?.trim() || "image/jpeg";
+    const buffer = await res.arrayBuffer();
+    const bytes = new Uint8Array(buffer);
+    if (bytes.length === 0) return null as unknown as T;
+
+    let binary = "";
+    const chunkSize = 0x8000;
+    for (let i = 0; i < bytes.length; i += chunkSize) {
+      binary += String.fromCharCode(...bytes.subarray(i, i + chunkSize));
+    }
+    const base64 = btoa(binary);
+    return `data:${contentType};base64,${base64}` as unknown as T;
+  }
+
   const text = await res.text();
   const parsedResult = safeParseJson(text);
   const parsedValue = parsedResult.ok ? parsedResult.value : null;
@@ -239,7 +261,7 @@ async function executeRequest<T>(
     throw mapStatusToError(res.status, parsedValue, text);
   }
 
-  if (expectText) {
+  if (mode === "text") {
     const tokenValue =
       parsedResult.ok && typeof parsedResult.value === "string"
         ? parsedResult.value.trim()
@@ -333,6 +355,14 @@ export const isenApi = {
       method: "POST",
       body: payload,
       expectText: true,
+    });
+  },
+
+  async logout(token: string): Promise<void> {
+    await request<{ valid?: boolean }>("/logout", {
+      method: "POST",
+      token,
+      timeoutMs: 5_000,
     });
   },
 
@@ -435,320 +465,9 @@ export const isenApi = {
     forceRefresh = false
   ): Promise<string | null> {
     const suffix = forceRefresh ? "?refresh=true" : "";
-    const path = `/personal-informations/photo${suffix}`;
-    const dedupeKey = `GET:${path}:${token}`;
-    const existing = inFlightRequests.get(dedupeKey);
-    if (existing) {
-      return existing as Promise<string | null>;
-    }
-
-    const promise = enqueueForToken(token, async () => {
-      const controller = new AbortController();
-      const timeoutId = setTimeout(() => controller.abort(), DEFAULT_TIMEOUT_MS);
-      let res: Response;
-      try {
-        res = await fetch(`${getIsenApiBaseUrl()}${path}`, {
-          method: "GET",
-          headers: { Token: token },
-          signal: controller.signal,
-        });
-      } catch (err) {
-        clearTimeout(timeoutId);
-        if (err instanceof Error && err.name === "AbortError") {
-          throw new IsenApiError(
-            504,
-            "TIMEOUT",
-            "Délai d'attente dépassé lors de la récupération de la photo"
-          );
-        }
-        throw new IsenApiError(
-          0,
-          "NETWORK",
-          err instanceof Error && err.message
-            ? err.message
-            : "Impossible de joindre l'API ISEN"
-        );
-      }
-      clearTimeout(timeoutId);
-
-      if (res.status === 404) {
-        return null;
-      }
-
-      if (!res.ok) {
-        const rawText = await res.text().catch(() => "");
-        const parsed = safeParseJson(rawText);
-        throw mapStatusToError(
-          res.status,
-          parsed.ok ? parsed.value : null,
-          rawText
-        );
-      }
-
-      const contentType =
-        res.headers.get("content-type")?.split(";")[0]?.trim() || "image/jpeg";
-      const buffer = await res.arrayBuffer();
-      const bytes = new Uint8Array(buffer);
-      if (bytes.length === 0) return null;
-
-      let binary = "";
-      const chunkSize = 0x8000;
-      for (let i = 0; i < bytes.length; i += chunkSize) {
-        binary += String.fromCharCode(...bytes.subarray(i, i + chunkSize));
-      }
-      const base64 = btoa(binary);
-      return `data:${contentType};base64,${base64}`;
+    return request<string | null>(`/personal-informations/photo${suffix}`, {
+      token,
+      responseMode: "photoDataUri",
     });
-
-    inFlightRequests.set(dedupeKey, promise);
-    promise.finally(() => {
-      if (inFlightRequests.get(dedupeKey) === promise) {
-        inFlightRequests.delete(dedupeKey);
-      }
-    });
-    return promise;
   },
 };
-
-// SSR-safe localStorage TTL & SWR Cache Helpers
-
-export const REVALIDATE_MIN_AGE_MS = 60_000;
-const revalidatedThisSession = new Set<string>();
-
-export function resetRevalidationTracker(): void {
-  revalidatedThisSession.clear();
-}
-
-export interface StaleCacheEntry<T> extends CacheEntry<T> {
-  isStale: boolean;
-}
-
-export interface SwrOptions<T> {
-  forceRefresh?: boolean;
-  revalidateMinAgeMs?: number;
-  onRevalidate?: (result: { data: T; updatedAt: number; changed: boolean }) => void;
-  onRevalidateError?: (err: unknown) => void;
-}
-
-export interface SwrResult<T> {
-  data: T;
-  updatedAt: number;
-  fromCache: boolean;
-  isStale: boolean;
-  isRevalidating: boolean;
-  revalidationPromise?: Promise<void>;
-}
-
-function getStorage(): Storage | null {
-  if (typeof window === "undefined") return null;
-  try {
-    return window.localStorage ?? null;
-  } catch {
-    return null;
-  }
-}
-
-export function getCacheKey(name: string): string {
-  return `${CACHE_PREFIX}${name}`;
-}
-
-export function getCachedEntry<T>(key: string): StaleCacheEntry<T> | null {
-  const storage = getStorage();
-  if (!storage) return null;
-
-  try {
-    const raw = storage.getItem(key);
-    if (!raw) return null;
-
-    const parsed = JSON.parse(raw) as Partial<CacheEntry<T>> | null;
-    if (
-      !parsed ||
-      typeof parsed !== "object" ||
-      typeof parsed.expiresAt !== "number" ||
-      typeof parsed.updatedAt !== "number" ||
-      !("data" in parsed)
-    ) {
-      storage.removeItem(key);
-      return null;
-    }
-
-    return {
-      data: parsed.data as T,
-      updatedAt: parsed.updatedAt,
-      expiresAt: parsed.expiresAt,
-      isStale: Date.now() > parsed.expiresAt,
-    };
-  } catch {
-    try {
-      storage.removeItem(key);
-    } catch {
-      // Ignore storage cleanup failure
-    }
-    return null;
-  }
-}
-
-export function getCached<T>(key: string): CacheEntry<T> | null {
-  const entry = getCachedEntry<T>(key);
-  if (!entry || entry.isStale) {
-    return null;
-  }
-  return {
-    data: entry.data,
-    updatedAt: entry.updatedAt,
-    expiresAt: entry.expiresAt,
-  };
-}
-
-export function setCached<T>(
-  key: string,
-  data: T,
-  ttlMs: number
-): CacheEntry<T> {
-  const now = Date.now();
-  const entry: CacheEntry<T> = {
-    data,
-    updatedAt: now,
-    expiresAt: now + ttlMs,
-  };
-
-  const storage = getStorage();
-  if (storage) {
-    try {
-      storage.setItem(key, JSON.stringify(entry));
-    } catch {
-      // Ignore QuotaExceededError or private browsing storage restrictions
-    }
-  }
-  revalidatedThisSession.add(key);
-
-  return entry;
-}
-
-export function invalidateCache(key: string): void {
-  revalidatedThisSession.delete(key);
-  const storage = getStorage();
-  if (!storage) return;
-  try {
-    storage.removeItem(key);
-  } catch {
-    // Ignore storage errors
-  }
-}
-
-export function clearAllCache(): void {
-  revalidatedThisSession.clear();
-  const storage = getStorage();
-  if (!storage) return;
-
-  try {
-    const keysToRemove: string[] = [];
-    for (let i = 0; i < storage.length; i++) {
-      const key = storage.key(i);
-      if (key && key.startsWith(CACHE_PREFIX)) {
-        keysToRemove.push(key);
-      }
-    }
-    for (const key of keysToRemove) {
-      storage.removeItem(key);
-    }
-  } catch {
-    // Ignore storage errors
-  }
-}
-
-export function hasDataChanged<T>(prev: T, next: T): boolean {
-  try {
-    return JSON.stringify(prev) !== JSON.stringify(next);
-  } catch {
-    return true;
-  }
-}
-
-export async function fetchWithSWR<T>(
-  key: string,
-  ttlMs: number,
-  fetcher: () => Promise<T>,
-  options?: SwrOptions<T>
-): Promise<SwrResult<T>> {
-  const forceRefresh = options?.forceRefresh ?? false;
-  if (!forceRefresh) {
-    const cached = getCachedEntry<T>(key);
-    if (cached) {
-      const ageMs = Math.max(0, Date.now() - cached.updatedAt);
-      const minAge = options?.revalidateMinAgeMs ?? REVALIDATE_MIN_AGE_MS;
-      const shouldRevalidate =
-        cached.isStale || (!revalidatedThisSession.has(key) && ageMs >= minAge);
-
-      if (!shouldRevalidate) {
-        return {
-          data: cached.data,
-          updatedAt: cached.updatedAt,
-          fromCache: true,
-          isStale: false,
-          isRevalidating: false,
-        };
-      }
-
-      const revalidationPromise = (async () => {
-        try {
-          const freshData = await fetcher();
-          const changed = hasDataChanged(cached.data, freshData);
-          const entry = setCached(key, freshData, ttlMs);
-          options?.onRevalidate?.({
-            data: freshData,
-            updatedAt: entry.updatedAt,
-            changed,
-          });
-        } catch (err) {
-          options?.onRevalidateError?.(err);
-        }
-      })();
-
-      return {
-        data: cached.data,
-        updatedAt: cached.updatedAt,
-        fromCache: true,
-        isStale: cached.isStale,
-        isRevalidating: true,
-        revalidationPromise,
-      };
-    }
-  }
-
-  const data = await fetcher();
-  const entry = setCached(key, data, ttlMs);
-  return {
-    data,
-    updatedAt: entry.updatedAt,
-    fromCache: false,
-    isStale: false,
-    isRevalidating: false,
-  };
-}
-
-export async function fetchWithCache<T>(
-  key: string,
-  ttlMs: number,
-  fetcher: () => Promise<T>,
-  forceRefresh = false
-): Promise<{ data: T; updatedAt: number; fromCache: boolean }> {
-  if (!forceRefresh) {
-    const cached = getCached<T>(key);
-    if (cached) {
-      return {
-        data: cached.data,
-        updatedAt: cached.updatedAt,
-        fromCache: true,
-      };
-    }
-  }
-
-  const data = await fetcher();
-  const entry = setCached(key, data, ttlMs);
-  return {
-    data,
-    updatedAt: entry.updatedAt,
-    fromCache: false,
-  };
-}

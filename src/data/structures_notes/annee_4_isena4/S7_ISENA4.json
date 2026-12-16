@@ -68,12 +68,7 @@
         "code_rattrapage": "",
         "evaluations": [
           {
-            "name": "QCM",
-            "code": "",
-            "coeff": 1
-          },
-          {
-            "name": "Partiel",
+            "name": "QCM & Pratique",
             "code": "",
             "coeff": 1
           }

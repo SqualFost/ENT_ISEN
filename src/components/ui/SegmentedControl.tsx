@@ -1,6 +1,6 @@
 "use client";
 
-import React from "react";
+import React, { useRef } from "react";
 
 export interface SegmentedOption<T extends string> {
   value: T;
@@ -22,12 +22,37 @@ export function SegmentedControl<T extends string>({
   className?: string;
   size?: "sm" | "md";
 }) {
+  const buttonRefs = useRef<Array<HTMLButtonElement | null>>([]);
   const activeIdx = Math.max(
     0,
     options.findIndex((opt) => opt.value === value)
   );
   const count = Math.max(1, options.length);
   const heightCls = size === "sm" ? "h-8" : "h-9";
+
+  const selectByIndex = (nextIdx: number) => {
+    const wrapped = ((nextIdx % count) + count) % count;
+    const target = options[wrapped];
+    if (!target) return;
+    onChange(target.value);
+    buttonRefs.current[wrapped]?.focus();
+  };
+
+  const handleKeyDown = (e: React.KeyboardEvent, idx: number) => {
+    if (e.key === "ArrowRight" || e.key === "ArrowDown") {
+      e.preventDefault();
+      selectByIndex(idx + 1);
+    } else if (e.key === "ArrowLeft" || e.key === "ArrowUp") {
+      e.preventDefault();
+      selectByIndex(idx - 1);
+    } else if (e.key === "Home") {
+      e.preventDefault();
+      selectByIndex(0);
+    } else if (e.key === "End") {
+      e.preventDefault();
+      selectByIndex(count - 1);
+    }
+  };
 
   return (
     <div
@@ -45,15 +70,20 @@ export function SegmentedControl<T extends string>({
         }}
         className="pointer-events-none absolute top-[2px] bottom-[2px] left-[2px] rounded-[7px] bg-white shadow-[0_3px_8px_rgba(0,0,0,0.12),0_1px_1px_rgba(0,0,0,0.04)] dark:bg-[#636366] dark:shadow-[0_2px_6px_rgba(0,0,0,0.45)]"
       />
-      {options.map((opt) => {
+      {options.map((opt, idx) => {
         const selected = opt.value === value;
         return (
           <button
             key={opt.value}
+            ref={(el) => {
+              buttonRefs.current[idx] = el;
+            }}
             type="button"
             role="tab"
+            tabIndex={selected ? 0 : -1}
             aria-selected={selected}
             onClick={() => onChange(opt.value)}
+            onKeyDown={(e) => handleKeyDown(e, idx)}
             className={`relative z-10 flex ${heightCls} items-center justify-center rounded-[7px] px-2.5 text-[13px] transition-colors cursor-pointer ${
               selected
                 ? "font-semibold text-[var(--text-primary)]"

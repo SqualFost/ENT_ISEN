@@ -1,7 +1,7 @@
 {
   "name": "ENT ISEN Méditerranée",
   "short_name": "ENT ISEN",
-  "description": "Espace Numérique de Travail ISEN Méditerranée — Agenda, Notes, Absences",
+  "description": "Espace Numérique de Travail ISEN Méditerranée — Agenda, Notes, Annales, Absences",
   "start_url": "/",
   "display": "standalone",
   "background_color": "#26264c",
@@ -12,13 +12,25 @@
       "src": "/icons/icon-192x192.png",
       "sizes": "192x192",
       "type": "image/png",
-      "purpose": "any maskable"
+      "purpose": "any"
+    },
+    {
+      "src": "/icons/icon-192x192.png",
+      "sizes": "192x192",
+      "type": "image/png",
+      "purpose": "maskable"
     },
     {
       "src": "/icons/icon-512x512.png",
       "sizes": "512x512",
       "type": "image/png",
-      "purpose": "any maskable"
+      "purpose": "any"
+    },
+    {
+      "src": "/icons/icon-512x512.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "maskable"
     }
   ]
 }

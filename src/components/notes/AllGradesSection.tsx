@@ -7,8 +7,9 @@ import {
   formatFrenchNumber,
 } from "@/components/ui/AcademicWidgets";
 import {
+  lookupClassStats,
   parseGradeValue,
-  stripYearPrefix,
+  type ClassStats,
   type OutsideNote,
 } from "@/lib/grades-engine";
 import type { Notation } from "@/types/isen";
@@ -76,12 +77,12 @@ export function AllGradesTab({
   searchQuery,
   onSearchChange,
   notations,
-  classAvgMap,
+  classStatsMap,
 }: {
   searchQuery: string;
   onSearchChange: (value: string) => void;
   notations: Notation[];
-  classAvgMap: Map<string, number>;
+  classStatsMap: Map<string, ClassStats>;
 }) {
   return (
     <div className="space-y-4">
@@ -107,11 +108,7 @@ export function AllGradesTab({
             {notations.map((n, idx) => {
               const val = parseGradeValue(n.note);
               const code = typeof n.code === "string" ? n.code.trim() : "";
-              const classAvg =
-                (code
-                  ? classAvgMap.get(code) ??
-                    classAvgMap.get(stripYearPrefix(code))
-                  : undefined) ?? null;
+              const classAvg = lookupClassStats(classStatsMap, code)?.avg ?? null;
               const teachersList = Array.isArray(n.teachers)
                 ? n.teachers.filter(
                     (t): t is string =>

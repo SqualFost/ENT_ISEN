@@ -27,7 +27,7 @@ export interface ScheduleEventDetails {
   subject: string;
   type: string;
   description: string;
-  isPaper: boolean;
+  isPaper: boolean | null;
   rooms: string[];
   teachers: string[];
   students: string[];
@@ -46,11 +46,23 @@ export interface Notation {
   teachers: string[];
 }
 
-export interface ClassNotation extends Notation {
+export interface ClassNotation {
+  code: string;
+  name: string;
+  date?: string;
+  note?: string;
+  notePersonal?: string;
+  absenceReason?: string;
+  comments?: string;
+  teachers?: string[];
+  presence?: string;
   min?: string | number;
   average?: string | number;
   avg?: string | number;
   max?: string | number;
+  noteMin?: string | number;
+  noteAverage?: string | number;
+  noteMax?: string | number;
   classMin?: string | number;
   classAverage?: string | number;
   classMax?: string | number;

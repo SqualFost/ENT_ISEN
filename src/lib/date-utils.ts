@@ -1,7 +1,47 @@
 /**
- * Shared pure date, duration, and absence-status helpers used across
- * dashboard, agenda, notes, and absences views.
+ * Shared pure date, week-bound, duration, and absence-status helpers used across
+ * auth, dashboard, agenda, notes, and absences views.
  */
+
+export interface CanonicalWeekBounds {
+  monday: Date;
+  sunday: Date;
+  startMs: number;
+  endMs: number;
+  days6: Date[];
+  days7: Date[];
+}
+
+export function getWeekBounds(anchor: Date = new Date()): CanonicalWeekBounds {
+  const monday = new Date(
+    anchor.getFullYear(),
+    anchor.getMonth(),
+    anchor.getDate()
+  );
+  const day = monday.getDay();
+  const diffToMonday = day === 0 ? -6 : 1 - day;
+  monday.setDate(monday.getDate() + diffToMonday);
+  monday.setHours(0, 0, 0, 0);
+
+  const sunday = new Date(monday);
+  sunday.setDate(monday.getDate() + 6);
+  sunday.setHours(23, 59, 59, 999);
+
+  const days7 = Array.from({ length: 7 }, (_, i) => {
+    const d = new Date(monday);
+    d.setDate(monday.getDate() + i);
+    return d;
+  });
+
+  return {
+    monday,
+    sunday,
+    startMs: monday.getTime(),
+    endMs: sunday.getTime(),
+    days6: days7.slice(0, 6),
+    days7,
+  };
+}
 
 export function toDateKey(date: Date): string {
   const y = date.getFullYear();

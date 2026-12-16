@@ -1,29 +1,24 @@
 "use client";
 
-import React, { useEffect, useMemo, useState } from "react";
+import React, { useMemo, useState } from "react";
 import {
   Clock,
   Search,
   Check,
   AlertCircle,
-  RefreshCw,
 } from "lucide-react";
 import { AppShell } from "@/components/layout/AppShell";
+import { ApiErrorBanner } from "@/components/ui/ApiErrorBanner";
 import { SegmentedControl } from "@/components/ui/SegmentedControl";
 import { useAuth } from "@/context/AuthContext";
-import {
-  CACHE_TTL,
-  IsenApiError,
-  fetchWithSWR,
-  getCacheKey,
-  getCachedEntry,
-  isenApi,
-} from "@/lib/isen-api";
+import { CACHE_TTL, getCacheKey, isenApi } from "@/lib/isen-api";
+import { useIsenResource } from "@/lib/use-isen-resource";
 import { DEMO_ABSENCES } from "@/lib/demo-data";
 import {
   formatTotalMinutes as formatDuration,
   isAbsenceJustified,
   parseDurationMinutes,
+  parseFrenchDateMs,
 } from "@/lib/date-utils";
 import { useMediaQuery } from "@/lib/use-media-query";
 import type { Absence } from "@/types/isen";
@@ -51,110 +46,32 @@ function getMonthHeading(dateStr: unknown): string {
   if (typeof dateStr !== "string") return "Autres";
   const m = dateStr.trim().match(/^(\d{2})\/(\d{2})\/(\d{4})$/);
   if (!m) return "Autres";
-  const monthIdx = Number(m[2]) - 1;
-  return MONTH_NAMES[monthIdx] ?? "Autres";
+  const monthName = MONTH_NAMES[Number(m[2]) - 1];
+  if (!monthName) return "Autres";
+  return `${monthName} ${m[3]}`;
 }
 
 export default function AbsencesPage() {
-  const {
-    token,
-    isDemo,
-    isAuthenticated,
-    isLoading,
-    lastUpdated,
-    handleAuthError,
-  } = useAuth();
+  const { isDemo, lastUpdated } = useAuth();
 
-  const [fetchedAbsences, setFetchedAbsences] = useState<Absence[]>([]);
-  const [isFetching, setIsFetching] = useState(false);
-  const [isRevalidating, setIsRevalidating] = useState(false);
-  const [error, setError] = useState<string | null>(null);
-  const [retryTick, setRetryTick] = useState(0);
+  const {
+    data: absences,
+    isFetching,
+    isRevalidating,
+    error,
+    retry,
+  } = useIsenResource<Absence[]>({
+    cacheKey: getCacheKey("absences"),
+    ttlMs: CACHE_TTL.ABSENCES,
+    fetcher: (tok) => isenApi.getAbsences(tok),
+    demoData: DEMO_ABSENCES,
+    initialData: [],
+    errorFallback: "Impossible de charger les absences.",
+    refreshDep: lastUpdated.absences,
+  });
 
   const [filter, setFilter] = useState<FilterTab>("all");
   const [searchQuery, setSearchQuery] = useState("");
-
-  useEffect(() => {
-    if (isLoading || !isAuthenticated || isDemo || !token) return;
-
-    let cancelled = false;
-    const load = async () => {
-      const cacheKey = getCacheKey("absences");
-      const cached = getCachedEntry<Absence[]>(cacheKey);
-      if (cached) {
-        setFetchedAbsences(cached.data);
-        setIsFetching(false);
-      } else {
-        setIsFetching(true);
-      }
-      setIsRevalidating(false);
-      setError(null);
-
-      try {
-        const res = await fetchWithSWR(
-          cacheKey,
-          CACHE_TTL.ABSENCES,
-          () => isenApi.getAbsences(token),
-          {
-            onRevalidate: ({ data, changed }) => {
-              if (!cancelled && changed) {
-                setFetchedAbsences(data);
-              }
-            },
-            onRevalidateError: (err) => {
-              if (!cancelled) {
-                handleAuthError(err);
-              }
-            },
-          }
-        );
-        if (!cancelled) {
-          if (!cached) {
-            setFetchedAbsences(res.data);
-          }
-          if (res.isRevalidating && res.revalidationPromise) {
-            setIsRevalidating(true);
-            void res.revalidationPromise.finally(() => {
-              if (!cancelled) {
-                setIsRevalidating(false);
-              }
-            });
-          }
-        }
-      } catch (err) {
-        if (handleAuthError(err)) return;
-        if (!cancelled && !cached) {
-          setError(
-            err instanceof IsenApiError
-              ? err.message
-              : "Impossible de charger les absences."
-          );
-        }
-      } finally {
-        if (!cancelled) {
-          setIsFetching(false);
-        }
-      }
-    };
-
-    void load();
-    return () => {
-      cancelled = true;
-    };
-  }, [
-    isLoading,
-    isAuthenticated,
-    isDemo,
-    token,
-    lastUpdated.absences,
-    retryTick,
-    handleAuthError,
-  ]);
-
-  const absences = useMemo(
-    () => (isDemo ? DEMO_ABSENCES : fetchedAbsences),
-    [isDemo, fetchedAbsences]
-  );
 
   const kpis = useMemo(() => {
     let totalMinutes = 0;
@@ -192,24 +109,26 @@ export default function AbsencesPage() {
 
   const filteredAbsences = useMemo(() => {
     const q = searchQuery.trim().toLowerCase();
-    return absences.filter((abs) => {
-      const justified = isAbsenceJustified(abs.reason);
-      if (filter === "justified" && !justified) return false;
-      if (filter === "unjustified" && justified) return false;
-      if (!q) return true;
-      const course = typeof abs.course === "string" ? abs.course : "";
-      const subject = typeof abs.subject === "string" ? abs.subject : "";
-      const reason = typeof abs.reason === "string" ? abs.reason : "";
-      const teachers = Array.isArray(abs.teachers) ? abs.teachers : [];
-      return (
-        course.toLowerCase().includes(q) ||
-        subject.toLowerCase().includes(q) ||
-        reason.toLowerCase().includes(q) ||
-        teachers.some(
-          (t) => typeof t === "string" && t.toLowerCase().includes(q)
-        )
-      );
-    });
+    return [...absences]
+      .sort((a, b) => parseFrenchDateMs(b.date) - parseFrenchDateMs(a.date))
+      .filter((abs) => {
+        const justified = isAbsenceJustified(abs.reason);
+        if (filter === "justified" && !justified) return false;
+        if (filter === "unjustified" && justified) return false;
+        if (!q) return true;
+        const course = typeof abs.course === "string" ? abs.course : "";
+        const subject = typeof abs.subject === "string" ? abs.subject : "";
+        const reason = typeof abs.reason === "string" ? abs.reason : "";
+        const teachers = Array.isArray(abs.teachers) ? abs.teachers : [];
+        return (
+          course.toLowerCase().includes(q) ||
+          subject.toLowerCase().includes(q) ||
+          reason.toLowerCase().includes(q) ||
+          teachers.some(
+            (t) => typeof t === "string" && t.toLowerCase().includes(q)
+          )
+        );
+      });
   }, [absences, filter, searchQuery]);
 
   const groupedByMonth = useMemo(() => {
@@ -256,25 +175,7 @@ export default function AbsencesPage() {
           </div>
         </header>
 
-        {error && (
-          <div
-            role="alert"
-            className="flex flex-col items-start justify-between gap-3 rounded-[14px] bg-[var(--status-danger-soft)] p-4 text-[14px] text-[var(--status-danger)] sm:flex-row sm:items-center"
-          >
-            <div className="flex items-center gap-2.5">
-              <AlertCircle className="h-5 w-5 shrink-0" />
-              <span>{error}</span>
-            </div>
-            <button
-              type="button"
-              onClick={() => setRetryTick((t) => t + 1)}
-              className="inline-flex min-h-[38px] shrink-0 items-center gap-2 rounded-[10px] bg-[#E70021] px-4 py-2 text-[13px] font-semibold text-white cursor-pointer"
-            >
-              <RefreshCw className="h-3.5 w-3.5" />
-              Réessayer
-            </button>
-          </div>
-        )}
+        {error && <ApiErrorBanner message={error} onRetry={retry} />}
 
         {/* Summary Card */}
         <section

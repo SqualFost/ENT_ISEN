@@ -16,6 +16,7 @@ import { useAuth } from "@/context/AuthContext";
 import { useTheme } from "@/context/ThemeContext";
 import { IsenApiError } from "@/lib/isen-api";
 import { BrandLogo } from "@/components/ui/BrandLogo";
+import { ModalDialog } from "@/components/ui/ModalDialog";
 import { useMediaQuery } from "@/lib/use-media-query";
 
 export default function LoginPage() {
@@ -44,15 +45,6 @@ export default function LoginPage() {
       router.replace("/");
     }
   }, [isLoading, isAuthenticated, router]);
-
-  useEffect(() => {
-    if (!helpOpen) return;
-    const onKey = (e: KeyboardEvent) => {
-      if (e.key === "Escape") setHelpOpen(false);
-    };
-    window.addEventListener("keydown", onKey);
-    return () => window.removeEventListener("keydown", onKey);
-  }, [helpOpen]);
 
   if (isLoading || isAuthenticated) {
     return (
@@ -102,7 +94,6 @@ export default function LoginPage() {
             src="/images/campus-toulon-mobile.webp"
             alt="Le campus ISEN de Toulon, place Georges-Pompidou"
             fill
-            priority
             fetchPriority="high"
             loading="eager"
             className="object-cover object-center"
@@ -424,7 +415,6 @@ export default function LoginPage() {
           src="/images/campus-toulon-desktop.webp"
           alt="Le campus ISEN de Toulon, place Georges-Pompidou : la Maison du Numérique et de l'Innovation"
           fill
-          priority
           fetchPriority="high"
           loading="eager"
           className="object-cover object-[68%_50%]"
@@ -438,17 +428,12 @@ export default function LoginPage() {
 
       {/* Forgot Password Sheet / Modal */}
       {helpOpen && (
-        <div
-          className="animate-overlay fixed inset-0 z-50 flex items-end justify-center bg-black/35 sm:items-center sm:p-4 dark:bg-black/60"
-          onClick={() => setHelpOpen(false)}
+        <ModalDialog
+          onClose={() => setHelpOpen(false)}
+          ariaLabel="Mot de passe oublié"
+          backdropClassName="animate-overlay fixed inset-0 z-50 flex items-end justify-center bg-black/35 sm:items-center sm:p-4 dark:bg-black/60"
+          panelClassName="animate-sheet flex w-full flex-col gap-3 rounded-t-[14px] bg-[var(--bg-surface)] px-5 pt-5 pb-8 sm:max-w-[400px] sm:rounded-[14px] sm:border sm:border-[var(--border-desktop)] sm:pb-5"
         >
-          <div
-            role="dialog"
-            aria-modal="true"
-            aria-label="Mot de passe oublié"
-            onClick={(e) => e.stopPropagation()}
-            className="animate-sheet flex w-full flex-col gap-3 rounded-t-[14px] bg-[var(--bg-surface)] px-5 pt-5 pb-8 sm:max-w-[400px] sm:rounded-[14px] sm:border sm:border-[var(--border-desktop)] sm:pb-5"
-          >
             <h2 className="text-[20px] font-bold text-[var(--text-primary)]">
               Mot de passe oublié
             </h2>
@@ -472,8 +457,7 @@ export default function LoginPage() {
             >
               Fermer
             </button>
-          </div>
-        </div>
+        </ModalDialog>
       )}
     </div>
   );

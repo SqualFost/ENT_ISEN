@@ -21,7 +21,7 @@ import {
 } from "./agenda-layout";
 import { useHorizontalSwipe } from "./useHorizontalSwipe";
 
-function DayTimelinePane({
+const DayTimelinePane = React.memo(function DayTimelinePane({
   dayKey,
   todayKey,
   events,
@@ -165,7 +165,7 @@ function DayTimelinePane({
       )}
     </div>
   );
-}
+});
 
 type CarouselPhase = "idle" | "dragging" | "settling";
 
@@ -241,15 +241,17 @@ export function MobileAgendaView({
 
   // 3-pane live day carousel state:
   // Center pane sits at -100% (1 viewport width).
-  // Dragging follows finger 1:1, revealing prev (0%) or next (-200%) live!
+  // Dragging updates trackRef.current.style.transform directly via requestAnimationFrame
+  // without triggering 60-120 Hz React state re-renders!
   const viewportRef = useRef<HTMLDivElement | null>(null);
+  const trackRef = useRef<HTMLDivElement | null>(null);
+  const dragOffsetRef = useRef(0);
+  const rafRef = useRef<number | null>(null);
   const [carousel, setCarousel] = useState<{
     phase: CarouselPhase;
-    offsetPx: number;
     targetShift: -1 | 0 | 1; // -1 => prev (0%), 0 => stay (-100%), +1 => next (-200%)
   }>({
     phase: "idle",
-    offsetPx: 0,
     targetShift: 0,
   });
 
@@ -267,6 +269,11 @@ export function MobileAgendaView({
       window.clearTimeout(settleTimerRef.current);
       settleTimerRef.current = null;
     }
+    if (rafRef.current !== null) {
+      window.cancelAnimationFrame(rafRef.current);
+      rafRef.current = null;
+    }
+    dragOffsetRef.current = 0;
     const shift = pendingCommitRef.current;
     pendingCommitRef.current = 0;
 
@@ -275,13 +282,16 @@ export function MobileAgendaView({
     } else if (shift === 1) {
       onNextDay();
     }
-    setCarousel({ phase: "idle", offsetPx: 0, targetShift: 0 });
+    setCarousel({ phase: "idle", targetShift: 0 });
   }, [onPrevDay, onNextDay]);
 
   useEffect(() => {
     return () => {
       if (settleTimerRef.current !== null) {
         window.clearTimeout(settleTimerRef.current);
+      }
+      if (rafRef.current !== null) {
+        window.cancelAnimationFrame(rafRef.current);
       }
     };
   }, []);
@@ -316,6 +326,9 @@ export function MobileAgendaView({
       if (Math.abs(dx) > Math.abs(dy) * 1.15) {
         lockedAxisRef.current = "x";
         suppressClickRef.current = true;
+        setCarousel((prev) =>
+          prev.phase !== "dragging" ? { phase: "dragging", targetShift: 0 } : prev
+        );
       } else {
         lockedAxisRef.current = "y";
         return;
@@ -325,8 +338,16 @@ export function MobileAgendaView({
     if (lockedAxisRef.current !== "x") return;
 
     const width = viewportRef.current?.clientWidth || window.innerWidth || 390;
-    const clamped = Math.max(-width, Math.min(width, dx));
-    setCarousel({ phase: "dragging", offsetPx: clamped, targetShift: 0 });
+    dragOffsetRef.current = Math.max(-width, Math.min(width, dx));
+
+    if (rafRef.current === null) {
+      rafRef.current = window.requestAnimationFrame(() => {
+        rafRef.current = null;
+        if (trackRef.current && lockedAxisRef.current === "x") {
+          trackRef.current.style.transform = `translate3d(calc(-100% + ${dragOffsetRef.current}px), 0, 0)`;
+        }
+      });
+    }
   }, []);
 
   const finishCarouselTouch = useCallback(
@@ -335,12 +356,15 @@ export function MobileAgendaView({
       const wasHorizontal = lockedAxisRef.current === "x";
       activeTouchIdRef.current = null;
       lockedAxisRef.current = null;
+      if (rafRef.current !== null) {
+        window.cancelAnimationFrame(rafRef.current);
+        rafRef.current = null;
+      }
 
       if (!wasHorizontal || endClientX === undefined) {
+        dragOffsetRef.current = 0;
         setCarousel((prev) =>
-          prev.phase !== "idle"
-            ? { phase: "idle", offsetPx: 0, targetShift: 0 }
-            : prev
+          prev.phase !== "idle" ? { phase: "idle", targetShift: 0 } : prev
         );
         return;
       }
@@ -361,8 +385,9 @@ export function MobileAgendaView({
           : -1
         : 0;
 
+      dragOffsetRef.current = 0;
       pendingCommitRef.current = targetShift;
-      setCarousel({ phase: "settling", offsetPx: 0, targetShift });
+      setCarousel({ phase: "settling", targetShift });
 
       if (settleTimerRef.current !== null) {
         window.clearTimeout(settleTimerRef.current);
@@ -401,15 +426,13 @@ export function MobileAgendaView({
 
   // Compute live GPU-accelerated track transform
   const trackTransform =
-    carousel.phase === "dragging"
-      ? `translate3d(calc(-100% + ${carousel.offsetPx}px), 0, 0)`
-      : carousel.phase === "settling"
-        ? carousel.targetShift === -1
-          ? "translate3d(0%, 0, 0)"
-          : carousel.targetShift === 1
-            ? "translate3d(-200%, 0, 0)"
-            : "translate3d(-100%, 0, 0)"
-        : "translate3d(-100%, 0, 0)";
+    carousel.phase === "settling"
+      ? carousel.targetShift === -1
+        ? "translate3d(0%, 0, 0)"
+        : carousel.targetShift === 1
+          ? "translate3d(-200%, 0, 0)"
+          : "translate3d(-100%, 0, 0)"
+      : "translate3d(-100%, 0, 0)";
 
   const trackTransition =
     carousel.phase === "settling"
@@ -546,6 +569,7 @@ export function MobileAgendaView({
         className="flex flex-1 touch-pan-y overflow-hidden"
       >
         <div
+          ref={trackRef}
           onTransitionEnd={(e) => {
             if (
               e.target === e.currentTarget &&

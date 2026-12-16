@@ -2,6 +2,7 @@
 
 import React, { useCallback, useEffect, useMemo, useState } from "react";
 import Link from "next/link";
+import dynamic from "next/dynamic";
 import {
   BookMarked,
   Download,
@@ -13,12 +14,20 @@ import {
   X,
 } from "lucide-react";
 import { AppShell } from "@/components/layout/AppShell";
-import { AnnaleUploadModal } from "@/components/annales/AnnaleUploadModal";
+import { ApiErrorBanner } from "@/components/ui/ApiErrorBanner";
 import { useAuth } from "@/context/AuthContext";
 import { useMediaQuery } from "@/lib/use-media-query";
 import { useSavedCursus } from "@/lib/cursus-storage";
 import { autoDetectCursus } from "@/lib/grades-engine";
-import { getCacheKey, getCachedEntry } from "@/lib/isen-api";
+import {
+  CACHE_TTL,
+  IsenApiError,
+  fetchWithSWR,
+  getCacheKey,
+  getCachedEntry,
+  isenApi,
+  useCacheVersion,
+} from "@/lib/isen-api";
 import { DEMO_NOTATIONS, DEMO_PERSONAL_INFORMATIONS } from "@/lib/demo-data";
 import { getSemesters } from "@/data/structures_notes";
 import { createCursusSubjectMatcher } from "@/lib/annales-curriculum";
@@ -32,6 +41,14 @@ import {
 } from "@/lib/annales-types";
 import type { Notation, PersonalInformations } from "@/types/isen";
 
+const AnnaleUploadModal = dynamic(
+  () =>
+    import("@/components/annales/AnnaleUploadModal").then(
+      (m) => m.AnnaleUploadModal
+    ),
+  { ssr: false }
+);
+
 const DOC_TYPES: { value: "" | AnnaleDocType; label: string }[] = [
   { value: "", label: "Tous types" },
   { value: "sujet", label: "Sujet" },
@@ -41,19 +58,39 @@ const DOC_TYPES: { value: "" | AnnaleDocType; label: string }[] = [
 ];
 
 export default function AnnalesPage() {
-  const { isDemo, isAuthenticated } = useAuth();
+  const { token, isDemo, isAuthenticated, handleAuthError } = useAuth();
   const isDesktop = useMediaQuery("(min-width: 768px)");
   const savedCursus = useSavedCursus();
+  const cacheVersion = useCacheVersion();
+
+  // Ensure notations & personal_info are warmed if the user lands directly on /annales
+  useEffect(() => {
+    if (!isAuthenticated || isDemo || !token) return;
+    const notationsKey = getCacheKey("notations");
+    if (!savedCursus && !getCachedEntry<Notation[]>(notationsKey)) {
+      void fetchWithSWR(notationsKey, CACHE_TTL.NOTATIONS, () =>
+        isenApi.getNotations(token)
+      ).catch(() => {});
+    }
+    const infoKey = getCacheKey("personal_info");
+    if (!getCachedEntry<PersonalInformations>(infoKey)) {
+      void fetchWithSWR(infoKey, CACHE_TTL.PERSONAL_INFO, () =>
+        isenApi.getPersonalInformations(token)
+      ).catch(() => {});
+    }
+  }, [isAuthenticated, isDemo, token, savedCursus]);
 
   const activeCursus = useMemo(() => {
+    void cacheVersion;
     if (savedCursus) return savedCursus;
     if (isDemo) return autoDetectCursus(DEMO_NOTATIONS);
     const cachedNotations =
       getCachedEntry<Notation[]>(getCacheKey("notations"))?.data ?? [];
     return autoDetectCursus(cachedNotations);
-  }, [savedCursus, isDemo]);
+  }, [savedCursus, isDemo, cacheVersion]);
 
   const studentName = useMemo(() => {
+    void cacheVersion;
     if (isDemo) {
       return `${DEMO_PERSONAL_INFORMATIONS.firstName} ${DEMO_PERSONAL_INFORMATIONS.name}`.trim();
     }
@@ -63,7 +100,7 @@ export default function AnnalesPage() {
     if (!info) return "Étudiant ISEN";
     const full = [info.firstName, info.name].filter(Boolean).join(" ").trim();
     return full || "Étudiant ISEN";
-  }, [isDemo]);
+  }, [isDemo, cacheVersion]);
 
   const studentYear = activeCursus?.year ?? "ISEN4";
   const studentMajor = activeCursus?.major ?? "DEV_LOGICIEL";
@@ -105,14 +142,17 @@ export default function AnnalesPage() {
   }, [isDemo]);
 
   useEffect(() => {
-    if (!isAuthenticated || isDemo) return;
+    if (!isAuthenticated || isDemo || !token) return;
     let cancelled = false;
 
     const fetchAnnales = async () => {
       try {
         const res = await fetch(
           `/api/annales?year=${encodeURIComponent(studentYear)}&major=${encodeURIComponent(studentMajor)}`,
-          { cache: "no-store" }
+          {
+            headers: { Token: token },
+            cache: "no-store",
+          }
         );
         const data = (await res.json().catch(() => ({}))) as {
           items?: AnnaleItem[];
@@ -120,6 +160,16 @@ export default function AnnalesPage() {
           error?: string;
         };
         if (cancelled) return;
+        if (res.status === 401) {
+          handleAuthError(
+            new IsenApiError(
+              401,
+              "UNAUTHORIZED",
+              data.error || "Session WebAurion expirée"
+            )
+          );
+          return;
+        }
         if (!res.ok) {
           setFetchError(
             data.error || "Impossible de charger les annales pour le moment."
@@ -142,7 +192,15 @@ export default function AnnalesPage() {
     return () => {
       cancelled = true;
     };
-  }, [isAuthenticated, isDemo, studentYear, studentMajor, reloadNonce]);
+  }, [
+    isAuthenticated,
+    isDemo,
+    token,
+    studentYear,
+    studentMajor,
+    reloadNonce,
+    handleAuthError,
+  ]);
 
   const filteredItems = useMemo(() => {
     const q = searchQuery.trim().toLowerCase();
@@ -341,12 +399,7 @@ export default function AnnalesPage() {
 
         {/* Error state */}
         {fetchError && (
-          <div
-            role="alert"
-            className="rounded-[12px] bg-[var(--status-danger-soft)] px-4 py-3 text-[14px] text-[var(--status-danger)]"
-          >
-            {fetchError}
-          </div>
+          <ApiErrorBanner message={fetchError} onRetry={handleRefresh} />
         )}
 
         {/* Loading skeleton */}
@@ -402,7 +455,8 @@ export default function AnnalesPage() {
                     const meta = DOC_TYPE_META[item.doc_type];
                     const downloadHref = isDemo
                       ? undefined
-                      : `/api/annales/${encodeURIComponent(item.id)}/download`;
+                      : item.download_url ||
+                        `/api/annales/${encodeURIComponent(item.id)}/download`;
                     return (
                       <div
                         key={item.id}
@@ -480,15 +534,17 @@ export default function AnnalesPage() {
         </p>
       </div>
 
-      <AnnaleUploadModal
-        open={uploadOpen}
-        isDemo={isDemo}
-        defaultCursus={activeCursus}
-        studentYear={studentYear}
-        studentMajor={studentMajor}
-        studentName={studentName}
-        onClose={() => setUploadOpen(false)}
-      />
+      {uploadOpen && (
+        <AnnaleUploadModal
+          open={uploadOpen}
+          isDemo={isDemo}
+          defaultCursus={activeCursus}
+          studentYear={studentYear}
+          studentMajor={studentMajor}
+          studentName={studentName}
+          onClose={() => setUploadOpen(false)}
+        />
+      )}
     </AppShell>
   );
 }

@@ -1,12 +1,11 @@
 "use client";
 
 import React, { useEffect, useMemo, useRef, useState } from "react";
+import dynamic from "next/dynamic";
 import { useRouter } from "next/navigation";
 import {
   Trash2,
   LogOut,
-  AlertCircle,
-  RefreshCw,
   Check,
   RotateCcw,
   CalendarPlus,
@@ -16,9 +15,9 @@ import {
   Bug,
 } from "lucide-react";
 import { AppShell, useShellActions } from "@/components/layout/AppShell";
+import { ApiErrorBanner } from "@/components/ui/ApiErrorBanner";
 import { EntMark, UserAvatar } from "@/components/ui/BrandLogo";
 import { SegmentedControl } from "@/components/ui/SegmentedControl";
-import { CalendarSubscribeModal } from "@/components/agenda/CalendarSubscribeModal";
 import {
   ComplementInfoCards,
   GeneralInfoCards,
@@ -29,13 +28,14 @@ import { useAuth } from "@/context/AuthContext";
 import { useTheme } from "@/context/ThemeContext";
 import {
   CACHE_TTL,
-  IsenApiError,
   clearAllCache,
   fetchWithSWR,
   getCacheKey,
-  getCachedEntry,
   isenApi,
+  readAllCachedAgendaEvents,
 } from "@/lib/isen-api";
+import { useIsenResource } from "@/lib/use-isen-resource";
+import { getWeekBounds } from "@/lib/date-utils";
 import {
   DEMO_NOTATIONS,
   DEMO_PERSONAL_INFORMATIONS,
@@ -66,6 +66,14 @@ import type {
   PersonalInformations,
   ScheduleEvent,
 } from "@/types/isen";
+
+const CalendarSubscribeModal = dynamic(
+  () =>
+    import("@/components/agenda/CalendarSubscribeModal").then(
+      (m) => m.CalendarSubscribeModal
+    ),
+  { ssr: false }
+);
 
 function ProfileBannerAvatar({
   infoPhoto,
@@ -148,25 +156,36 @@ function ProfileSuggestionSection() {
 
 export default function ProfilPage() {
   const router = useRouter();
-  const {
-    token,
-    isDemo,
-    isAuthenticated,
-    isLoading,
-    lastUpdated,
-    logout,
-    handleAuthError,
-  } = useAuth();
+  const { token, isDemo, lastUpdated, logout } = useAuth();
   const { theme, setTheme } = useTheme();
 
-  const [fetchedInfo, setFetchedInfo] = useState<PersonalInformations | null>(
-    null
-  );
-  const [fetchedNotations, setFetchedNotations] = useState<Notation[]>([]);
-  const [isFetching, setIsFetching] = useState(false);
-  const [isRevalidating, setIsRevalidating] = useState(false);
-  const [error, setError] = useState<string | null>(null);
-  const [retryTick, setRetryTick] = useState(0);
+  const {
+    data: info,
+    isFetching,
+    isRevalidating,
+    error,
+    retry,
+  } = useIsenResource<PersonalInformations | null>({
+    cacheKey: getCacheKey("personal_info"),
+    ttlMs: CACHE_TTL.PERSONAL_INFO,
+    fetcher: (tok) => isenApi.getPersonalInformations(tok),
+    demoData: DEMO_PERSONAL_INFORMATIONS,
+    initialData: null,
+    errorFallback: "Impossible de charger vos informations personnelles.",
+    refreshDep: lastUpdated.personalInfo,
+  });
+
+  const { data: notations } = useIsenResource<Notation[]>({
+    cacheKey: getCacheKey("notations"),
+    ttlMs: CACHE_TTL.NOTATIONS,
+    fetcher: (tok) => isenApi.getNotations(tok),
+    demoData: DEMO_NOTATIONS,
+    initialData: [],
+    errorFallback: "",
+    refreshDep: lastUpdated.notations,
+    silentError: true,
+  });
+
   const [cacheCleared, setCacheCleared] = useState(false);
   const [cursusSaved, setCursusSaved] = useState(false);
   const [subscribeOpen, setSubscribeOpen] = useState(false);
@@ -184,127 +203,9 @@ export default function ProfilPage() {
     };
   }, []);
 
-  useEffect(() => {
-    if (isLoading || !isAuthenticated || isDemo || !token) return;
-
-    let cancelled = false;
-    const load = async () => {
-      const cacheKey = getCacheKey("personal_info");
-      const cached = getCachedEntry<PersonalInformations>(cacheKey);
-      if (cached) {
-        setFetchedInfo(cached.data);
-        setIsFetching(false);
-      } else {
-        setIsFetching(true);
-      }
-      setIsRevalidating(false);
-      setError(null);
-
-      try {
-        const res = await fetchWithSWR(
-          cacheKey,
-          CACHE_TTL.PERSONAL_INFO,
-          () => isenApi.getPersonalInformations(token),
-          {
-            onRevalidate: ({ data, changed }) => {
-              if (!cancelled && changed) setFetchedInfo(data);
-            },
-            onRevalidateError: (err) => {
-              if (!cancelled) handleAuthError(err);
-            },
-          }
-        );
-        if (!cancelled) {
-          if (!cached) setFetchedInfo(res.data);
-          if (res.isRevalidating && res.revalidationPromise) {
-            setIsRevalidating(true);
-            void res.revalidationPromise.finally(() => {
-              if (!cancelled) setIsRevalidating(false);
-            });
-          }
-        }
-      } catch (err) {
-        if (handleAuthError(err)) return;
-        if (!cancelled && !cached) {
-          setError(
-            err instanceof IsenApiError
-              ? err.message
-              : "Impossible de charger vos informations personnelles."
-          );
-        }
-      } finally {
-        if (!cancelled) setIsFetching(false);
-      }
-    };
-
-    void load();
-    return () => {
-      cancelled = true;
-    };
-  }, [
-    isLoading,
-    isAuthenticated,
-    isDemo,
-    token,
-    lastUpdated.personalInfo,
-    retryTick,
-    handleAuthError,
-  ]);
-
-  useEffect(() => {
-    if (isLoading || !isAuthenticated || isDemo || !token) return;
-
-    let cancelled = false;
-    const loadNotations = async () => {
-      const cacheKey = getCacheKey("notations");
-      const cached = getCachedEntry<Notation[]>(cacheKey);
-      if (cached) setFetchedNotations(cached.data);
-      try {
-        const res = await fetchWithSWR(
-          cacheKey,
-          CACHE_TTL.NOTATIONS,
-          () => isenApi.getNotations(token),
-          {
-            onRevalidate: ({ data, changed }) => {
-              if (!cancelled && changed) setFetchedNotations(data);
-            },
-            onRevalidateError: (err) => {
-              if (!cancelled) handleAuthError(err);
-            },
-          }
-        );
-        if (!cancelled && !cached) setFetchedNotations(res.data);
-      } catch (err) {
-        if (!cached) handleAuthError(err);
-      }
-    };
-
-    void loadNotations();
-    return () => {
-      cancelled = true;
-    };
-  }, [
-    isLoading,
-    isAuthenticated,
-    isDemo,
-    token,
-    lastUpdated.notations,
-    handleAuthError,
-  ]);
-
-  const info = useMemo(
-    () => (isDemo ? DEMO_PERSONAL_INFORMATIONS : fetchedInfo),
-    [isDemo, fetchedInfo]
-  );
-
   const normalized = useMemo(
     () => (info ? normalizePersonalInformations(info) : null),
     [info]
-  );
-
-  const notations = useMemo(
-    () => (isDemo ? DEMO_NOTATIONS : fetchedNotations),
-    [isDemo, fetchedNotations]
   );
 
   const detectedCursus = useMemo(
@@ -364,20 +265,25 @@ export default function ProfilPage() {
     setTimeout(() => setCacheCleared(false), 3000);
   };
 
-  const handleExportAgendaIcs = () => {
-    let rawEvents: ScheduleEvent[] = [];
-    if (isDemo) {
-      rawEvents = getDemoAgenda();
-    } else if (typeof window !== "undefined") {
-      for (let i = 0; i < window.localStorage.length; i++) {
-        const key = window.localStorage.key(i);
-        if (!key || !key.includes("agenda_")) continue;
-        const entry = getCachedEntry<ScheduleEvent[]>(key);
-        if (entry && Array.isArray(entry.data)) {
-          rawEvents.push(...entry.data);
-        }
+  const handleExportAgendaIcs = async () => {
+    let rawEvents: ScheduleEvent[] = isDemo
+      ? getDemoAgenda()
+      : readAllCachedAgendaEvents();
+
+    if (rawEvents.length === 0 && !isDemo && token) {
+      try {
+        const { startMs, endMs } = getWeekBounds();
+        const res = await fetchWithSWR(
+          getCacheKey(`agenda_${startMs}_${endMs}`),
+          CACHE_TTL.AGENDA,
+          () => isenApi.getAgenda(token, startMs, endMs)
+        );
+        rawEvents = res.data;
+      } catch {
+        // Ignore on-demand fetch error
       }
     }
+
     const parsed = parseScheduleEvents(rawEvents);
     if (parsed.length > 0) {
       downloadIcsFile(parsed, "ent-isen-emploi-du-temps.ics");
@@ -385,6 +291,9 @@ export default function ProfilPage() {
   };
 
   const handleLogout = () => {
+    if (token) {
+      void isenApi.logout(token).catch(() => {});
+    }
     logout();
     router.replace("/login");
   };
@@ -424,25 +333,7 @@ export default function ProfilPage() {
           </p>
         </header>
 
-        {error && (
-          <div
-            role="alert"
-            className="flex flex-col items-start justify-between gap-3 rounded-[14px] bg-[var(--status-danger-soft)] p-4 text-[14px] text-[var(--status-danger)] sm:flex-row sm:items-center"
-          >
-            <div className="flex items-center gap-2.5">
-              <AlertCircle className="h-5 w-5 shrink-0" />
-              <span>{error}</span>
-            </div>
-            <button
-              type="button"
-              onClick={() => setRetryTick((t) => t + 1)}
-              className="inline-flex min-h-[38px] shrink-0 items-center gap-2 rounded-[10px] bg-[#E70021] px-4 py-2 text-[13px] font-semibold text-white cursor-pointer"
-            >
-              <RefreshCw className="h-3.5 w-3.5" />
-              Réessayer
-            </button>
-          </div>
-        )}
+        {error && <ApiErrorBanner message={error} onRetry={retry} />}
 
         {/* Identity Banner Card */}
         {isFetching && !normalized ? (
@@ -813,11 +704,13 @@ export default function ProfilPage() {
         </footer>
       </div>
 
-      <CalendarSubscribeModal
-        open={subscribeOpen}
-        isDemo={isDemo}
-        onClose={() => setSubscribeOpen(false)}
-      />
+      {subscribeOpen && (
+        <CalendarSubscribeModal
+          open={subscribeOpen}
+          isDemo={isDemo}
+          onClose={() => setSubscribeOpen(false)}
+        />
+      )}
     </AppShell>
   );
 }
