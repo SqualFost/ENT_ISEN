@@ -3,7 +3,13 @@
 import React, { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { format } from "date-fns";
 import { fr } from "date-fns/locale";
-import { Calendar, ChevronLeft, ChevronRight, Search } from "lucide-react";
+import {
+  Calendar,
+  CalendarPlus,
+  ChevronLeft,
+  ChevronRight,
+  Search,
+} from "lucide-react";
 import { COURSE_TYPE_STYLES } from "@/components/ui/AcademicWidgets";
 import type { ParsedScheduleEvent } from "@/lib/agenda-parser";
 import {
@@ -187,6 +193,7 @@ export function MobileAgendaView({
   onNextDay,
   onGoToday,
   onOpenSearch,
+  onOpenSubscribe,
   onSelectDayIndex,
   onSelectEvent,
 }: {
@@ -213,6 +220,7 @@ export function MobileAgendaView({
   onNextDay: () => void;
   onGoToday: () => void;
   onOpenSearch: () => void;
+  onOpenSubscribe: () => void;
   onSelectDayIndex: (idx: number) => void;
   onSelectEvent: (id: string) => void;
 }) {
@@ -434,13 +442,21 @@ export function MobileAgendaView({
           </button>
         </div>
 
-        <div className="flex items-center gap-4 text-[var(--tint-text)]">
+        <div className="flex items-center gap-2 text-[var(--tint-text)]">
           <button
             type="button"
             onClick={onGoToday}
-            className="text-[16px] font-medium cursor-pointer"
+            className="px-1 text-[16px] font-medium cursor-pointer"
           >
             Aujourd&apos;hui
+          </button>
+          <button
+            type="button"
+            onClick={onOpenSubscribe}
+            aria-label="S'abonner au calendrier"
+            className="flex h-9 w-9 items-center justify-center cursor-pointer"
+          >
+            <CalendarPlus className="h-[20px] w-[20px]" strokeWidth={2} />
           </button>
           <button
             type="button"

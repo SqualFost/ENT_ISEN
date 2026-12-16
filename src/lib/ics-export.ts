@@ -62,6 +62,74 @@ export function buildIcsContent(events: ParsedScheduleEvent[]): string {
   return lines.join("\r\n");
 }
 
+export const WEBAURION_ICS_BASE_URL =
+  "https://ent.isen-mediterranee.fr/webaurion/ICS";
+
+export interface WebAurionIcsUrls {
+  slug: string;
+  httpsUrl: string;
+  webcalUrl: string;
+  googleCalendarUrl: string;
+}
+
+function normalizeNamePart(raw: string): string {
+  return raw
+    .normalize("NFD")
+    .replace(/[\u0300-\u036f]/g, "")
+    .toLowerCase()
+    .trim()
+    .replace(/\s+/g, "-")
+    .replace(/[^a-z0-9._-]/g, "");
+}
+
+/**
+ * Resolves the student's native WebAurion ICS subscription URLs
+ * (`https://ent.isen-mediterranee.fr/webaurion/ICS/<prenom.nom>.ics`).
+ * Prefers the login username (stripping `@domain` if an email was entered),
+ * falling back to normalized `firstName.lastName`.
+ */
+export function buildWebAurionIcsUrls(params: {
+  username?: string | null;
+  firstName?: string | null;
+  lastName?: string | null;
+}): WebAurionIcsUrls | null {
+  let slug = "";
+
+  const rawUser = params.username?.trim() ?? "";
+  if (rawUser) {
+    const localPart = rawUser.includes("@") ? rawUser.split("@")[0] : rawUser;
+    const cleaned = normalizeNamePart(localPart);
+    if (cleaned.includes(".")) {
+      slug = cleaned;
+    }
+  }
+
+  if (!slug && params.firstName && params.lastName) {
+    const fn = normalizeNamePart(params.firstName);
+    const ln = normalizeNamePart(params.lastName);
+    if (fn && ln) {
+      slug = `${fn}.${ln}`;
+    }
+  }
+
+  if (!slug) return null;
+
+  const httpsUrl = `${WEBAURION_ICS_BASE_URL}/${slug}.ics`;
+  const webcalUrl = httpsUrl.replace(/^https:\/\//, "webcal://");
+  const googleCalendarUrl = `https://calendar.google.com/calendar/r?cid=${encodeURIComponent(webcalUrl)}`;
+
+  return { slug, httpsUrl, webcalUrl, googleCalendarUrl };
+}
+
+export function getStoredWebAurionUsername(): string | null {
+  if (typeof window === "undefined") return null;
+  try {
+    return window.localStorage.getItem("isen_last_user");
+  } catch {
+    return null;
+  }
+}
+
 export function downloadIcsFile(
   events: ParsedScheduleEvent[],
   filename = "ent-isen-agenda.ics"

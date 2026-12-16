@@ -6,6 +6,7 @@ import { fr } from "date-fns/locale";
 import { AlertCircle, RefreshCw } from "lucide-react";
 import { AppShell, useShellActions } from "@/components/layout/AppShell";
 import { EventDetailModal } from "@/components/agenda/EventDetailModal";
+import { CalendarSubscribeModal } from "@/components/agenda/CalendarSubscribeModal";
 import { MobileAgendaView } from "@/components/agenda/MobileAgendaView";
 import { DesktopAgendaView } from "@/components/agenda/DesktopAgendaView";
 import {
@@ -219,6 +220,8 @@ function AgendaInner({
     }
   }, [selectedDayIndex, setSelectedDayIndex, setWeekAnchorDate]);
 
+  const [subscribeOpen, setSubscribeOpen] = useState(false);
+
   const handleExportIcs = () => {
     if (allParsed.length === 0) return;
     downloadIcsFile(allParsed, `ent-isen-semaine-${isoWeekNumber}.ics`);
@@ -271,6 +274,7 @@ function AgendaInner({
           onNextDay={handleNextDay}
           onGoToday={handleGoToday}
           onOpenSearch={openSearch}
+          onOpenSubscribe={() => setSubscribeOpen(true)}
           onSelectDayIndex={setSelectedDayIndex}
           onSelectEvent={onSelectEvent}
         />
@@ -316,10 +320,17 @@ function AgendaInner({
             }
           }}
           onChangeMode={setDesktopMode}
+          onOpenSubscribe={() => setSubscribeOpen(true)}
           onExportIcs={handleExportIcs}
           onSelectEvent={onSelectEvent}
         />
       )}
+
+      <CalendarSubscribeModal
+        open={subscribeOpen}
+        isDemo={isDemo}
+        onClose={() => setSubscribeOpen(false)}
+      />
     </>
   );
 }

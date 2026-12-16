@@ -48,6 +48,7 @@ export function DesktopAgendaView({
   onPrevRange,
   onNextRange,
   onChangeMode,
+  onOpenSubscribe,
   onExportIcs,
   onSelectEvent,
 }: {
@@ -75,6 +76,7 @@ export function DesktopAgendaView({
   onPrevRange: () => void;
   onNextRange: () => void;
   onChangeMode: (mode: "day" | "week") => void;
+  onOpenSubscribe: () => void;
   onExportIcs: () => void;
   onSelectEvent: (id: string) => void;
 }) {
@@ -197,14 +199,24 @@ export function DesktopAgendaView({
 
         <div className="px-1.5 text-[13px] leading-[1.5] text-[var(--text-secondary)]">
           <p>{lastSyncLabel}.</p>
-          <button
-            type="button"
-            onClick={onExportIcs}
-            disabled={!canExport}
-            className="mt-0.5 font-medium text-[var(--tint-text)] hover:underline disabled:opacity-40 cursor-pointer"
-          >
-            Exporter en .ics
-          </button>
+          <div className="mt-1 flex flex-col items-start gap-1">
+            <button
+              type="button"
+              onClick={onOpenSubscribe}
+              className="inline-flex items-center gap-1.5 font-medium text-[var(--tint-text)] hover:underline cursor-pointer"
+            >
+              <CalendarPlus className="h-3.5 w-3.5" />
+              <span>S&apos;abonner au calendrier</span>
+            </button>
+            <button
+              type="button"
+              onClick={onExportIcs}
+              disabled={!canExport}
+              className="text-[12px] font-medium text-[var(--text-secondary)] hover:text-[var(--text-primary)] hover:underline disabled:opacity-40 cursor-pointer"
+            >
+              Exporter la semaine (.ics)
+            </button>
+          </div>
         </div>
       </aside>
 

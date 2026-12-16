@@ -9,6 +9,7 @@ import {
   RefreshCw,
   Check,
   RotateCcw,
+  CalendarPlus,
   Download,
   Lock,
   MessageSquarePlus,
@@ -17,6 +18,7 @@ import {
 import { AppShell, useShellActions } from "@/components/layout/AppShell";
 import { EntMark, UserAvatar } from "@/components/ui/BrandLogo";
 import { SegmentedControl } from "@/components/ui/SegmentedControl";
+import { CalendarSubscribeModal } from "@/components/agenda/CalendarSubscribeModal";
 import {
   ComplementInfoCards,
   GeneralInfoCards,
@@ -163,6 +165,7 @@ export default function ProfilPage() {
   const [retryTick, setRetryTick] = useState(0);
   const [cacheCleared, setCacheCleared] = useState(false);
   const [cursusSaved, setCursusSaved] = useState(false);
+  const [subscribeOpen, setSubscribeOpen] = useState(false);
   const [mobileTab, setMobileTab] = useState<"general" | "complement">(
     "general"
   );
@@ -590,21 +593,31 @@ export default function ProfilPage() {
                 <div className="flex flex-wrap items-center justify-between gap-3 border-t border-[var(--border-subtle)]/70 px-4 py-3.5">
                   <div className="min-w-[180px] flex-1">
                     <div className="text-[14px] font-medium text-[var(--text-primary)]">
-                      Exporter l&apos;emploi du temps
+                      Calendrier externe (.ics)
                     </div>
                     <div className="mt-0.5 text-[13px] text-[var(--text-secondary)]">
-                      Télécharge tes cours au format .ics (Apple, Google,
-                      Outlook).
+                      Abonne-toi au flux WebAurion en direct (Apple, Google,
+                      Outlook) ou télécharge un export ponctuel.
                     </div>
                   </div>
-                  <button
-                    type="button"
-                    onClick={handleExportAgendaIcs}
-                    className="inline-flex h-[34px] items-center gap-1.5 rounded-[8px] border border-[var(--border-desktop)] bg-[var(--bg-surface)] px-3 text-[13px] font-medium text-[var(--text-primary)] hover:bg-[var(--bg-elevated)] cursor-pointer"
-                  >
-                    <Download className="h-3.5 w-3.5" />
-                    <span>Télécharger .ics</span>
-                  </button>
+                  <div className="flex flex-wrap items-center gap-2">
+                    <button
+                      type="button"
+                      onClick={() => setSubscribeOpen(true)}
+                      className="inline-flex h-[34px] items-center gap-1.5 rounded-[8px] bg-[#E70021] px-3 text-[13px] font-medium text-white hover:bg-[var(--tint-hover)] cursor-pointer"
+                    >
+                      <CalendarPlus className="h-3.5 w-3.5" />
+                      <span>S&apos;abonner</span>
+                    </button>
+                    <button
+                      type="button"
+                      onClick={handleExportAgendaIcs}
+                      className="inline-flex h-[34px] items-center gap-1.5 rounded-[8px] border border-[var(--border-desktop)] bg-[var(--bg-surface)] px-3 text-[13px] font-medium text-[var(--text-primary)] hover:bg-[var(--bg-elevated)] cursor-pointer"
+                    >
+                      <Download className="h-3.5 w-3.5" />
+                      <span>Télécharger .ics</span>
+                    </button>
+                  </div>
                 </div>
               </div>
             </div>
@@ -783,6 +796,12 @@ export default function ProfilPage() {
           </span>
         </footer>
       </div>
+
+      <CalendarSubscribeModal
+        open={subscribeOpen}
+        isDemo={isDemo}
+        onClose={() => setSubscribeOpen(false)}
+      />
     </AppShell>
   );
 }
