@@ -45,10 +45,17 @@ function detectCourseType(
   titleTypeSegment?: string
 ): CourseType {
   const cls = className.toLowerCase();
-  if (cls.includes("est-cm")) return "CM";
+  if (cls.includes("est-cm") || cls.includes("est-cours")) return "CM";
   if (cls.includes("est-td")) return "TD";
   if (cls.includes("est-tp")) return "TP";
-  if (cls.includes("est-exam")) return "EXAM";
+  if (
+    cls.includes("est-exam") ||
+    cls.includes("est-epreuve") ||
+    cls.includes("est-partiel") ||
+    cls.includes("est-ds")
+  ) {
+    return "EXAM";
+  }
   if (cls.includes("est-projet")) return "PROJET";
 
   const seg = (titleTypeSegment ?? "")
@@ -56,15 +63,42 @@ function detectCourseType(
     .replace(/[\u0300-\u036f]/g, "")
     .trim()
     .toUpperCase();
-  if (seg === "CM" || seg.includes("COURS MAGISTRAL")) return "CM";
-  if (seg === "TD" || seg.includes("TRAVAUX DIRIG")) return "TD";
-  if (seg === "TP" || seg.includes("TRAVAUX PRATIQ")) return "TP";
+  if (
+    seg === "CM" ||
+    seg === "COURS" ||
+    seg.includes("COURS MAGISTRAL") ||
+    seg.startsWith("CM ") ||
+    seg.startsWith("CM/")
+  ) {
+    return "CM";
+  }
+  if (
+    seg === "TD" ||
+    seg.includes("TRAVAUX DIRIG") ||
+    seg.startsWith("TD ") ||
+    seg.startsWith("TD/")
+  ) {
+    return "TD";
+  }
+  if (
+    seg === "TP" ||
+    seg.includes("TRAVAUX PRATIQ") ||
+    seg.startsWith("TP ") ||
+    seg.startsWith("TP/")
+  ) {
+    return "TP";
+  }
   if (
     seg === "EXAM" ||
     seg === "DS" ||
     seg === "PARTIEL" ||
+    seg === "CONTROLE" ||
+    seg === "EVALUATION" ||
     seg.includes("EXAMEN") ||
-    seg.includes("EPREUVE")
+    seg.includes("EPREUVE") ||
+    seg.includes("PARTIEL") ||
+    seg.includes("RATTRAPAGE") ||
+    seg.includes("SOUTENANCE")
   ) {
     return "EXAM";
   }
@@ -108,12 +142,28 @@ export function parseScheduleEvent(event: ScheduleEvent): ParsedScheduleEvent {
   let room = "";
   let titleTypeSegment: string | undefined;
 
-  const durationToken = parts[5]?.trim() ?? "";
-  if (parts.length >= 6 && /^\(\d+h\d+\)$/i.test(durationToken)) {
-    courseName = parts[2]?.trim() || rawTitle.trim();
-    room = parts[3]?.trim() || "";
-    titleTypeSegment = parts[4]?.trim();
-    teacher = "";
+  const durationIdx = parts.findIndex((p) => /^\(\d+h\d+\)$/i.test(p.trim()));
+  if (durationIdx >= 5) {
+    // Anchor on the `(02h00)` duration token so course titles containing " - "
+    // (e.g. "Semestre 9 - Microservice & Déploiement Cloud & API") never shift
+    // room / course-type indices.
+    titleTypeSegment = parts[durationIdx - 1]?.trim();
+    room = parts[durationIdx - 2]?.trim() || "";
+    const middle = parts
+      .slice(2, durationIdx - 2)
+      .map((s) => s.trim())
+      .filter(Boolean);
+
+    if (
+      middle.length >= 3 &&
+      /^(m\.|mme|mlle|mr\.?|dr\.?|pr\.?)$/i.test(middle[middle.length - 2])
+    ) {
+      teacher = `${middle[middle.length - 2]} ${middle[middle.length - 1]}`;
+      courseName = middle.slice(0, -2).join(" - ") || rawTitle.trim();
+    } else {
+      courseName = middle.join(" - ") || rawTitle.trim();
+      teacher = "";
+    }
   } else if (parts.length >= 7) {
     courseName = parts[2]?.trim() || rawTitle.trim();
     teacher = [parts[3]?.trim(), parts[4]?.trim()].filter(Boolean).join(" ");

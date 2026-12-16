@@ -277,4 +277,42 @@ describe("adversarial agenda-parser edge cases", () => {
     expect(parsed.type).toBe("CM");
     expect(parsed.colorKey).toBe("cm");
   });
+
+  it("preserves full courseName, room, and EXAM/CM type when courseName contains ' - '", () => {
+    const examEvt: ScheduleEvent = {
+      id: "real-exam-hyphen",
+      title:
+        "13:30 - 15:30 - Semestre 9 - Microservice & Déploiement Cloud & API - 102 DS, 110 DS - Examen - (02h00) - ",
+      start: "2027-01-08T13:30:00+0100",
+      end: "2027-01-08T15:30:00+0100",
+      allDay: false,
+      editable: false,
+      className: "",
+    };
+
+    const parsedExam = parseScheduleEvent(examEvt);
+    expect(parsedExam.courseName).toBe(
+      "Semestre 9 - Microservice & Déploiement Cloud & API"
+    );
+    expect(parsedExam.room).toBe("102 DS, 110 DS");
+    expect(parsedExam.type).toBe("EXAM");
+    expect(parsedExam.colorKey).toBe("exam");
+
+    const cmEvt: ScheduleEvent = {
+      id: "real-cm-hyphen",
+      title:
+        "08:00 - 10:00 - Semestre 9 - UE1 - Systèmes distribués - Amphi A - Cours magistral - (02h00) - ",
+      start: "2027-01-08T08:00:00+0100",
+      end: "2027-01-08T10:00:00+0100",
+      allDay: false,
+      editable: false,
+      className: "",
+    };
+
+    const parsedCm = parseScheduleEvent(cmEvt);
+    expect(parsedCm.courseName).toBe("Semestre 9 - UE1 - Systèmes distribués");
+    expect(parsedCm.room).toBe("Amphi A");
+    expect(parsedCm.type).toBe("CM");
+    expect(parsedCm.colorKey).toBe("cm");
+  });
 });
