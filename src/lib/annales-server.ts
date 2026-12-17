@@ -61,6 +61,7 @@ function resolveServerIsenApiBaseUrl(req: Request): string {
   const raw =
     process.env.ISEN_API_BASE_URL?.trim() ||
     process.env.NEXT_PUBLIC_ISEN_API_BASE_URL?.trim() ||
+    process.env.NEXT_PUBLIC_ISEN_API_URL?.trim() ||
     "http://localhost:8080/v1";
   const cleaned = raw.replace(/\/+$/, "");
   if (cleaned.startsWith("http://") || cleaned.startsWith("https://")) {
