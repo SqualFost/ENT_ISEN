@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 import Link from "next/link";
-import { ArrowRight, ChevronDown } from "lucide-react";
+import { ArrowRight } from "lucide-react";
+import { FaqDetails } from "@/components/public/FaqDetails";
 import { PublicPageLayout } from "@/components/public/PublicPageLayout";
 import {
   buildFaqJsonLd,
@@ -43,7 +44,7 @@ const FAQ_GROUPS: FaqGroup[] = [
       {
         question: "Comment se connecter à l’ENT ISEN Méditerranée ?",
         answer:
-          "Utilise tes identifiants WebAurion habituels (généralement au format prenom.nom et ton mot de passe ISEN) sur la page de connexion. L’application n’a pas de compte séparé : en cas de mot de passe oublié, réinitialise-le directement sur web.isen-mediterranee.fr ou contacte le support informatique de ton campus.",
+          "Utilise tes identifiants WebAurion habituels (généralement au format prenom.nom et ton mot de passe ISEN) sur la page de connexion. L’application n’a pas de compte séparé : en cas de mot de passe oublié, réinitialise-le directement sur ent.isen-mediterranee.fr/faces/Login.xhtml ou contacte le support informatique de ton campus.",
       },
       {
         question: "Mon mot de passe WebAurion est-il stocké ou enregistré ?",
@@ -148,22 +149,12 @@ export default function FaqPage() {
 
             <div className="mt-4 divide-y divide-[var(--border-row)] overflow-hidden rounded-[16px] border border-[var(--border-desktop)] bg-[var(--bg-surface)]">
               {group.items.map((item, itemIndex) => (
-                <details
+                <FaqDetails
                   key={item.question}
-                  open={groupIndex === 0 && itemIndex === 0}
-                  className="group faq-item"
-                >
-                  <summary className="flex min-h-[54px] cursor-pointer list-none items-center justify-between gap-4 px-5 py-4 text-[15px] font-semibold text-[var(--text-primary)] transition-colors hover:bg-[var(--bg-elevated)] [&::-webkit-details-marker]:hidden">
-                    <span>{item.question}</span>
-                    <ChevronDown
-                      className="h-4 w-4 shrink-0 text-[var(--text-secondary)] transition-transform duration-200 group-open:rotate-180"
-                      aria-hidden="true"
-                    />
-                  </summary>
-                  <div className="px-5 pb-5 text-[14px] leading-[1.65] text-[var(--text-secondary)]">
-                    <p>{item.answer}</p>
-                  </div>
-                </details>
+                  question={item.question}
+                  answer={item.answer}
+                  defaultOpen={groupIndex === 0 && itemIndex === 0}
+                />
               ))}
             </div>
           </section>

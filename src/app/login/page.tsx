@@ -365,7 +365,7 @@ export default function LoginPage() {
             informatique du campus.
           </p>
           <a
-            href="https://web.isen-mediterranee.fr"
+            href="https://ent.isen-mediterranee.fr/faces/Login.xhtml"
             target="_blank"
             rel="noopener noreferrer"
             className="mt-1 flex h-[46px] items-center justify-center rounded-[12px] bg-[var(--bg-fill)] text-[15px] font-semibold text-[var(--text-primary)] transition-colors hover:bg-[var(--bg-fill-strong)]"

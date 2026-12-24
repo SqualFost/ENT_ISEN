@@ -253,25 +253,6 @@ body {
   contain-intrinsic-size: auto none auto 96px;
 }
 
-details.faq-item::details-content {
-  interpolate-size: allow-keywords;
-  overflow: clip;
-  contain: layout;
-}
-
-details.faq-item:not([open])::details-content {
-  block-size: 0;
-}
-
-@media (prefers-reduced-motion: no-preference) {
-  details.faq-item::details-content {
-    transition-property: block-size, content-visibility, display;
-    transition-duration: 0.28s;
-    transition-timing-function: ease-in-out;
-    transition-behavior: allow-discrete;
-  }
-}
-
 @media (prefers-reduced-motion: reduce) {
   *,
   *::before,
