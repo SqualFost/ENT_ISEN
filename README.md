@@ -1,6 +1,8 @@
 # ENT ISEN Méditerranée
 
-Application web moderne, rapide et installable (**PWA**) pour consulter l'ENT WebAurion de l'**ISEN Méditerranée** (Toulon, Marseille, Nîmes), propulsée par **Next.js 16**, **React 19** et **Tailwind CSS v4**, connectée directement à l'API Rust [`API_ISEN`](https://github.com/SqualFost/API_ISEN).
+🌐 **En ligne** : [https://ent-isen.vercel.app/](https://ent-isen.vercel.app/)
+
+Application web moderne, rapide et installable (**PWA**) pour consulter l'ENT WebAurion de l'**ISEN Méditerranée** (Toulon), propulsée par **Next.js 16**, **React 19** et **Tailwind CSS v4**, connectée directement à l'API Rust [`API_ISEN`](https://github.com/SqualFost/API_ISEN).
 
 > Aucun mot de passe n'est jamais stocké : toutes les requêtes WebAurion partent directement du navigateur avec le jeton de session et un cache **Stale-While-Revalidate (SWR)** local. Seules les routes serveur `/api/suggestions` (retours Discord) et `/api/annales/*` (annales Supabase réservées aux étudiants connectés + modération Discord) tournent côté serveur.
 
@@ -91,7 +93,7 @@ L'application est disponible sur `http://localhost:3000`. Clique sur **Explorer 
 | :--- | :--- | :--- |
 | `NEXT_PUBLIC_ISEN_API_URL` | `http://<hostname>:8080/v1` | URL publique de l'API `API_ISEN` (avec `/v1`). |
 | `ISEN_API_BASE_URL` | `NEXT_PUBLIC_ISEN_API_URL` | *(optionnel)* URL interne serveur-à-serveur d'`API_ISEN` pour vérifier les sessions sur `/api/annales/*`. |
-| `APP_ORIGIN` | Origine de la requête / Vercel | *(optionnel)* Origine publique canonique utilisée pour signer les liens de modération Discord. |
+| `APP_ORIGIN` | Origine de la requête / Vercel | *(optionnel)* Origine publique canonique (fallback `NEXT_PUBLIC_APP_ORIGIN`) utilisée pour les URLs SEO (canonicals, `sitemap.xml`, `robots.txt`, OpenGraph) et pour signer les liens de modération Discord. |
 | `DISCORD_SUGGESTIONS_WEBHOOK_URL` | *(optionnel)* | Webhook Discord pour `/api/suggestions`. |
 | `DISCORD_ANNALES_WEBHOOK_URL` | *(optionnel)* | Webhook Discord dédié à la modération des annales. |
 | `SUPABASE_URL` | *(optionnel)* | URL du projet Supabase pour les annales. |

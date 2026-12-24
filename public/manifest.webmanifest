@@ -1,12 +1,38 @@
 {
+  "id": "/",
   "name": "ENT ISEN Méditerranée",
   "short_name": "ENT ISEN",
-  "description": "Espace Numérique de Travail ISEN Méditerranée — Agenda, Notes, Annales, Absences",
+  "description": "Espace Numérique de Travail ISEN Méditerranée (Toulon) — Agenda, Notes, Annales, Absences",
+  "lang": "fr",
   "start_url": "/",
   "display": "standalone",
   "background_color": "#26264c",
   "theme_color": "#26264c",
   "orientation": "portrait-primary",
+  "categories": ["education", "productivity"],
+  "shortcuts": [
+    {
+      "name": "Agenda",
+      "short_name": "Agenda",
+      "description": "Consulter l'emploi du temps WebAurion",
+      "url": "/agenda",
+      "icons": [{ "src": "/icons/icon-192x192.png", "sizes": "192x192", "type": "image/png" }]
+    },
+    {
+      "name": "Notes",
+      "short_name": "Notes",
+      "description": "Voir les notes et le simulateur ECTS",
+      "url": "/notes",
+      "icons": [{ "src": "/icons/icon-192x192.png", "sizes": "192x192", "type": "image/png" }]
+    },
+    {
+      "name": "Absences",
+      "short_name": "Absences",
+      "description": "Consulter le suivi des absences",
+      "url": "/absences",
+      "icons": [{ "src": "/icons/icon-192x192.png", "sizes": "192x192", "type": "image/png" }]
+    }
+  ],
   "icons": [
     {
       "src": "/icons/icon-192x192.png",

@@ -1,0 +1,35 @@
+# ENT ISEN Méditerranée
+
+> Application web étudiante open source, rapide et installable (PWA) pour consulter l'ENT WebAurion de l'ISEN Méditerranée (campus de Toulon).
+
+## Présentation
+
+L'ENT ISEN Méditerranée est une interface moderne connectée à l'API Rust open source `API_ISEN`. Elle fonctionne sur mobile et ordinateur, propose un thème clair et un thème sombre OLED, un cache local hors-ligne (Stale-While-Revalidate) et un Mode Démo en 1 clic sans identifiants.
+
+C'est une initiative étudiante indépendante et non officielle, non affiliée à l'administration de l'ISEN Méditerranée ni à l'éditeur de WebAurion.
+
+## Pages publiques
+
+- Connexion & Mode Démo : `/login`
+- Fonctionnalités détaillées : `/fonctionnalites`
+- Questions fréquentes (FAQ) : `/faq`
+- À propos, auteurs & sécurité : `/a-propos`
+
+## Fonctionnalités principales
+
+- **Agenda WebAurion & export `.ics`** : carrousel tactile mobile, grille semaine/jour desktop, filtres CM/TD/TP/EXAM/PROJET et abonnement calendrier compatible Apple Calendar, Google Calendar et Outlook.
+- **Notes, maquettes ECTS & simulateur de moyenne** : calcul pondéré UE/ECTS, rattrapages, positionnement min/moyenne/max promo, calculateur « Il te faut combien ? » et simulation en temps réel.
+- **Annales de partiels** : sujets, corrigés et fiches filtrés par cursus, avec dépôt PDF ou fusion multi-photos et modération (accès réservé aux étudiants connectés).
+- **Absences & recherche globale (`⌘K`)** : suivi justifiées/injustifiées et recherche instantanée dans les données locales.
+
+## Confidentialité & sécurité
+
+- Aucun mot de passe n'est jamais stocké, journalisé ni mis en cache.
+- Le jeton de session WebAurion et le cache SWR restent stockés localement dans le navigateur.
+- Le proxy `API_ISEN` fonctionne sans base de données de comptes.
+
+## Équipe & code source
+
+- Mainteneurs : [SqualFost](https://github.com/SqualFost) et [Nitrozer](https://github.com/Nitrozer) (conception et développement du frontend du site).
+- Frontend (Next.js 16 / React 19 / Tailwind CSS v4) : https://github.com/SqualFost/ENT_ISEN
+- API proxy (Rust / Axum) : https://github.com/SqualFost/API_ISEN

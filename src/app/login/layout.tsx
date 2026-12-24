@@ -1,4 +1,24 @@
+import type { Metadata } from "next";
 import React from "react";
+import { buildPublicMetadata } from "@/lib/seo";
+
+export const metadata: Metadata = buildPublicMetadata({
+  title: "Connexion WebAurion",
+  absoluteTitle: "ENT ISEN Méditerranée — Connexion WebAurion & Mode Démo",
+  description:
+    "Connecte-toi à l’ENT ISEN Méditerranée (campus de Toulon) avec WebAurion : emploi du temps, notes, simulateur ECTS, annales ou mode démo.",
+  path: "/login",
+  keywords: [
+    "ENT ISEN Méditerranée",
+    "connexion ENT ISEN",
+    "WebAurion ISEN",
+    "ISEN Toulon",
+    "emploi du temps ISEN",
+    "simulateur ECTS ISEN",
+    "annales ISEN",
+    "mode démo ENT ISEN",
+  ],
+});
 
 export default function LoginLayout({
   children,
