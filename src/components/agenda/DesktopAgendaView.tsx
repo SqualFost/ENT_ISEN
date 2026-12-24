@@ -102,7 +102,7 @@ export function DesktopAgendaView({
       ) {
         return;
       }
-      if (document.querySelector('[role="dialog"]')) return;
+      if (document.querySelector('[role="dialog"], dialog[open]')) return;
 
       if (e.key === "ArrowLeft") {
         e.preventDefault();

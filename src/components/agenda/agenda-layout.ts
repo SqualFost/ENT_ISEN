@@ -40,7 +40,7 @@ export function layoutDayEvents(
   dayEvents: ParsedScheduleEvent[]
 ): PositionedDayEvent[] {
   if (dayEvents.length === 0) return [];
-  const sorted = [...dayEvents].sort(
+  const sorted = dayEvents.toSorted(
     (a, b) =>
       a.start.getTime() - b.start.getTime() || a.end.getTime() - b.end.getTime()
   );

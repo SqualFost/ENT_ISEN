@@ -25,13 +25,17 @@ const ThemeContext = createContext<ThemeContextValue | undefined>(undefined);
 
 const emptySubscribe = () => () => {};
 
+function parseTheme(value: string | null): Theme {
+  if (value === "light" || value === "dark" || value === "system") {
+    return value;
+  }
+  return "system";
+}
+
 function readStoredTheme(): Theme {
   if (typeof window === "undefined") return "system";
   try {
-    const stored = window.localStorage.getItem(STORAGE_KEY);
-    if (stored === "light" || stored === "dark" || stored === "system") {
-      return stored;
-    }
+    return parseTheme(window.localStorage.getItem(STORAGE_KEY));
   } catch {
     // Ignore localStorage access errors
   }
@@ -49,13 +53,20 @@ function getSystemTheme(): ResolvedTheme {
   }
 }
 
-function applyDarkClass(resolved: ResolvedTheme) {
+function applyThemeToDocument(theme: Theme, resolved: ResolvedTheme) {
   if (typeof document === "undefined") return;
   const root = document.documentElement;
   if (resolved === "dark") {
     root.classList.add("dark");
   } else {
     root.classList.remove("dark");
+  }
+  root.setAttribute?.("data-theme", theme);
+
+  const colorScheme = theme === "system" ? "light dark" : theme;
+  const meta = document.querySelector?.('meta[name="color-scheme"]');
+  if (meta) {
+    meta.setAttribute("content", colorScheme);
   }
 }
 
@@ -79,8 +90,8 @@ export function ThemeProvider({ children }: { children: React.ReactNode }) {
 
   useEffect(() => {
     if (!isHydrated) return;
-    applyDarkClass(resolvedTheme);
-  }, [isHydrated, resolvedTheme]);
+    applyThemeToDocument(theme, resolvedTheme);
+  }, [isHydrated, theme, resolvedTheme]);
 
   useEffect(() => {
     if (typeof window === "undefined" || typeof window.matchMedia !== "function") {
@@ -94,6 +105,30 @@ export function ThemeProvider({ children }: { children: React.ReactNode }) {
     return () => media.removeEventListener("change", handleChange);
   }, []);
 
+  useEffect(() => {
+    if (
+      typeof window === "undefined" ||
+      typeof window.addEventListener !== "function"
+    ) {
+      return;
+    }
+    const handleStorage = (e: StorageEvent) => {
+      if (e.storageArea && e.storageArea !== window.localStorage) {
+        return;
+      }
+      if (e.key === null) {
+        setThemeState("system");
+        return;
+      }
+      if (e.key !== STORAGE_KEY) {
+        return;
+      }
+      setThemeState(parseTheme(e.newValue));
+    };
+    window.addEventListener("storage", handleStorage);
+    return () => window.removeEventListener("storage", handleStorage);
+  }, []);
+
   const setTheme = useCallback((nextTheme: Theme) => {
     setThemeState(nextTheme);
     try {
@@ -104,9 +139,9 @@ export function ThemeProvider({ children }: { children: React.ReactNode }) {
   }, []);
 
   const toggleTheme = useCallback(() => {
-    const next: Theme = resolvedTheme === "dark" ? "light" : "dark";
-    setTheme(next);
-  }, [resolvedTheme, setTheme]);
+    const next: ResolvedTheme = resolvedTheme === "dark" ? "light" : "dark";
+    setTheme(next === systemTheme ? "system" : next);
+  }, [resolvedTheme, systemTheme, setTheme]);
 
   return (
     <ThemeContext.Provider value={{ theme, resolvedTheme, setTheme, toggleTheme }}>

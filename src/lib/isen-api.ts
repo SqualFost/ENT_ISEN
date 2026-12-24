@@ -38,13 +38,26 @@ export class IsenApiError extends Error {
   readonly status: number;
   readonly code: IsenApiErrorCode;
 
-  constructor(status: number, code: IsenApiErrorCode, message: string) {
-    super(message);
+  constructor(
+    status: number,
+    code: IsenApiErrorCode,
+    message: string,
+    options?: ErrorOptions
+  ) {
+    super(message, options);
     this.name = "IsenApiError";
     this.status = status;
     this.code = code;
     Object.setPrototypeOf(this, IsenApiError.prototype);
   }
+}
+
+function isTimeoutOrAbortError(err: unknown): boolean {
+  if (typeof err !== "object" || err === null || !("name" in err)) {
+    return false;
+  }
+  const name = (err as { name: unknown }).name;
+  return name === "TimeoutError" || name === "AbortError";
 }
 
 type JsonParseResult = { ok: true; value: unknown } | { ok: false };
@@ -186,8 +199,18 @@ async function executeRequest<T>(
   } = options;
 
   const mode = responseMode ?? (expectText ? "text" : "json");
-  const controller = new AbortController();
-  const timeoutId = setTimeout(() => controller.abort(), timeoutMs);
+  const hasNativeTimeout =
+    typeof AbortSignal !== "undefined" &&
+    typeof AbortSignal.timeout === "function";
+  let fallbackTimeoutId: ReturnType<typeof setTimeout> | undefined;
+  let signal: AbortSignal;
+  if (hasNativeTimeout) {
+    signal = AbortSignal.timeout(timeoutMs);
+  } else {
+    const controller = new AbortController();
+    fallbackTimeoutId = setTimeout(() => controller.abort(), timeoutMs);
+    signal = controller.signal;
+  }
 
   const headers: Record<string, string> = {};
   if (token) {
@@ -203,15 +226,15 @@ async function executeRequest<T>(
       method,
       headers,
       body: body !== undefined ? JSON.stringify(body) : undefined,
-      signal: controller.signal,
+      signal,
     });
   } catch (err) {
-    clearTimeout(timeoutId);
-    if (err instanceof Error && err.name === "AbortError") {
+    if (isTimeoutOrAbortError(err)) {
       throw new IsenApiError(
         504,
         "TIMEOUT",
-        "Délai d'attente dépassé lors de la connexion à l'API ISEN"
+        "Délai d'attente dépassé lors de la connexion à l'API ISEN",
+        { cause: err }
       );
     }
     throw new IsenApiError(
@@ -219,10 +242,13 @@ async function executeRequest<T>(
       "NETWORK",
       err instanceof Error && err.message
         ? err.message
-        : "Erreur réseau lors de la connexion à l'API ISEN"
+        : "Erreur réseau lors de la connexion à l'API ISEN",
+      { cause: err }
     );
   } finally {
-    clearTimeout(timeoutId);
+    if (fallbackTimeoutId !== undefined) {
+      clearTimeout(fallbackTimeoutId);
+    }
   }
 
   if (mode === "photoDataUri") {

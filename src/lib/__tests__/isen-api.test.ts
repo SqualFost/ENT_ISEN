@@ -308,14 +308,41 @@ describe("isenApi", () => {
       abortErr.name = "AbortError";
       mockFetch.mockRejectedValueOnce(abortErr);
 
-      await expect(isenApi.getAbsences("tok")).rejects.toMatchObject({
-        status: 504,
-        code: "TIMEOUT",
-      });
+      try {
+        await isenApi.getAbsences("tok");
+        expect.unreachable("Should have thrown IsenApiError");
+      } catch (err) {
+        expect(err).toBeInstanceOf(IsenApiError);
+        expect((err as IsenApiError).status).toBe(504);
+        expect((err as IsenApiError).code).toBe("TIMEOUT");
+        expect((err as IsenApiError).cause).toBe(abortErr);
+      }
+    });
+
+    it("maps TimeoutError to TIMEOUT and passes an AbortSignal with cause preserved", async () => {
+      const timeoutErr = new DOMException(
+        "The operation was aborted due to timeout",
+        "TimeoutError"
+      );
+      mockFetch.mockRejectedValueOnce(timeoutErr);
+
+      try {
+        await isenApi.getAbsences("tok");
+        expect.unreachable("Should have thrown IsenApiError");
+      } catch (err) {
+        expect(err).toBeInstanceOf(IsenApiError);
+        expect((err as IsenApiError).status).toBe(504);
+        expect((err as IsenApiError).code).toBe("TIMEOUT");
+        expect((err as IsenApiError).cause).toBe(timeoutErr);
+      }
+
+      const [, init] = mockFetch.mock.calls[0] as [string, RequestInit];
+      expect(init.signal).toBeInstanceOf(AbortSignal);
     });
 
     it("maps network rejection to NETWORK", async () => {
-      mockFetch.mockRejectedValueOnce(new TypeError("Failed to fetch"));
+      const networkErr = new TypeError("Failed to fetch");
+      mockFetch.mockRejectedValueOnce(networkErr);
 
       try {
         await isenApi.getAbsences("tok");
@@ -324,6 +351,7 @@ describe("isenApi", () => {
         expect(err).toBeInstanceOf(IsenApiError);
         expect((err as IsenApiError).status).toBe(0);
         expect((err as IsenApiError).code).toBe("NETWORK");
+        expect((err as IsenApiError).cause).toBe(networkErr);
       }
     });
   });

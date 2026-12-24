@@ -192,6 +192,11 @@ export default function LoginPage() {
                     name="username"
                     type="text"
                     autoComplete="username"
+                    spellCheck={false}
+                    autoCorrect="off"
+                    autoCapitalize="none"
+                    enterKeyHint="next"
+                    required
                     placeholder="prenom.nom"
                     value={username}
                     onChange={(e) => setUsername(e.target.value)}
@@ -218,6 +223,8 @@ export default function LoginPage() {
                       name="password"
                       type={showPassword ? "text" : "password"}
                       autoComplete="current-password"
+                      enterKeyHint="done"
+                      required
                       placeholder="Requis"
                       value={password}
                       onChange={(e) => setPassword(e.target.value)}

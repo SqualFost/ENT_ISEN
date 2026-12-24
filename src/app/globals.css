@@ -107,12 +107,31 @@
   --font-mono: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
 }
 
-html {
+:root {
+  color-scheme: light dark;
+  accent-color: var(--tint);
+}
+
+:root:has(> head > meta[name="color-scheme"][content="light"]) {
   color-scheme: light;
 }
 
-html.dark {
+html.dark,
+:root:has(> head > meta[name="color-scheme"][content="dark"]) {
   color-scheme: dark;
+}
+
+@layer base {
+  h1,
+  h2,
+  h3 {
+    text-wrap: balance;
+  }
+
+  article p,
+  details p {
+    text-wrap: pretty;
+  }
 }
 
 body {
@@ -227,6 +246,30 @@ body {
 
 .animate-slide-from-left {
   animation: slideFromLeft 0.22s cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+.cv-auto-item {
+  content-visibility: auto;
+  contain-intrinsic-size: auto none auto 96px;
+}
+
+details.faq-item::details-content {
+  interpolate-size: allow-keywords;
+  overflow: clip;
+  contain: layout;
+}
+
+details.faq-item:not([open])::details-content {
+  block-size: 0;
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  details.faq-item::details-content {
+    transition-property: block-size, content-visibility, display;
+    transition-duration: 0.28s;
+    transition-timing-function: ease-in-out;
+    transition-behavior: allow-discrete;
+  }
 }
 
 @media (prefers-reduced-motion: reduce) {

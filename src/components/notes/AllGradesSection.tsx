@@ -119,7 +119,9 @@ export function AllGradesTab({
               return (
                 <div
                   key={`${code}-${n.date ?? ""}-${idx}`}
-                  className="flex items-start justify-between gap-3 px-4 py-3"
+                  className={`flex items-start justify-between gap-3 px-4 py-3${
+                    idx >= 8 ? " cv-auto-item" : ""
+                  }`}
                 >
                   <div className="min-w-0 flex-1">
                     <p className="text-[15px] font-medium text-[var(--text-primary)] [overflow-wrap:anywhere]">

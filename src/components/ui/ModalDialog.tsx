@@ -1,9 +1,7 @@
 "use client";
 
-import React, { useEffect, useRef } from "react";
-
-const FOCUSABLE_SELECTOR =
-  'a[href], button:not([disabled]), textarea:not([disabled]), input:not([disabled]):not([type="hidden"]):not([aria-hidden="true"]), select:not([disabled]), [tabindex]:not([tabindex="-1"])';
+import React, { useEffect, useMemo, useRef } from "react";
+import "./modal-dialog.css";
 
 export interface ModalDialogProps {
   onClose: () => void;
@@ -16,24 +14,81 @@ export interface ModalDialogProps {
   children: React.ReactNode;
 }
 
+const DEFAULT_BACKDROP_CLASSNAME =
+  "animate-overlay fixed inset-0 z-50 flex items-end justify-center bg-black/35 p-0 sm:items-center sm:p-4 dark:bg-black/60";
+
+const DIALOG_SIZE_CLASS_RE = /^(?:(?:sm|md|lg|xl|2xl):)?(?:w-|max-w-|max-h-)/;
+
+export function isPointerOutsideRect(
+  clientX: number,
+  clientY: number,
+  rect: Pick<DOMRect, "top" | "bottom" | "left" | "right">
+): boolean {
+  return (
+    clientX < rect.left ||
+    clientX > rect.right ||
+    clientY < rect.top ||
+    clientY > rect.bottom
+  );
+}
+
+export function buildDialogClassName(
+  backdropClassName: string,
+  panelClassName: string
+): string {
+  const classes = ["mwg-dialog"];
+  const backdropTokens = backdropClassName.split(/\s+/).filter(Boolean);
+  const panelTokens = panelClassName.split(/\s+/).filter(Boolean);
+
+  if (backdropTokens.includes("items-start")) {
+    classes.push("mwg-dialog--top");
+  }
+  if (backdropTokens.includes("md:pt-[10vh]")) {
+    classes.push("mwg-dialog--top-offset-md");
+  }
+  if (backdropTokens.some((token) => token.startsWith("backdrop-blur"))) {
+    classes.push("mwg-dialog--blur");
+  }
+
+  const hasFullHeight = panelTokens.includes("h-full");
+  if (hasFullHeight && panelTokens.includes("md:h-auto")) {
+    classes.push("mwg-dialog--mobile-full-md-fit");
+  } else if (hasFullHeight && panelTokens.includes("sm:h-auto")) {
+    classes.push("mwg-dialog--mobile-full-sm-fit");
+  } else if (hasFullHeight) {
+    classes.push("h-full");
+  }
+
+  for (const token of panelTokens) {
+    if (DIALOG_SIZE_CLASS_RE.test(token)) {
+      classes.push(token);
+    }
+  }
+
+  return classes.join(" ");
+}
+
 /**
- * Accessible modal dialog primitive implementing WAI-ARIA `role="dialog"`,
- * `aria-modal="true"`, Escape-to-close, Tab/Shift+Tab focus trap, and focus
- * restoration to the previously active trigger element on close.
+ * Accessible modal dialog primitive powered by the native HTML `<dialog>` Top
+ * Layer (`showModal()`), `closedby` light-dismiss with Safari pointer fallback,
+ * native focus trapping/restoration, and `::backdrop` scroll containment.
  */
 export function ModalDialog({
   onClose,
   disableClose = false,
   ariaLabel,
   ariaLabelledBy,
-  backdropClassName = "animate-overlay fixed inset-0 z-50 flex items-end justify-center bg-black/35 p-0 sm:items-center sm:p-4 dark:bg-black/60",
+  backdropClassName = DEFAULT_BACKDROP_CLASSNAME,
   panelClassName,
   initialFocusRef,
   children,
 }: ModalDialogProps) {
+  const dialogRef = useRef<HTMLDialogElement | null>(null);
   const panelRef = useRef<HTMLDivElement | null>(null);
   const onCloseRef = useRef(onClose);
   const disableCloseRef = useRef(disableClose);
+  const isUnmountingRef = useRef(false);
+  const hasNotifiedCloseRef = useRef(false);
 
   useEffect(() => {
     onCloseRef.current = onClose;
@@ -41,91 +96,133 @@ export function ModalDialog({
   });
 
   useEffect(() => {
-    const previouslyFocused =
-      document.activeElement instanceof HTMLElement
-        ? document.activeElement
-        : null;
+    const dialog = dialogRef.current;
+    if (!dialog) return;
 
-    const focusTimer = window.setTimeout(() => {
-      if (initialFocusRef?.current) {
-        initialFocusRef.current.focus();
+    isUnmountingRef.current = false;
+    hasNotifiedCloseRef.current = false;
+
+    if (typeof dialog.showModal === "function" && !dialog.open) {
+      dialog.showModal();
+    }
+
+    if (initialFocusRef?.current) {
+      initialFocusRef.current.focus();
+    }
+
+    const supportsClosedBy =
+      typeof HTMLDialogElement !== "undefined" &&
+      "closedBy" in HTMLDialogElement.prototype;
+
+    let pointerDownOutside = false;
+
+    const isOutsideVisiblePanel = (e: PointerEvent): boolean => {
+      const targetEl = panelRef.current ?? dialog;
+      if (
+        panelRef.current &&
+        typeof Node !== "undefined" &&
+        e.target instanceof Node &&
+        panelRef.current.contains(e.target)
+      ) {
+        return false;
+      }
+      if (!targetEl || typeof targetEl.getBoundingClientRect !== "function") {
+        return false;
+      }
+      const rect = targetEl.getBoundingClientRect();
+      if (rect.width === 0 && rect.height === 0) return false;
+      return isPointerOutsideRect(e.clientX, e.clientY, rect);
+    };
+
+    const handlePointerDown = (e: PointerEvent) => {
+      if (
+        disableCloseRef.current ||
+        (e.button !== undefined && e.button !== 0)
+      ) {
+        pointerDownOutside = false;
         return;
       }
-      const panel = panelRef.current;
-      if (!panel) return;
-      if (panel.contains(document.activeElement)) return;
-      const firstFocusable =
-        panel.querySelector<HTMLElement>(FOCUSABLE_SELECTOR);
-      (firstFocusable ?? panel).focus();
-    }, 15);
+      pointerDownOutside = isOutsideVisiblePanel(e);
+    };
 
-    const onKeyDown = (e: KeyboardEvent) => {
-      if (e.key === "Escape") {
-        if (!disableCloseRef.current) {
-          e.preventDefault();
+    const handlePointerUp = (e: PointerEvent) => {
+      const wasDownOutside = pointerDownOutside;
+      pointerDownOutside = false;
+      if (
+        !wasDownOutside ||
+        disableCloseRef.current ||
+        (e.button !== undefined && e.button !== 0)
+      ) {
+        return;
+      }
+      if (isOutsideVisiblePanel(e)) {
+        if (typeof dialog.close === "function" && dialog.open) {
+          dialog.close();
+        } else if (!isUnmountingRef.current && !hasNotifiedCloseRef.current) {
+          hasNotifiedCloseRef.current = true;
           onCloseRef.current();
-        }
-        return;
-      }
-
-      if (e.key === "Tab") {
-        const panel = panelRef.current;
-        if (!panel) return;
-        const focusables = Array.from(
-          panel.querySelectorAll<HTMLElement>(FOCUSABLE_SELECTOR)
-        ).filter((el) => el.offsetParent !== null || el === document.activeElement);
-
-        if (focusables.length === 0) {
-          e.preventDefault();
-          panel.focus();
-          return;
-        }
-
-        const first = focusables[0];
-        const last = focusables[focusables.length - 1];
-        const active = document.activeElement as HTMLElement | null;
-
-        if (e.shiftKey) {
-          if (!active || active === first || !panel.contains(active)) {
-            e.preventDefault();
-            last.focus();
-          }
-        } else if (!active || active === last || !panel.contains(active)) {
-          e.preventDefault();
-          first.focus();
         }
       }
     };
 
-    window.addEventListener("keydown", onKeyDown);
+    const handlePointerCancel = () => {
+      pointerDownOutside = false;
+    };
+
+    if (!supportsClosedBy) {
+      dialog.addEventListener("pointerdown", handlePointerDown);
+      dialog.addEventListener("pointerup", handlePointerUp);
+      dialog.addEventListener("pointercancel", handlePointerCancel);
+    }
+
     return () => {
-      window.clearTimeout(focusTimer);
-      window.removeEventListener("keydown", onKeyDown);
-      if (previouslyFocused && document.contains(previouslyFocused)) {
-        previouslyFocused.focus();
+      isUnmountingRef.current = true;
+      if (!supportsClosedBy) {
+        dialog.removeEventListener("pointerdown", handlePointerDown);
+        dialog.removeEventListener("pointerup", handlePointerUp);
+        dialog.removeEventListener("pointercancel", handlePointerCancel);
+      }
+      if (typeof dialog.close === "function" && dialog.open) {
+        dialog.close();
       }
     };
   }, [initialFocusRef]);
 
+  const handleCancel = (e: React.SyntheticEvent<HTMLDialogElement>) => {
+    if (disableClose) {
+      e.preventDefault();
+    }
+  };
+
+  const handleClose = (e: React.SyntheticEvent<HTMLDialogElement>) => {
+    if (e.currentTarget?.open) return;
+    if (isUnmountingRef.current || hasNotifiedCloseRef.current) return;
+    hasNotifiedCloseRef.current = true;
+    onClose();
+  };
+
+  const dialogClassName = useMemo(
+    () => buildDialogClassName(backdropClassName, panelClassName),
+    [backdropClassName, panelClassName]
+  );
+
+  const closedByProps = {
+    closedby: disableClose ? "none" : "any",
+  } as Record<string, string>;
+
   return (
-    <div
-      className={backdropClassName}
-      onClick={() => {
-        if (!disableClose) onClose();
-      }}
+    <dialog
+      ref={dialogRef}
+      className={dialogClassName}
+      aria-label={ariaLabel}
+      aria-labelledby={ariaLabelledBy}
+      {...closedByProps}
+      onCancel={handleCancel}
+      onClose={handleClose}
     >
-      <div
-        ref={panelRef}
-        tabIndex={-1}
-        role="dialog"
-        aria-modal="true"
-        aria-label={ariaLabel}
-        aria-labelledby={ariaLabelledBy}
-        onClick={(e) => e.stopPropagation()}
-        className={panelClassName}
-      >
+      <div ref={panelRef} className={panelClassName}>
         {children}
       </div>
-    </div>
+    </dialog>
   );
 }

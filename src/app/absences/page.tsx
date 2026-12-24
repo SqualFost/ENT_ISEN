@@ -109,8 +109,8 @@ export default function AbsencesPage() {
 
   const filteredAbsences = useMemo(() => {
     const q = searchQuery.trim().toLowerCase();
-    return [...absences]
-      .sort((a, b) => parseFrenchDateMs(b.date) - parseFrenchDateMs(a.date))
+    return absences
+      .toSorted((a, b) => parseFrenchDateMs(b.date) - parseFrenchDateMs(a.date))
       .filter((abs) => {
         const justified = isAbsenceJustified(abs.reason);
         if (filter === "justified" && !justified) return false;
@@ -314,8 +314,11 @@ export default function AbsencesPage() {
                 </div>
               ) : (
                 <section className="overflow-hidden rounded-[16px] bg-[var(--bg-surface)] pb-2">
-                  {groupedByMonth.map((group) => (
-                    <div key={group.month}>
+                  {groupedByMonth.map((group, groupIdx) => (
+                    <div
+                      key={group.month}
+                      className={groupIdx >= 2 ? "cv-auto-item" : undefined}
+                    >
                       <div className="flex items-center justify-between px-4 pt-3.5 pb-1 text-[15px] font-semibold text-[var(--text-primary)]">
                         <span>{group.month}</span>
                         <span className="tabular-nums font-normal text-[var(--text-secondary)]">
@@ -433,17 +436,25 @@ export default function AbsencesPage() {
                   </p>
                 </div>
               ) : (
-                <div className="overflow-x-auto">
+                <div
+                  tabIndex={0}
+                  role="region"
+                  aria-label="Historique des absences"
+                  className="overflow-x-auto"
+                >
                   <table className="w-full border-collapse text-left">
-                    <thead>
+                    <caption className="sr-only">
+                      Historique détaillé des absences
+                    </caption>
+                    <thead className="sticky top-0 z-10 bg-[var(--bg-surface)]">
                       <tr className="border-b border-[var(--border-desktop)] text-[13px] font-medium text-[var(--text-secondary)]">
-                        <th className="px-4 py-2.5 font-medium">Date</th>
-                        <th className="px-4 py-2.5 font-medium">Cours</th>
-                        <th className="px-4 py-2.5 font-medium">Horaire</th>
-                        <th className="px-4 py-2.5 font-medium">Durée</th>
-                        <th className="px-4 py-2.5 font-medium">Enseignant</th>
-                        <th className="px-4 py-2.5 font-medium">Motif</th>
-                        <th className="px-4 py-2.5 font-medium">Statut</th>
+                        <th scope="col" className="px-4 py-2.5 font-medium">Date</th>
+                        <th scope="col" className="px-4 py-2.5 font-medium">Cours</th>
+                        <th scope="col" className="px-4 py-2.5 font-medium">Horaire</th>
+                        <th scope="col" className="px-4 py-2.5 font-medium">Durée</th>
+                        <th scope="col" className="px-4 py-2.5 font-medium">Enseignant</th>
+                        <th scope="col" className="px-4 py-2.5 font-medium">Motif</th>
+                        <th scope="col" className="px-4 py-2.5 font-medium">Statut</th>
                       </tr>
                     </thead>
                     <tbody>

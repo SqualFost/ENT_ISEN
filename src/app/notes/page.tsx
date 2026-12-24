@@ -429,8 +429,8 @@ export default function NotesPage() {
 
   const sortedFilteredNotations = useMemo(() => {
     const q = searchQuery.trim().toLowerCase();
-    return [...notations]
-      .sort((a, b) => parseFrenchDateMs(b.date) - parseFrenchDateMs(a.date))
+    return notations
+      .toSorted((a, b) => parseFrenchDateMs(b.date) - parseFrenchDateMs(a.date))
       .filter((n) => {
         if (!q) return true;
         const name = typeof n.name === "string" ? n.name : "";

@@ -108,7 +108,11 @@ describe("ThemeContext", () => {
   const originalDocument = globalThis.document;
   let mockStorage: Storage;
   let classSet: Set<string>;
+  let rootAttributes: Map<string, string>;
+  let colorSchemeMetaContent: string;
+  let systemMatchesDark: boolean;
   let mediaListener: ((e: MediaQueryListEvent) => void) | null;
+  let storageListeners: Set<(e: StorageEvent) => void>;
 
   beforeEach(() => {
     hookState.slots = [];
@@ -117,15 +121,21 @@ describe("ThemeContext", () => {
     hookState.contextValue = undefined;
     hookState.onRender = null;
     mediaListener = null;
+    storageListeners = new Set();
+    systemMatchesDark = false;
 
     mockStorage = createMockStorage();
     classSet = new Set<string>();
+    rootAttributes = new Map<string, string>();
+    colorSchemeMetaContent = "light dark";
 
     Object.defineProperty(globalThis, "window", {
       value: {
         localStorage: mockStorage,
         matchMedia: () => ({
-          matches: false,
+          get matches() {
+            return systemMatchesDark;
+          },
           addEventListener: (_: string, cb: (e: MediaQueryListEvent) => void) => {
             mediaListener = cb;
           },
@@ -133,10 +143,30 @@ describe("ThemeContext", () => {
             mediaListener = null;
           },
         }),
+        addEventListener: (event: string, cb: (e: StorageEvent) => void) => {
+          if (event === "storage") {
+            storageListeners.add(cb);
+          }
+        },
+        removeEventListener: (event: string, cb: (e: StorageEvent) => void) => {
+          if (event === "storage") {
+            storageListeners.delete(cb);
+          }
+        },
       },
       configurable: true,
       writable: true,
     });
+
+    const colorSchemeMeta = {
+      setAttribute: (name: string, value: string) => {
+        if (name === "content") {
+          colorSchemeMetaContent = value;
+        }
+      },
+      getAttribute: (name: string) =>
+        name === "content" ? colorSchemeMetaContent : null,
+    };
 
     Object.defineProperty(globalThis, "document", {
       value: {
@@ -146,7 +176,13 @@ describe("ThemeContext", () => {
             remove: (c: string) => classSet.delete(c),
             contains: (c: string) => classSet.has(c),
           },
+          setAttribute: (name: string, value: string) => {
+            rootAttributes.set(name, value);
+          },
+          getAttribute: (name: string) => rootAttributes.get(name) ?? null,
         },
+        querySelector: (selector: string) =>
+          selector === 'meta[name="color-scheme"]' ? colorSchemeMeta : null,
       },
       configurable: true,
       writable: true,
@@ -185,6 +221,7 @@ describe("ThemeContext", () => {
     expect(ctx.theme).toBe("system");
     expect(ctx.resolvedTheme).toBe("light");
     expect(classSet.has("dark")).toBe(false);
+    expect(colorSchemeMetaContent).toBe("light dark");
 
     ctx.toggleTheme();
     ctx = hookState.contextValue as ThemeCtx;
@@ -192,12 +229,126 @@ describe("ThemeContext", () => {
     expect(ctx.resolvedTheme).toBe("dark");
     expect(mockStorage.getItem("isen_theme")).toBe("dark");
     expect(classSet.has("dark")).toBe(true);
+    expect(colorSchemeMetaContent).toBe("dark");
 
     ctx.setTheme("light");
     ctx = hookState.contextValue as ThemeCtx;
     expect(ctx.theme).toBe("light");
     expect(ctx.resolvedTheme).toBe("light");
     expect(classSet.has("dark")).toBe(false);
+    expect(colorSchemeMetaContent).toBe("light");
+  });
+
+  it("syncs meta[name='color-scheme'] and data-theme across system, light, and dark", () => {
+    renderThemeProvider();
+    let ctx = hookState.contextValue as ThemeCtx;
+    expect(colorSchemeMetaContent).toBe("light dark");
+    expect(rootAttributes.get("data-theme")).toBe("system");
+
+    ctx.setTheme("dark");
+    ctx = hookState.contextValue as ThemeCtx;
+    expect(colorSchemeMetaContent).toBe("dark");
+    expect(rootAttributes.get("data-theme")).toBe("dark");
+
+    ctx.setTheme("light");
+    ctx = hookState.contextValue as ThemeCtx;
+    expect(colorSchemeMetaContent).toBe("light");
+    expect(rootAttributes.get("data-theme")).toBe("light");
+
+    // Switching back from explicit light to system on a light OS keeps resolvedTheme="light"
+    // but must still restore meta[name="color-scheme"] to "light dark".
+    ctx.setTheme("system");
+    ctx = hookState.contextValue as ThemeCtx;
+    expect(ctx.resolvedTheme).toBe("light");
+    expect(colorSchemeMetaContent).toBe("light dark");
+    expect(rootAttributes.get("data-theme")).toBe("system");
+  });
+
+  it("reverts toggleTheme to system when toggling back to the OS preference", () => {
+    // OS is light: system (light) -> toggle -> dark -> toggle -> system (light)
+    systemMatchesDark = false;
+    renderThemeProvider();
+    let ctx = hookState.contextValue as ThemeCtx;
+    expect(ctx.theme).toBe("system");
+    expect(ctx.resolvedTheme).toBe("light");
+
+    ctx.toggleTheme();
+    ctx = hookState.contextValue as ThemeCtx;
+    expect(ctx.theme).toBe("dark");
+    expect(ctx.resolvedTheme).toBe("dark");
+    expect(mockStorage.getItem("isen_theme")).toBe("dark");
+    expect(colorSchemeMetaContent).toBe("dark");
+
+    ctx.toggleTheme();
+    ctx = hookState.contextValue as ThemeCtx;
+    expect(ctx.theme).toBe("system");
+    expect(ctx.resolvedTheme).toBe("light");
+    expect(mockStorage.getItem("isen_theme")).toBe("system");
+    expect(classSet.has("dark")).toBe(false);
+    expect(colorSchemeMetaContent).toBe("light dark");
+
+    // OS switches to dark: system (dark) -> toggle -> light -> toggle -> system (dark)
+    mediaListener?.({ matches: true } as MediaQueryListEvent);
+    ctx = hookState.contextValue as ThemeCtx;
+    expect(ctx.theme).toBe("system");
+    expect(ctx.resolvedTheme).toBe("dark");
+    expect(classSet.has("dark")).toBe(true);
+
+    ctx.toggleTheme();
+    ctx = hookState.contextValue as ThemeCtx;
+    expect(ctx.theme).toBe("light");
+    expect(ctx.resolvedTheme).toBe("light");
+    expect(mockStorage.getItem("isen_theme")).toBe("light");
+    expect(classSet.has("dark")).toBe(false);
+    expect(colorSchemeMetaContent).toBe("light");
+
+    ctx.toggleTheme();
+    ctx = hookState.contextValue as ThemeCtx;
+    expect(ctx.theme).toBe("system");
+    expect(ctx.resolvedTheme).toBe("dark");
+    expect(mockStorage.getItem("isen_theme")).toBe("system");
+    expect(classSet.has("dark")).toBe(true);
+    expect(colorSchemeMetaContent).toBe("light dark");
+  });
+
+  it("syncs theme changes across tabs via storage events", () => {
+    renderThemeProvider();
+    let ctx = hookState.contextValue as ThemeCtx;
+    expect(storageListeners.size).toBe(1);
+    expect(ctx.theme).toBe("system");
+
+    const dispatchStorage = (event: Partial<StorageEvent>) => {
+      for (const listener of Array.from(storageListeners)) {
+        listener(event as StorageEvent);
+      }
+    };
+
+    // Unrelated key is ignored
+    dispatchStorage({ key: "other_key", newValue: "dark", storageArea: mockStorage });
+    ctx = hookState.contextValue as ThemeCtx;
+    expect(ctx.theme).toBe("system");
+
+    // Another tab switches to dark
+    dispatchStorage({ key: "isen_theme", newValue: "dark", storageArea: mockStorage });
+    ctx = hookState.contextValue as ThemeCtx;
+    expect(ctx.theme).toBe("dark");
+    expect(ctx.resolvedTheme).toBe("dark");
+    expect(classSet.has("dark")).toBe(true);
+    expect(colorSchemeMetaContent).toBe("dark");
+
+    // Another tab switches to light
+    dispatchStorage({ key: "isen_theme", newValue: "light", storageArea: mockStorage });
+    ctx = hookState.contextValue as ThemeCtx;
+    expect(ctx.theme).toBe("light");
+    expect(ctx.resolvedTheme).toBe("light");
+    expect(classSet.has("dark")).toBe(false);
+    expect(colorSchemeMetaContent).toBe("light");
+
+    // Another tab clears localStorage (key === null) -> falls back to system
+    dispatchStorage({ key: null, newValue: null, storageArea: mockStorage });
+    ctx = hookState.contextValue as ThemeCtx;
+    expect(ctx.theme).toBe("system");
+    expect(colorSchemeMetaContent).toBe("light dark");
   });
 
   it("reacts to matchMedia system theme changes and ignores corrupted localStorage", () => {
@@ -212,5 +363,6 @@ describe("ThemeContext", () => {
     ctx = hookState.contextValue as ThemeCtx;
     expect(ctx.resolvedTheme).toBe("dark");
     expect(classSet.has("dark")).toBe(true);
+    expect(colorSchemeMetaContent).toBe("light dark");
   });
 });

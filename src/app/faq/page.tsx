@@ -151,7 +151,7 @@ export default function FaqPage() {
                 <details
                   key={item.question}
                   open={groupIndex === 0 && itemIndex === 0}
-                  className="group"
+                  className="group faq-item"
                 >
                   <summary className="flex min-h-[54px] cursor-pointer list-none items-center justify-between gap-4 px-5 py-4 text-[15px] font-semibold text-[var(--text-primary)] transition-colors hover:bg-[var(--bg-elevated)] [&::-webkit-details-marker]:hidden">
                     <span>{item.question}</span>

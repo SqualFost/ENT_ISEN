@@ -1,0 +1,182 @@
+/* Native HTML <dialog> Top Layer modal styles (Modern Web Guidance) */
+
+@layer base {
+  dialog.mwg-dialog {
+    inset: 0;
+    margin: auto 0 0 0;
+    padding: 0;
+    border: 0;
+    width: fit-content;
+    height: fit-content;
+    max-width: 100%;
+    max-height: 100dvh;
+    background: transparent;
+    color: inherit;
+    overflow: visible;
+  }
+
+  @media (min-width: 640px) {
+    dialog.mwg-dialog {
+      margin: auto;
+      max-width: calc(100% - 2rem);
+      max-height: calc(100dvh - 2rem);
+    }
+  }
+
+  dialog.mwg-dialog.mwg-dialog--top {
+    margin: 0 auto auto auto;
+    max-width: 100%;
+    max-height: 100dvh;
+  }
+
+  @media (min-width: 768px) {
+    dialog.mwg-dialog.mwg-dialog--top {
+      max-width: calc(100% - 2rem);
+      max-height: calc(90dvh - 1rem);
+    }
+
+    dialog.mwg-dialog.mwg-dialog--top-offset-md {
+      margin-top: 10vh;
+    }
+  }
+
+  dialog.mwg-dialog.mwg-dialog--mobile-full-md-fit {
+    height: 100%;
+  }
+
+  @media (min-width: 768px) {
+    dialog.mwg-dialog.mwg-dialog--mobile-full-md-fit {
+      height: fit-content;
+    }
+  }
+
+  dialog.mwg-dialog.mwg-dialog--mobile-full-sm-fit {
+    height: 100%;
+  }
+
+  @media (min-width: 640px) {
+    dialog.mwg-dialog.mwg-dialog--mobile-full-sm-fit {
+      height: fit-content;
+    }
+  }
+}
+
+/* Scroll containment (prevents background page scroll chaining) */
+dialog.mwg-dialog:modal {
+  overscroll-behavior: contain;
+}
+
+dialog.mwg-dialog:focus:not(:focus-visible) {
+  outline: none;
+}
+
+/*
+ * Entry/exit transitions using Top Layer `overlay` + `transition-behavior: allow-discrete`.
+ * CRITICAL: Never set `display` unconditionally on `dialog`; scope to `[open]`.
+ */
+dialog.mwg-dialog {
+  --mwg-dialog-enter-translate: 0 0;
+  --mwg-dialog-enter-scale: 1;
+  opacity: 0;
+  translate: var(--mwg-dialog-enter-translate);
+  scale: var(--mwg-dialog-enter-scale);
+  transition-property: opacity, translate, scale, overlay, display;
+  transition-duration: 0.15s;
+  transition-timing-function: ease-out;
+  transition-behavior: allow-discrete;
+}
+
+dialog.mwg-dialog[open] {
+  display: flex;
+  flex-direction: column;
+  opacity: 1;
+  translate: 0 0;
+  scale: 1;
+}
+
+dialog.mwg-dialog::backdrop {
+  background-color: rgb(0 0 0 / 0);
+  overflow: hidden;
+  overscroll-behavior: contain;
+  transition-property: background-color, backdrop-filter, overlay, display;
+  transition-duration: 0.15s;
+  transition-timing-function: ease-out;
+  transition-behavior: allow-discrete;
+}
+
+dialog.mwg-dialog[open]::backdrop {
+  background-color: rgb(0 0 0 / 0.35);
+}
+
+:where(.dark) dialog.mwg-dialog[open]::backdrop {
+  background-color: rgb(0 0 0 / 0.6);
+}
+
+dialog.mwg-dialog.mwg-dialog--blur[open]::backdrop {
+  backdrop-filter: blur(2px);
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  dialog.mwg-dialog {
+    --mwg-dialog-enter-translate: 0 16px;
+    --mwg-dialog-enter-scale: 1;
+    transition-property: opacity, translate, scale, overlay, display;
+    transition-duration: 0.24s;
+    transition-timing-function: cubic-bezier(0.32, 0.72, 0, 1);
+    transition-behavior: allow-discrete;
+  }
+
+  dialog.mwg-dialog::backdrop {
+    transition-property: background-color, backdrop-filter, overlay, display;
+    transition-duration: 0.2s;
+    transition-timing-function: ease-out;
+    transition-behavior: allow-discrete;
+  }
+
+  dialog.mwg-dialog.mwg-dialog--top {
+    --mwg-dialog-enter-translate: 0 -8px;
+    --mwg-dialog-enter-scale: 0.98;
+  }
+}
+
+@media (prefers-reduced-motion: no-preference) and (min-width: 640px) {
+  dialog.mwg-dialog:not(.mwg-dialog--top) {
+    --mwg-dialog-enter-translate: 0 8px;
+    --mwg-dialog-enter-scale: 0.97;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  dialog.mwg-dialog {
+    --mwg-dialog-enter-translate: 0 0;
+    --mwg-dialog-enter-scale: 1;
+    transition-property: opacity, overlay, display;
+    transition-duration: 0.12s;
+    transition-timing-function: ease-out;
+    transition-behavior: allow-discrete;
+  }
+
+  dialog.mwg-dialog::backdrop {
+    transition-property: background-color, overlay, display;
+    transition-duration: 0.12s;
+    transition-timing-function: ease-out;
+    transition-behavior: allow-discrete;
+  }
+}
+
+/* Top-level unscoped @starting-style per Modern Web Guidance */
+@starting-style {
+  dialog.mwg-dialog[open] {
+    opacity: 0;
+    translate: var(--mwg-dialog-enter-translate);
+    scale: var(--mwg-dialog-enter-scale);
+  }
+
+  dialog.mwg-dialog[open]::backdrop {
+    background-color: rgb(0 0 0 / 0);
+  }
+
+  dialog.mwg-dialog.mwg-dialog--blur[open]::backdrop {
+    backdrop-filter: blur(0px);
+  }
+}

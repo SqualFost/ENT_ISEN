@@ -219,8 +219,8 @@ function DashboardContent({
 
   const recentAbsences = useMemo(
     () =>
-      [...data.absences]
-        .sort((a, b) => parseFrenchDateMs(b.date) - parseFrenchDateMs(a.date))
+      data.absences
+        .toSorted((a, b) => parseFrenchDateMs(b.date) - parseFrenchDateMs(a.date))
         .slice(0, 2),
     [data.absences]
   );
