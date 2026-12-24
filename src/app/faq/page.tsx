@@ -12,7 +12,7 @@ export const metadata: Metadata = buildPublicMetadata({
   title: "FAQ",
   absoluteTitle: "FAQ ENT ISEN Méditerranée — Connexion, Notes, Agenda & PWA",
   description:
-    "Réponses aux questions sur l’ENT ISEN Méditerranée : connexion WebAurion, sécurité du mot de passe, simulateur ECTS, export ICS, annales et PWA.",
+    "Toutes les réponses sur l’ENT ISEN Méditerranée : connexion WebAurion, sécurité du mot de passe, simulateur ECTS, export ICS, annales, hors-ligne et PWA.",
   path: "/faq",
   keywords: [
     "FAQ ENT ISEN",

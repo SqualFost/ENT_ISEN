@@ -6,7 +6,7 @@ export const metadata: Metadata = buildPublicMetadata({
   title: "Connexion WebAurion",
   absoluteTitle: "ENT ISEN Méditerranée — Connexion WebAurion & Mode Démo",
   description:
-    "Connecte-toi à l’ENT ISEN Méditerranée (campus de Toulon) avec WebAurion : emploi du temps, notes, simulateur ECTS, annales ou mode démo.",
+    "Connecte-toi à l’ENT ISEN Méditerranée (campus de Toulon) avec WebAurion : emploi du temps, relevé de notes, simulateur ECTS, annales, absences et mode démo.",
   path: "/login",
   keywords: [
     "ENT ISEN Méditerranée",

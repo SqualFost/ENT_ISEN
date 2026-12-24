@@ -22,7 +22,7 @@ export const metadata: Metadata = buildPublicMetadata({
   title: "À propos",
   absoluteTitle: "À propos — ENT ISEN Méditerranée, Projet Open Source",
   description:
-    "Découvrez le projet étudiant open source ENT ISEN Méditerranée (Toulon) maintenu par SqualFost et Nitrozer : Next.js, API Rust et vie privée.",
+    "Découvrez le projet étudiant open source ENT ISEN Méditerranée (campus de Toulon) maintenu par SqualFost et Nitrozer : Next.js, API Rust et vie privée.",
   path: "/a-propos",
   keywords: [
     "ENT ISEN Méditerranée open source",

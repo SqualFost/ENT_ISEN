@@ -20,7 +20,7 @@ export const metadata: Metadata = buildPublicMetadata({
   title: "Fonctionnalités",
   absoluteTitle: "Fonctionnalités — ENT ISEN Méditerranée (Agenda & Notes)",
   description:
-    "Emploi du temps WebAurion avec export ICS, relevé de notes et simulateur de moyenne ECTS, annales de partiels et absences pour l’ISEN Méditerranée.",
+    "Emploi du temps WebAurion avec export ICS, relevé de notes, simulateur de moyenne ECTS, annales de partiels et absences pour l’ISEN Méditerranée à Toulon.",
   path: "/fonctionnalites",
   keywords: [
     "ENT ISEN Méditerranée",
