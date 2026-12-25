@@ -3,7 +3,7 @@
 import React from "react";
 import { Info, Monitor, Moon, RefreshCw, Sun } from "lucide-react";
 import { useShellActions } from "@/components/layout/AppShell";
-import type { Theme } from "@/context/ThemeContext";
+import { useTheme, type Theme } from "@/context/ThemeContext";
 import type {
   NormalizedAddress,
   NormalizedPersonalInfo,
@@ -425,6 +425,8 @@ export function ThemeSegmentedButtons({
   theme: Theme;
   onSelect: (t: Theme) => void;
 }) {
+  const { resolvedTheme } = useTheme();
+  const resolvedLabel = resolvedTheme === "dark" ? "sombre" : "clair";
   const options = [
     { value: "light" as const, label: "Clair", icon: Sun },
     { value: "dark" as const, label: "Sombre", icon: Moon },
@@ -444,16 +446,22 @@ export function ThemeSegmentedButtons({
           transform: `translateX(${activeIdx * 100}%)`,
           transition: "transform 0.28s cubic-bezier(0.32, 0.72, 0, 1)",
         }}
-        className="pointer-events-none absolute top-[2px] bottom-[2px] left-[2px] rounded-[7px] bg-white shadow-[0_3px_8px_rgba(0,0,0,0.12),0_1px_1px_rgba(0,0,0,0.04)] dark:bg-[#636366]"
+        className="pointer-events-none absolute top-[2px] bottom-[2px] left-[2px] rounded-[7px] bg-white shadow-[0_3px_8px_rgba(0,0,0,0.12),0_1px_1px_rgba(0,0,0,0.04)] dark:bg-[#636366] forced-colors:border forced-colors:border-[Highlight]"
       />
       {options.map((opt) => {
         const Icon = opt.icon;
         const active = theme === opt.value;
+        const isSystem = opt.value === "system";
         return (
           <button
             key={opt.value}
             type="button"
             aria-pressed={active}
+            title={
+              isSystem
+                ? `Système (actuellement : mode ${resolvedLabel})`
+                : undefined
+            }
             onClick={() => onSelect(opt.value)}
             className={`relative z-10 flex h-8 items-center justify-center gap-1.5 rounded-[7px] px-2 text-[13px] transition-colors cursor-pointer ${
               active

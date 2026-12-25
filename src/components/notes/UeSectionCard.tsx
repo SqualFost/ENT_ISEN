@@ -1,6 +1,6 @@
 "use client";
 
-import React, { useMemo } from "react";
+import React, { useEffect, useMemo, useRef } from "react";
 import {
   AlertTriangle,
   BookOpen,
@@ -54,6 +54,21 @@ export function UeSectionCard({
   const palette = getUePalette(ueIndex);
   const ueCode = getUeShortCode(ue.ue, ueIndex);
   const ueTitle = getUeDisplayName(ue.ue);
+  const bodyRef = useRef<HTMLDivElement | null>(null);
+
+  useEffect(() => {
+    const el = bodyRef.current;
+    if (!el) return;
+    const handleBeforeMatch = () => {
+      if (!isExpanded) {
+        onToggle();
+      }
+    };
+    el.addEventListener("beforematch", handleBeforeMatch);
+    return () => {
+      el.removeEventListener("beforematch", handleBeforeMatch);
+    };
+  }, [isExpanded, onToggle]);
 
   const flatRows = useMemo(() => {
     const rows: {
@@ -167,27 +182,36 @@ export function UeSectionCard({
         </div>
       </button>
 
-      {/* Expanded Body */}
-      {isExpanded && (
-        <div className="border-t border-[var(--border-subtle)] md:border-[var(--border-desktop)]">
-          {/* Desktop Table View (Normal Mode) */}
-          {isDesktop && !isSimulatorMode && (
-            <div className="overflow-x-auto">
-              <table className="w-full border-collapse text-left">
-                <thead>
-                  <tr className="border-b border-[var(--border-desktop)] text-[13px] text-[var(--text-secondary)]">
-                    <th className="px-4 py-2 font-medium">Module / Épreuve</th>
-                    <th className="px-3 py-2 font-medium">Coef</th>
-                    <th className="px-3 py-2 font-medium">Date</th>
-                    <th className="px-3 py-2 font-medium">
-                      Position dans la promo
-                    </th>
-                    <th className="px-3 py-2 text-right font-medium">
-                      Moy. promo
-                    </th>
-                    <th className="px-4 py-2 text-right font-medium">Note</th>
-                  </tr>
-                </thead>
+      {/* Expanded Body (kept searchable via hidden="until-found") */}
+      <div
+        ref={bodyRef}
+        hidden={isExpanded ? undefined : ("until-found" as unknown as boolean)}
+        className="border-t border-[var(--border-subtle)] md:border-[var(--border-desktop)]"
+      >
+        {/* Desktop Table View (Normal Mode) */}
+        {isDesktop && !isSimulatorMode && (
+          <div
+            tabIndex={0}
+            role="region"
+            aria-label={ue.ue}
+            className="overflow-x-auto"
+          >
+            <table className="w-full border-collapse text-left">
+              <caption className="sr-only">{ue.ue}</caption>
+              <thead>
+                <tr className="border-b border-[var(--border-desktop)] text-[13px] text-[var(--text-secondary)]">
+                  <th scope="col" className="px-4 py-2 font-medium">Module / Épreuve</th>
+                  <th scope="col" className="px-3 py-2 font-medium">Coef</th>
+                  <th scope="col" className="px-3 py-2 font-medium">Date</th>
+                  <th scope="col" className="px-3 py-2 font-medium">
+                    Position dans la promo
+                  </th>
+                  <th scope="col" className="px-3 py-2 text-right font-medium">
+                    Moy. promo
+                  </th>
+                  <th scope="col" className="px-4 py-2 text-right font-medium">Note</th>
+                </tr>
+              </thead>
                 <tbody>
                   {flatRows
                     .filter((r) => !r.isExtra)
@@ -660,8 +684,7 @@ export function UeSectionCard({
               )}
             </div>
           )}
-        </div>
-      )}
+      </div>
     </section>
   );
 }

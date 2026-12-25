@@ -440,7 +440,7 @@ export function MobileAgendaView({
       : "none";
 
   return (
-    <div className="flex min-h-[calc(100vh-80px)] flex-col overflow-x-hidden bg-[var(--bg-page)]">
+    <div className="flex min-h-[calc(100dvh-80px)] flex-col overflow-x-hidden bg-[var(--bg-page)]">
       {/* Top iOS Calendar Bar */}
       <div className="flex h-11 items-center justify-between px-4 pt-2">
         <div className="flex items-center gap-1">

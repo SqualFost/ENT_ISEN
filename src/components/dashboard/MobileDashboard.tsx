@@ -86,9 +86,9 @@ export function MobileDashboard({
             alt={firstName ? `Photo de ${firstName}` : "Photo de profil"}
           />
           <div className="min-w-0">
-            <div className="truncate text-[16px] font-semibold leading-tight text-[var(--text-primary)]">
+            <h1 className="truncate text-[16px] font-semibold leading-tight text-[var(--text-primary)]">
               {firstName ? `Bonjour ${firstName}` : "Bonjour"}
-            </div>
+            </h1>
             <div className="truncate text-[12px] text-[var(--text-secondary)]">
               {todayFormatted}
             </div>
@@ -167,25 +167,21 @@ export function MobileDashboard({
             </div>
           </div>
 
-          <h1 className="mt-4 text-[20px] font-semibold leading-[1.25] text-white">
+          <h2 className="mt-4 text-[20px] font-semibold leading-[1.25] text-white">
             {heroEv.courseName}
-          </h1>
+          </h2>
           {heroEv.teacher && (
             <p className="mt-0.5 text-[15px] text-white/70">{heroEv.teacher}</p>
           )}
 
           {courseTiming && (
             <>
-              <div
-                role="img"
+              <progress
+                value={courseTiming.pct}
+                max={100}
                 aria-label={`${courseTiming.pct} % du cours écoulé, fin dans ${courseTiming.remainingMin} minutes`}
-                className="mt-4 h-1 w-full overflow-hidden rounded-[2px] bg-white/18"
-              >
-                <div
-                  className="h-full rounded-[2px] bg-[#FF3347]"
-                  style={{ width: `${courseTiming.pct}%` }}
-                />
-              </div>
+                className="mt-4 block h-1 w-full appearance-none overflow-hidden rounded-[2px] border-0 bg-white/18 [&::-webkit-progress-bar]:rounded-[2px] [&::-webkit-progress-bar]:bg-white/18 [&::-webkit-progress-value]:rounded-[2px] [&::-webkit-progress-value]:bg-[#FF3347] [&::-moz-progress-bar]:rounded-[2px] [&::-moz-progress-bar]:bg-[#FF3347] forced-colors:border forced-colors:border-[CanvasText] forced-colors:[&::-webkit-progress-value]:bg-[Highlight] forced-colors:[&::-moz-progress-bar]:bg-[Highlight]"
+              />
               <div className="mt-1.5 flex justify-between text-[13px] text-white/70 tabular-nums">
                 <span>{heroEv.startTime}</span>
                 <span>fin dans {courseTiming.remainingMin} min</span>
@@ -214,9 +210,9 @@ export function MobileDashboard({
       ) : (
         <section className="rounded-[20px] bg-[#15161A] p-5 text-white dark:bg-[#1C1C1E] dark:ring-1 dark:ring-[#38383A]">
           <p className="text-[13px] text-white/70">{todayFormatted}</p>
-          <h1 className="mt-1 text-[22px] font-bold">
+          <h2 className="mt-1 text-[22px] font-bold">
             {firstName ? `Bonjour ${firstName}` : "Bonjour"}
-          </h1>
+          </h2>
           <p className="mt-2 text-[15px] text-white/75">
             Aucun cours à venir cette semaine.
           </p>

@@ -68,7 +68,7 @@ export function SegmentedControl<T extends string>({
           transform: `translateX(${activeIdx * 100}%)`,
           transition: "transform 0.28s cubic-bezier(0.32, 0.72, 0, 1)",
         }}
-        className="pointer-events-none absolute top-[2px] bottom-[2px] left-[2px] rounded-[7px] bg-white shadow-[0_3px_8px_rgba(0,0,0,0.12),0_1px_1px_rgba(0,0,0,0.04)] dark:bg-[#636366] dark:shadow-[0_2px_6px_rgba(0,0,0,0.45)]"
+        className="pointer-events-none absolute top-[2px] bottom-[2px] left-[2px] rounded-[7px] bg-white shadow-[0_3px_8px_rgba(0,0,0,0.12),0_1px_1px_rgba(0,0,0,0.04)] dark:bg-[#636366] dark:shadow-[0_2px_6px_rgba(0,0,0,0.45)] forced-colors:border forced-colors:border-[Highlight]"
       />
       {options.map((opt, idx) => {
         const selected = opt.value === value;
