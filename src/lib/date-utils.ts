@@ -89,9 +89,14 @@ export function isAbsenceJustified(reason: unknown): boolean {
   const lower = reason.trim().toLowerCase();
   if (!lower) return false;
   if (
+    lower === "absence" ||
+    lower === "absent" ||
     lower.includes("non justifi") ||
     lower.includes("non-justifi") ||
     lower.includes("injustifi") ||
+    lower.includes("non excus") ||
+    lower.includes("non-excus") ||
+    lower.includes("inexcus") ||
     lower.includes("unexcused")
   ) {
     return false;
