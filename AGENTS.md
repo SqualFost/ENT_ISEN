@@ -1,4 +1,4 @@
-# AGENT.md — Guide pour les agents IA
+# AGENTS.md — Guide pour les agents IA
 
 Ce fichier décrit les conventions, l'architecture et les invariants à respecter avant de modifier le dépôt **ENT ISEN Méditerranée**.
 
