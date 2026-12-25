@@ -24,6 +24,7 @@ import {
 import type { ParsedScheduleEvent } from "@/lib/agenda-parser";
 import { getWeekBounds } from "@/lib/date-utils";
 import { COURSE_TYPE_STYLES } from "@/components/ui/AcademicWidgets";
+import { ModalDialog } from "@/components/ui/ModalDialog";
 import { getDemoEventDetails } from "@/lib/demo-data";
 import type { ScheduleEventDetails } from "@/types/isen";
 
@@ -92,20 +93,6 @@ function formatEventDateTime(
   return { dateLabel: "Date inconnue", timeLabel: "—" };
 }
 
-function getFocusableElements(container: HTMLElement): HTMLElement[] {
-  const selectors = [
-    "a[href]",
-    "button:not([disabled])",
-    "input:not([disabled])",
-    "select:not([disabled])",
-    "textarea:not([disabled])",
-    '[tabindex]:not([tabindex="-1"])',
-  ].join(", ");
-  return Array.from(container.querySelectorAll<HTMLElement>(selectors)).filter(
-    (el) => !el.hasAttribute("disabled") && el.offsetParent !== null
-  );
-}
-
 export function EventDetailModal({
   eventId,
   referenceDate,
@@ -113,26 +100,6 @@ export function EventDetailModal({
   fallbackEvent,
   onClose,
 }: EventDetailModalProps) {
-  const previousFocusRef = useRef<HTMLElement | null>(null);
-  const wasOpenRef = useRef(false);
-
-  useEffect(() => {
-    if (eventId && !wasOpenRef.current) {
-      previousFocusRef.current =
-        document.activeElement instanceof HTMLElement
-          ? document.activeElement
-          : null;
-      wasOpenRef.current = true;
-    } else if (!eventId && wasOpenRef.current) {
-      wasOpenRef.current = false;
-      const prev = previousFocusRef.current;
-      previousFocusRef.current = null;
-      if (prev && typeof prev.focus === "function") {
-        prev.focus();
-      }
-    }
-  }, [eventId]);
-
   if (!eventId) return null;
 
   return (
@@ -168,250 +135,12 @@ function EventDetailModalContent({
   const [showStudents, setShowStudents] = useState(false);
   const [retryTick, setRetryTick] = useState(0);
 
-  const overlayRef = useRef<HTMLDivElement | null>(null);
-  const dialogRef = useRef<HTMLDivElement | null>(null);
-  const bodyRef = useRef<HTMLDivElement | null>(null);
-  const studentsListRef = useRef<HTMLUListElement | null>(null);
   const closeButtonRef = useRef<HTMLButtonElement | null>(null);
-  const dragStateRef = useRef<{
-    active: boolean;
-    startedInHeader: boolean;
-    startY: number;
-    startTime: number;
-    lastY: number;
-  }>({
-    active: false,
-    startedInHeader: false,
-    startY: 0,
-    startTime: 0,
-    lastY: 0,
-  });
-  const dismissTimerRef = useRef<number | null>(null);
-
-  useEffect(() => {
-    return () => {
-      if (dismissTimerRef.current !== null) {
-        window.clearTimeout(dismissTimerRef.current);
-      }
-    };
-  }, []);
-
-  // Prevent iOS Safari / mobile browsers from chaining touch scrolls to the page behind the modal
-  useEffect(() => {
-    const overlay = overlayRef.current;
-    if (!overlay) return;
-
-    let lastTouchY = 0;
-
-    const onTouchStart = (e: TouchEvent) => {
-      if (e.touches.length === 1) {
-        lastTouchY = e.touches[0].clientY;
-      }
-    };
-
-    const onTouchMove = (e: TouchEvent) => {
-      if (e.touches.length !== 1) return;
-      const currentY = e.touches[0].clientY;
-      const deltaY = currentY - lastTouchY;
-      lastTouchY = currentY;
-
-      const target = e.target as Node | null;
-      const studentsList = studentsListRef.current;
-      if (studentsList && target && studentsList.contains(target)) {
-        const canScrollStudents =
-          studentsList.scrollHeight > studentsList.clientHeight;
-        const atTop = studentsList.scrollTop <= 0 && deltaY > 0;
-        const atBottom =
-          studentsList.scrollTop + studentsList.clientHeight >=
-            studentsList.scrollHeight - 1 && deltaY < 0;
-        if (canScrollStudents && !atTop && !atBottom) {
-          return;
-        }
-        e.preventDefault();
-        return;
-      }
-
-      const body = bodyRef.current;
-      if (body && target && body.contains(target)) {
-        const canScrollBody = body.scrollHeight > body.clientHeight + 1;
-        const pullingDownFromTop = body.scrollTop <= 0 && deltaY > 0;
-        const pullingUpFromBottom =
-          body.scrollTop + body.clientHeight >= body.scrollHeight - 1 &&
-          deltaY < 0;
-        if (canScrollBody && !pullingDownFromTop && !pullingUpFromBottom) {
-          return;
-        }
-        e.preventDefault();
-        return;
-      }
-
-      e.preventDefault();
-    };
-
-    overlay.addEventListener("touchstart", onTouchStart, { passive: true });
-    overlay.addEventListener("touchmove", onTouchMove, { passive: false });
-    return () => {
-      overlay.removeEventListener("touchstart", onTouchStart);
-      overlay.removeEventListener("touchmove", onTouchMove);
-    };
-  }, []);
-
-  const resetSheetPosition = () => {
-    const panel = dialogRef.current;
-    const overlay = overlayRef.current;
-    if (panel) {
-      panel.style.transition = "transform 0.24s cubic-bezier(0.22, 1, 0.36, 1)";
-      panel.style.transform = "";
-    }
-    if (overlay) {
-      overlay.style.transition = "background-color 0.24s ease";
-      overlay.style.backgroundColor = "";
-    }
-  };
-
-  const handleSheetTouchStart = (
-    e: React.TouchEvent,
-    startedInHeader: boolean
-  ) => {
-    if (window.innerWidth >= 640 || e.touches.length !== 1) return;
-    const target = e.target as Node | null;
-    if (
-      !startedInHeader &&
-      studentsListRef.current &&
-      target &&
-      studentsListRef.current.contains(target)
-    ) {
-      return;
-    }
-    const body = bodyRef.current;
-    if (!startedInHeader && body && body.scrollTop > 0) {
-      return;
-    }
-    const touchY = e.touches[0].clientY;
-    dragStateRef.current = {
-      active: false,
-      startedInHeader,
-      startY: touchY,
-      startTime: Date.now(),
-      lastY: touchY,
-    };
-  };
-
-  const handleSheetTouchMove = (e: React.TouchEvent) => {
-    const state = dragStateRef.current;
-    if (window.innerWidth >= 640 || e.touches.length !== 1) return;
-    if (state.startTime === 0) return;
-
-    const currentY = e.touches[0].clientY;
-    const dy = currentY - state.startY;
-    state.lastY = currentY;
-
-    const body = bodyRef.current;
-    if (!state.active) {
-      if (dy <= 6) return;
-      if (!state.startedInHeader && body && body.scrollTop > 0) {
-        state.startTime = 0;
-        return;
-      }
-      state.active = true;
-    }
-
-    const panel = dialogRef.current;
-    const overlay = overlayRef.current;
-    const clampedDy = Math.max(0, dy);
-    if (panel) {
-      panel.style.transition = "none";
-      panel.style.transform = `translateY(${clampedDy}px)`;
-    }
-    if (overlay) {
-      overlay.style.transition = "none";
-      const progress = Math.min(1, clampedDy / 320);
-      const isDark = document.documentElement.classList.contains("dark");
-      const baseAlpha = isDark ? 0.6 : 0.3;
-      overlay.style.backgroundColor = `rgba(0, 0, 0, ${(baseAlpha * (1 - progress)).toFixed(3)})`;
-    }
-  };
-
-  const handleSheetTouchEnd = () => {
-    const state = dragStateRef.current;
-    if (!state.active) {
-      state.startTime = 0;
-      return;
-    }
-    const dy = Math.max(0, state.lastY - state.startY);
-    const elapsed = Math.max(1, Date.now() - state.startTime);
-    const velocity = dy / elapsed;
-    state.active = false;
-    state.startTime = 0;
-
-    if (dy > 90 || (dy > 45 && velocity > 0.45)) {
-      const panel = dialogRef.current;
-      const overlay = overlayRef.current;
-      const prefersReducedMotion = window.matchMedia(
-        "(prefers-reduced-motion: reduce)"
-      ).matches;
-      if (prefersReducedMotion || !panel) {
-        onClose();
-        return;
-      }
-      panel.style.transition = "transform 0.22s cubic-bezier(0.32, 0.72, 0, 1)";
-      panel.style.transform = "translateY(100%)";
-      if (overlay) {
-        overlay.style.transition = "background-color 0.22s ease";
-        overlay.style.backgroundColor = "rgba(0, 0, 0, 0)";
-      }
-      dismissTimerRef.current = window.setTimeout(() => {
-        dismissTimerRef.current = null;
-        onClose();
-      }, 210);
-      return;
-    }
-
-    resetSheetPosition();
-  };
 
   const demoDetails = useMemo(() => {
     if (!isDemo) return null;
     return getDemoEventDetails(eventId, referenceDate);
   }, [isDemo, eventId, referenceDate]);
-
-  useEffect(() => {
-    const focusTarget = closeButtonRef.current ?? dialogRef.current;
-    focusTarget?.focus();
-  }, []);
-
-  useEffect(() => {
-    const handleKeyDown = (e: KeyboardEvent) => {
-      if (e.key === "Escape") {
-        onClose();
-        return;
-      }
-      if (e.key === "Tab" && dialogRef.current) {
-        const focusables = getFocusableElements(dialogRef.current);
-        if (focusables.length === 0) {
-          e.preventDefault();
-          dialogRef.current.focus();
-          return;
-        }
-        const first = focusables[0];
-        const last = focusables[focusables.length - 1];
-        const active = document.activeElement;
-        if (e.shiftKey) {
-          if (active === first || !dialogRef.current.contains(active)) {
-            e.preventDefault();
-            last.focus();
-          }
-        } else {
-          if (active === last || !dialogRef.current.contains(active)) {
-            e.preventDefault();
-            first.focus();
-          }
-        }
-      }
-    };
-    window.addEventListener("keydown", handleKeyDown);
-    return () => window.removeEventListener("keydown", handleKeyDown);
-  }, [onClose]);
 
   useEffect(() => {
     if (isDemo || !token) return;
@@ -555,59 +284,41 @@ function EventDetailModalContent({
       : COURSE_TYPE_STYLES.autre;
 
   return (
-    <div
-      ref={overlayRef}
-      className="animate-overlay fixed inset-0 z-50 flex items-end justify-center overscroll-contain bg-black/30 p-0 sm:items-center sm:p-4 dark:bg-black/60"
-      role="dialog"
-      aria-modal="true"
-      aria-labelledby="event-detail-title"
-      onClick={onClose}
+    <ModalDialog
+      onClose={onClose}
+      ariaLabelledBy="event-detail-title"
+      initialFocusRef={closeButtonRef}
+      panelClassName="relative flex max-h-[88dvh] w-full flex-col overflow-hidden rounded-t-[14px] bg-[var(--bg-page)] text-[var(--text-primary)] shadow-2xl outline-none overscroll-contain sm:max-w-[460px] sm:rounded-[14px] sm:border sm:border-[var(--border-desktop)] sm:bg-[var(--bg-surface)]"
     >
+      {/* Mobile grab handle + Top Bar (draggable on mobile to dismiss) */}
       <div
-        ref={dialogRef}
-        tabIndex={-1}
-        className="animate-sheet relative flex max-h-[88vh] w-full flex-col overflow-hidden rounded-t-[14px] bg-[var(--bg-page)] text-[var(--text-primary)] shadow-2xl outline-none overscroll-contain sm:max-w-[460px] sm:rounded-[14px] sm:border sm:border-[var(--border-desktop)] sm:bg-[var(--bg-surface)]"
-        onClick={(e) => e.stopPropagation()}
+        data-dialog-drag-handle=""
+        className="shrink-0 touch-none select-none"
       >
-        {/* Mobile grab handle + Top Bar (draggable on mobile to dismiss) */}
         <div
-          className="shrink-0 touch-none select-none"
-          onTouchStart={(e) => handleSheetTouchStart(e, true)}
-          onTouchMove={handleSheetTouchMove}
-          onTouchEnd={handleSheetTouchEnd}
-          onTouchCancel={handleSheetTouchEnd}
-        >
-          <div
-            aria-hidden="true"
-            className="mx-auto mt-2 h-[5px] w-9 rounded-full bg-[var(--text-tertiary)] sm:hidden"
-          />
+          aria-hidden="true"
+          className="mx-auto mt-2 h-[5px] w-9 rounded-full bg-[var(--text-tertiary)] sm:hidden"
+        />
 
-          <div className="flex items-center justify-end px-4 pt-1 pb-0 sm:border-b sm:border-[var(--border-desktop)] sm:justify-between sm:px-5 sm:py-3.5">
-            <span className="hidden text-[15px] font-semibold text-[var(--text-primary)] sm:inline">
-              Détail du cours
-            </span>
-            <button
-              ref={closeButtonRef}
-              type="button"
-              onClick={onClose}
-              aria-label="Fermer"
-              className="flex min-h-[44px] items-center justify-center px-1 text-[17px] font-semibold text-[var(--tint-text)] sm:min-h-[32px] sm:min-w-[32px] sm:rounded-lg sm:text-[var(--text-secondary)] sm:hover:bg-[var(--bg-fill)] sm:hover:text-[var(--text-primary)] cursor-pointer"
-            >
-              <span className="sm:hidden">OK</span>
-              <X className="hidden h-[18px] w-[18px] sm:block" />
-            </button>
-          </div>
+        <div className="flex items-center justify-end px-4 pt-1 pb-0 sm:border-b sm:border-[var(--border-desktop)] sm:justify-between sm:px-5 sm:py-3.5">
+          <span className="hidden text-[15px] font-semibold text-[var(--text-primary)] sm:inline">
+            Détail du cours
+          </span>
+          <button
+            ref={closeButtonRef}
+            type="button"
+            onClick={onClose}
+            aria-label="Fermer"
+            className="flex min-h-[44px] items-center justify-center px-1 text-[17px] font-semibold text-[var(--tint-text)] sm:min-h-[32px] sm:min-w-[32px] sm:rounded-lg sm:text-[var(--text-secondary)] sm:hover:bg-[var(--bg-fill)] sm:hover:text-[var(--text-primary)] cursor-pointer"
+          >
+            <span className="sm:hidden">OK</span>
+            <X className="hidden h-[18px] w-[18px] sm:block" />
+          </button>
         </div>
+      </div>
 
-        {/* Scrollable Body */}
-        <div
-          ref={bodyRef}
-          onTouchStart={(e) => handleSheetTouchStart(e, false)}
-          onTouchMove={handleSheetTouchMove}
-          onTouchEnd={handleSheetTouchEnd}
-          onTouchCancel={handleSheetTouchEnd}
-          className="noscroll flex-1 overflow-y-auto overscroll-contain touch-pan-y px-4 pt-1 pb-8 sm:p-5"
-        >
+      {/* Scrollable Body */}
+      <div className="noscroll flex-1 overflow-y-auto overscroll-contain touch-pan-y px-4 pt-1 pb-8 sm:p-5">
           {isLoading ? (
             <div className="space-y-3 animate-pulse">
               <div className="h-6 w-3/4 rounded-lg bg-[var(--bg-fill)]" />
@@ -793,10 +504,7 @@ function EventDetailModalContent({
                     )}
                   </button>
                   {showStudents && (
-                    <ul
-                      ref={studentsListRef}
-                      className="max-h-48 divide-y divide-[var(--border-subtle)]/70 overflow-y-auto overscroll-contain border-t border-[var(--border-subtle)]/70 px-4 py-1 text-[14px]"
-                    >
+                    <ul className="max-h-48 divide-y divide-[var(--border-subtle)]/70 overflow-y-auto overscroll-contain border-t border-[var(--border-subtle)]/70 px-4 py-1 text-[14px]">
                       {students.map((student, idx) => (
                         <li key={`${student}-${idx}`} className="py-2">
                           {student}
@@ -808,8 +516,7 @@ function EventDetailModalContent({
               )}
             </div>
           )}
-        </div>
       </div>
-    </div>
+    </ModalDialog>
   );
 }

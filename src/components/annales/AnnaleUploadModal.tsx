@@ -398,7 +398,7 @@ function AnnaleUploadModalContent({
       onClose={onClose}
       disableClose={isUploading}
       ariaLabelledBy="annale-upload-title"
-      panelClassName="animate-sheet relative flex max-h-[92vh] w-full flex-col overflow-hidden rounded-t-[16px] bg-[var(--bg-page)] text-[var(--text-primary)] shadow-2xl sm:max-w-[520px] sm:rounded-[14px] sm:border sm:border-[var(--border-desktop)] sm:bg-[var(--bg-surface)]"
+      panelClassName="relative flex max-h-[92dvh] w-full flex-col overflow-hidden rounded-t-[16px] bg-[var(--bg-page)] text-[var(--text-primary)] shadow-2xl sm:max-w-[520px] sm:rounded-[14px] sm:border sm:border-[var(--border-desktop)] sm:bg-[var(--bg-surface)]"
     >
         {/* Mobile grab handle */}
         <div

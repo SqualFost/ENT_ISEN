@@ -12,7 +12,7 @@
     max-height: 100dvh;
     background: transparent;
     color: inherit;
-    overflow: visible;
+    overflow: hidden;
   }
 
   @media (min-width: 640px) {
@@ -36,7 +36,7 @@
     }
 
     dialog.mwg-dialog.mwg-dialog--top-offset-md {
-      margin-top: 10vh;
+      margin-top: 10dvh;
     }
   }
 
@@ -77,6 +77,7 @@ dialog.mwg-dialog:focus:not(:focus-visible) {
 dialog.mwg-dialog {
   --mwg-dialog-enter-translate: 0 0;
   --mwg-dialog-enter-scale: 1;
+  --mwg-backdrop-alpha: 0.35;
   opacity: 0;
   translate: var(--mwg-dialog-enter-translate);
   scale: var(--mwg-dialog-enter-scale);
@@ -84,6 +85,10 @@ dialog.mwg-dialog {
   transition-duration: 0.15s;
   transition-timing-function: ease-out;
   transition-behavior: allow-discrete;
+}
+
+:where(.dark) dialog.mwg-dialog {
+  --mwg-backdrop-alpha: 0.6;
 }
 
 dialog.mwg-dialog[open] {
@@ -105,11 +110,7 @@ dialog.mwg-dialog::backdrop {
 }
 
 dialog.mwg-dialog[open]::backdrop {
-  background-color: rgb(0 0 0 / 0.35);
-}
-
-:where(.dark) dialog.mwg-dialog[open]::backdrop {
-  background-color: rgb(0 0 0 / 0.6);
+  background-color: rgb(0 0 0 / var(--mwg-backdrop-alpha));
 }
 
 dialog.mwg-dialog.mwg-dialog--blur[open]::backdrop {

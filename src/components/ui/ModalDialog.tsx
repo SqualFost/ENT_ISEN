@@ -15,7 +15,7 @@ export interface ModalDialogProps {
 }
 
 const DEFAULT_BACKDROP_CLASSNAME =
-  "animate-overlay fixed inset-0 z-50 flex items-end justify-center bg-black/35 p-0 sm:items-center sm:p-4 dark:bg-black/60";
+  "fixed inset-0 z-50 flex items-end justify-center bg-black/35 p-0 sm:items-center sm:p-4 dark:bg-black/60";
 
 const DIALOG_SIZE_CLASS_RE = /^(?:(?:sm|md|lg|xl|2xl):)?(?:w-|max-w-|max-h-)/;
 
@@ -48,10 +48,10 @@ function isVerticallyScrollable(el: HTMLElement): boolean {
   );
 }
 
-function findScrollableAncestor(
+function getScrollableAncestors(
   target: EventTarget | null,
   dialog: HTMLDialogElement
-): HTMLElement | null {
+): HTMLElement[] {
   let current: Node | null = target as Node | null;
   if (current && current.nodeType !== undefined && current.nodeType !== 1) {
     current = current.parentElement ?? null;
@@ -62,12 +62,12 @@ function findScrollableAncestor(
     typeof document !== "undefined" ? document.documentElement : null;
 
   let el = current as HTMLElement | null;
-  let firstScrollable: HTMLElement | null = null;
+  const scrollables: HTMLElement[] = [];
   let reachedDialog = false;
 
   while (el && el !== body && el !== docEl) {
-    if (!firstScrollable && isVerticallyScrollable(el)) {
-      firstScrollable = el;
+    if (isVerticallyScrollable(el)) {
+      scrollables.push(el);
     }
     if (el === dialog) {
       reachedDialog = true;
@@ -76,7 +76,37 @@ function findScrollableAncestor(
     el = el.parentElement ?? null;
   }
 
-  return reachedDialog ? firstScrollable : null;
+  return reachedDialog ? scrollables : [];
+}
+
+function isInsideDragHandle(
+  target: EventTarget | null,
+  dialog: HTMLDialogElement
+): boolean {
+  let current: Node | null = target as Node | null;
+  if (current && current.nodeType !== undefined && current.nodeType !== 1) {
+    current = current.parentElement ?? null;
+  }
+
+  const body = typeof document !== "undefined" ? document.body : null;
+  const docEl =
+    typeof document !== "undefined" ? document.documentElement : null;
+
+  let el = current as HTMLElement | null;
+  while (el && el !== body && el !== docEl) {
+    if (
+      typeof el.hasAttribute === "function" &&
+      el.hasAttribute("data-dialog-drag-handle")
+    ) {
+      return true;
+    }
+    if (el === dialog) {
+      break;
+    }
+    el = el.parentElement ?? null;
+  }
+
+  return false;
 }
 
 export function buildDialogClassName(
@@ -224,23 +254,49 @@ export function ModalDialog({
 
     // Prevent iOS Safari / mobile browsers from chaining touch scrolls on
     // ::backdrop, non-scrollable areas, or scroll boundaries to the page behind,
-    // and support 1:1 swipe-down-to-dismiss on mobile bottom sheets (matching EventDetailModal).
+    // and support 1:1 swipe-down-to-dismiss on mobile bottom sheets.
     let lastTouchY: number | null = null;
     let dismissTimerId: number | null = null;
+    let resetTimerId: number | null = null;
     const isTopAligned = backdropClassName.split(/\s+/).includes("items-start");
     const dragState = {
       active: false,
+      startedInHandle: false,
       startY: 0,
       startTime: 0,
       lastY: 0,
     };
 
+    const setBackdropAlpha = (alpha: number) => {
+      dialog.style.setProperty?.("--mwg-backdrop-alpha", alpha.toFixed(3));
+    };
+
+    const clearBackdropAlpha = () => {
+      dialog.style.removeProperty?.("--mwg-backdrop-alpha");
+    };
+
+    const clearSheetInlineStyles = () => {
+      dialog.style.transition = "";
+      dialog.style.translate = "";
+      clearBackdropAlpha();
+    };
+
     const resetSheetPosition = () => {
-      dialog.style.transition = "transform 0.24s cubic-bezier(0.22, 1, 0.36, 1)";
-      dialog.style.transform = "";
+      if (resetTimerId !== null) {
+        window.clearTimeout(resetTimerId);
+        resetTimerId = null;
+      }
+      dialog.style.transition = "translate 0.24s cubic-bezier(0.22, 1, 0.36, 1)";
+      dialog.style.translate = "";
+      clearBackdropAlpha();
+      resetTimerId = window.setTimeout(() => {
+        resetTimerId = null;
+        dialog.style.transition = "";
+      }, 250);
     };
 
     const closeFromSwipe = () => {
+      clearSheetInlineStyles();
       if (typeof dialog.close === "function" && dialog.open) {
         dialog.close();
       } else if (!isUnmountingRef.current && !hasNotifiedCloseRef.current) {
@@ -253,6 +309,7 @@ export function ModalDialog({
       if (e.touches.length !== 1) {
         lastTouchY = null;
         dragState.active = false;
+        dragState.startedInHandle = false;
         dragState.startTime = 0;
         return;
       }
@@ -276,18 +333,28 @@ export function ModalDialog({
         !targetInsidePanel
       ) {
         dragState.active = false;
+        dragState.startedInHandle = false;
         dragState.startTime = 0;
         return;
       }
 
-      const scrollable = findScrollableAncestor(e.target, dialog);
-      if (scrollable && scrollable.scrollTop > 0) {
-        dragState.active = false;
-        dragState.startTime = 0;
-        return;
+      const startedInHandle = isInsideDragHandle(e.target, dialog);
+      if (!startedInHandle) {
+        const scrollables = getScrollableAncestors(e.target, dialog);
+        if (scrollables.some((el) => el.scrollTop > 0)) {
+          dragState.active = false;
+          dragState.startedInHandle = false;
+          dragState.startTime = 0;
+          return;
+        }
       }
 
+      if (resetTimerId !== null) {
+        window.clearTimeout(resetTimerId);
+        resetTimerId = null;
+      }
       dragState.active = false;
+      dragState.startedInHandle = startedInHandle;
       dragState.startY = touchY;
       dragState.startTime = Date.now();
       dragState.lastY = touchY;
@@ -299,7 +366,7 @@ export function ModalDialog({
       const deltaY = lastTouchY === null ? 0 : currentY - lastTouchY;
       lastTouchY = currentY;
 
-      const scrollable = findScrollableAncestor(e.target, dialog);
+      const scrollables = getScrollableAncestors(e.target, dialog);
 
       // Handle mobile swipe-down-to-dismiss gesture
       if (dragState.startTime > 0 && !disableCloseRef.current) {
@@ -308,7 +375,10 @@ export function ModalDialog({
 
         if (!dragState.active) {
           if (dy > 6) {
-            if (scrollable && scrollable.scrollTop > 0) {
+            if (
+              !dragState.startedInHandle &&
+              scrollables.some((el) => el.scrollTop > 0)
+            ) {
               dragState.startTime = 0;
             } else {
               dragState.active = true;
@@ -319,7 +389,13 @@ export function ModalDialog({
         if (dragState.active) {
           const clampedDy = Math.max(0, dy);
           dialog.style.transition = "none";
-          dialog.style.transform = `translateY(${clampedDy}px)`;
+          dialog.style.translate = `0 ${clampedDy}px`;
+          const progress = Math.min(1, clampedDy / 320);
+          const isDark =
+            typeof document !== "undefined" &&
+            document.documentElement?.classList?.contains?.("dark");
+          const baseAlpha = isDark ? 0.6 : 0.35;
+          setBackdropAlpha(baseAlpha * (1 - progress));
           if (e.cancelable !== false) {
             e.preventDefault();
           }
@@ -327,14 +403,14 @@ export function ModalDialog({
         }
       }
 
-      if (scrollable) {
-        const pullingDownFromTop = scrollable.scrollTop <= 0 && deltaY > 0;
+      const canScrollInDirection = scrollables.some((el) => {
+        const pullingDownFromTop = el.scrollTop <= 0 && deltaY > 0;
         const pullingUpFromBottom =
-          scrollable.scrollTop + scrollable.clientHeight >=
-            scrollable.scrollHeight - 1 && deltaY < 0;
-        if (!pullingDownFromTop && !pullingUpFromBottom) {
-          return;
-        }
+          el.scrollTop + el.clientHeight >= el.scrollHeight - 1 && deltaY < 0;
+        return !pullingDownFromTop && !pullingUpFromBottom;
+      });
+      if (canScrollInDirection) {
+        return;
       }
 
       if (e.cancelable !== false) {
@@ -345,6 +421,7 @@ export function ModalDialog({
     const handleTouchEnd = () => {
       lastTouchY = null;
       if (!dragState.active) {
+        dragState.startedInHandle = false;
         dragState.startTime = 0;
         return;
       }
@@ -353,6 +430,7 @@ export function ModalDialog({
       const elapsed = Math.max(1, Date.now() - dragState.startTime);
       const velocity = dy / elapsed;
       dragState.active = false;
+      dragState.startedInHandle = false;
       dragState.startTime = 0;
 
       if (!disableCloseRef.current && (dy > 90 || (dy > 45 && velocity > 0.45))) {
@@ -361,14 +439,13 @@ export function ModalDialog({
           typeof window.matchMedia === "function" &&
           window.matchMedia("(prefers-reduced-motion: reduce)").matches;
         if (prefersReducedMotion) {
-          dialog.style.transition = "";
-          dialog.style.transform = "";
           closeFromSwipe();
           return;
         }
         dialog.style.transition =
-          "transform 0.22s cubic-bezier(0.32, 0.72, 0, 1)";
-        dialog.style.transform = "translateY(100%)";
+          "translate 0.22s cubic-bezier(0.32, 0.72, 0, 1)";
+        dialog.style.translate = "0 100%";
+        setBackdropAlpha(0);
         dismissTimerId = window.setTimeout(() => {
           dismissTimerId = null;
           closeFromSwipe();
@@ -400,6 +477,12 @@ export function ModalDialog({
       if (dismissTimerId !== null) {
         window.clearTimeout(dismissTimerId);
       }
+      if (resetTimerId !== null) {
+        window.clearTimeout(resetTimerId);
+      }
+      if (dialog.style) {
+        clearSheetInlineStyles();
+      }
       if (!supportsClosedBy) {
         dialog.removeEventListener("pointerdown", handlePointerDown);
         dialog.removeEventListener("pointerup", handlePointerUp);
@@ -427,6 +510,9 @@ export function ModalDialog({
     if (e.currentTarget?.open) return;
     if (isUnmountingRef.current || hasNotifiedCloseRef.current) return;
     hasNotifiedCloseRef.current = true;
+    if (e.currentTarget) {
+      e.currentTarget.returnValue = "";
+    }
     onClose();
   };
 

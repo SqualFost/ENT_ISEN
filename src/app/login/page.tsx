@@ -237,12 +237,13 @@ export default function LoginPage() {
                       value={password}
                       onChange={(e) => setPassword(e.target.value)}
                       disabled={isSubmitting}
-                      aria-invalid={Boolean(error)}
+                      aria-invalid={Boolean(formError)}
                       className="h-[46px] min-w-0 flex-1 border-0 bg-transparent text-[16px] text-[var(--text-primary)] placeholder:text-[var(--text-secondary)] focus:outline-none lg:h-[40px] lg:w-full lg:rounded-[8px] lg:border lg:border-[var(--border-desktop)] lg:bg-[var(--bg-surface)] lg:pr-10 lg:pl-3 lg:text-[14px] lg:focus:border-[#E70021]"
                     />
                     <button
                       type="button"
                       onClick={() => setShowPassword((prev) => !prev)}
+                      aria-pressed={showPassword}
                       aria-label={
                         showPassword
                           ? "Masquer le mot de passe"
@@ -361,8 +362,8 @@ export default function LoginPage() {
         <ModalDialog
           onClose={() => setHelpOpen(false)}
           ariaLabel="Mot de passe oublié"
-          backdropClassName="animate-overlay fixed inset-0 z-50 flex items-end justify-center bg-black/35 sm:items-center sm:p-4 dark:bg-black/60"
-          panelClassName="animate-sheet flex w-full flex-col gap-3 rounded-t-[14px] bg-[var(--bg-surface)] px-5 pt-5 pb-8 sm:max-w-[400px] sm:rounded-[14px] sm:border sm:border-[var(--border-desktop)] sm:pb-5"
+          backdropClassName="fixed inset-0 z-50 flex items-end justify-center bg-black/35 sm:items-center sm:p-4 dark:bg-black/60"
+          panelClassName="flex w-full flex-col gap-3 rounded-t-[14px] bg-[var(--bg-surface)] px-5 pt-5 pb-8 sm:max-w-[400px] sm:rounded-[14px] sm:border sm:border-[var(--border-desktop)] sm:pb-5"
         >
           <h2 className="text-[20px] font-bold text-[var(--text-primary)]">
             Mot de passe oublié

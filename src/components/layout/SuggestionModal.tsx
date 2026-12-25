@@ -152,7 +152,7 @@ function SuggestionModalContent({
       onClose={onClose}
       disableClose={isSending}
       ariaLabelledBy="suggestion-modal-title"
-      panelClassName="animate-sheet relative flex max-h-[90vh] w-full flex-col overflow-hidden rounded-t-[16px] bg-[var(--bg-page)] text-[var(--text-primary)] shadow-2xl sm:max-w-[460px] sm:rounded-[14px] sm:border sm:border-[var(--border-desktop)] sm:bg-[var(--bg-surface)]"
+      panelClassName="relative flex max-h-[90dvh] w-full flex-col overflow-hidden rounded-t-[16px] bg-[var(--bg-page)] text-[var(--text-primary)] shadow-2xl sm:max-w-[460px] sm:rounded-[14px] sm:border sm:border-[var(--border-desktop)] sm:bg-[var(--bg-surface)]"
     >
         {/* Mobile Grab Handle */}
         <div
@@ -303,7 +303,7 @@ function SuggestionModalContent({
                       ? "Ex. Sur l'agenda mobile, quand je glisse vers..."
                       : "Ex. Ce serait top de pouvoir..."
                   }
-                  className="w-full resize-none rounded-[10px] border border-[var(--border-desktop)] bg-[var(--bg-surface)] p-3 text-[14px] leading-relaxed text-[var(--text-primary)] placeholder:text-[var(--text-secondary)] focus:border-[#E70021] focus:outline-none sm:bg-[var(--bg-elevated)]"
+                  className="min-h-[104px] w-full resize-y [field-sizing:content] rounded-[10px] border border-[var(--border-desktop)] bg-[var(--bg-surface)] p-3 text-[14px] leading-relaxed text-[var(--text-primary)] placeholder:text-[var(--text-secondary)] focus:border-[#E70021] focus:outline-none sm:bg-[var(--bg-elevated)]"
                 />
               </div>
 
