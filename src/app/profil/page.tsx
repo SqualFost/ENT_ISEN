@@ -14,6 +14,7 @@ import {
   MessageSquarePlus,
   Bug,
 } from "lucide-react";
+import packageJson from "../../../package.json";
 import { AppShell, useShellActions } from "@/components/layout/AppShell";
 import { ApiErrorBanner } from "@/components/ui/ApiErrorBanner";
 import { EntMark, UserAvatar } from "@/components/ui/BrandLogo";
@@ -688,7 +689,7 @@ export default function ProfilPage() {
         {/* Brand Footer */}
         <footer className="flex items-center justify-center gap-2 pt-2 pb-4 text-[13px] text-[var(--text-secondary)]">
           <EntMark size={18} muted />
-          <span>ent 5.0</span>
+          <span>ent v{packageJson.version}</span>
           <span aria-hidden="true">·</span>
           <span className="inline-flex items-center gap-1.5 font-medium">
             <span>by</span>

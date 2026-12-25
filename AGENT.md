@@ -56,7 +56,12 @@ npm test            # vitest run (82+ tests)
 npm run build       # next build (ou `npx next build --webpack` en environnement sandboxé)
 ```
 
-## 6. Conventions Git
+## 6. Conventions Git & Versioning (SemVer)
 
 - Commits au format **Conventional Commits** en anglais (`feat(scope): ...`, `fix(scope): ...`, `perf(scope): ...`, `refactor(scope): ...`, `docs: ...`).
 - Ne pas commiter de fichiers locaux temporaires (`.DS_Store`, `HANDOFF.md`, `.env.local`).
+- **Versioning SemVer (`MAJEURE.MINEURE.CORRECTIF`)** : source de vérité unique dans `package.json` (synchronisée avec `package-lock.json` et affichée automatiquement dans `/profil`). Avant chaque commit livrant un changement visible :
+  - **`MAJEURE` (`X.0.0`)** : refonte majeure ou changement cassant (`BREAKING CHANGE` / `!:`).
+  - **`MINEURE` (`X.Y.0`)** : nouvelle fonctionnalité rétro-compatible (`feat(...)`).
+  - **`CORRECTIF` (`X.Y.Z`)** : correctif de bug, perf, sécurité ou refactor impactant l'app (`fix(...)`, `perf(...)`, `refactor(...)`).
+  - Ne **pas** incrémenter pour `docs:`, `test:` ou `chore:` sans impact utilisateur. Un seul bump par livraison.

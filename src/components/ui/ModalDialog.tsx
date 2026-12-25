@@ -223,15 +223,74 @@ export function ModalDialog({
     }
 
     // Prevent iOS Safari / mobile browsers from chaining touch scrolls on
-    // ::backdrop, non-scrollable areas, or scroll boundaries to the page behind.
+    // ::backdrop, non-scrollable areas, or scroll boundaries to the page behind,
+    // and support 1:1 swipe-down-to-dismiss on mobile bottom sheets (matching EventDetailModal).
     let lastTouchY: number | null = null;
+    let dismissTimerId: number | null = null;
+    const isTopAligned = backdropClassName.split(/\s+/).includes("items-start");
+    const dragState = {
+      active: false,
+      startY: 0,
+      startTime: 0,
+      lastY: 0,
+    };
+
+    const resetSheetPosition = () => {
+      dialog.style.transition = "transform 0.24s cubic-bezier(0.22, 1, 0.36, 1)";
+      dialog.style.transform = "";
+    };
+
+    const closeFromSwipe = () => {
+      if (typeof dialog.close === "function" && dialog.open) {
+        dialog.close();
+      } else if (!isUnmountingRef.current && !hasNotifiedCloseRef.current) {
+        hasNotifiedCloseRef.current = true;
+        onCloseRef.current();
+      }
+    };
 
     const handleTouchStart = (e: TouchEvent) => {
-      if (e.touches.length === 1) {
-        lastTouchY = e.touches[0].clientY;
-      } else {
+      if (e.touches.length !== 1) {
         lastTouchY = null;
+        dragState.active = false;
+        dragState.startTime = 0;
+        return;
       }
+
+      const touchY = e.touches[0].clientY;
+      lastTouchY = touchY;
+
+      // Enable swipe-down-to-dismiss on mobile bottom sheets (< 640px)
+      const isMobile =
+        typeof window !== "undefined" && window.innerWidth < 640;
+      const targetInsidePanel =
+        panelRef.current &&
+        typeof Node !== "undefined" &&
+        e.target instanceof Node &&
+        panelRef.current.contains(e.target);
+
+      if (
+        !isMobile ||
+        isTopAligned ||
+        disableCloseRef.current ||
+        !targetInsidePanel
+      ) {
+        dragState.active = false;
+        dragState.startTime = 0;
+        return;
+      }
+
+      const scrollable = findScrollableAncestor(e.target, dialog);
+      if (scrollable && scrollable.scrollTop > 0) {
+        dragState.active = false;
+        dragState.startTime = 0;
+        return;
+      }
+
+      dragState.active = false;
+      dragState.startY = touchY;
+      dragState.startTime = Date.now();
+      dragState.lastY = touchY;
     };
 
     const handleTouchMove = (e: TouchEvent) => {
@@ -241,6 +300,33 @@ export function ModalDialog({
       lastTouchY = currentY;
 
       const scrollable = findScrollableAncestor(e.target, dialog);
+
+      // Handle mobile swipe-down-to-dismiss gesture
+      if (dragState.startTime > 0 && !disableCloseRef.current) {
+        const dy = currentY - dragState.startY;
+        dragState.lastY = currentY;
+
+        if (!dragState.active) {
+          if (dy > 6) {
+            if (scrollable && scrollable.scrollTop > 0) {
+              dragState.startTime = 0;
+            } else {
+              dragState.active = true;
+            }
+          }
+        }
+
+        if (dragState.active) {
+          const clampedDy = Math.max(0, dy);
+          dialog.style.transition = "none";
+          dialog.style.transform = `translateY(${clampedDy}px)`;
+          if (e.cancelable !== false) {
+            e.preventDefault();
+          }
+          return;
+        }
+      }
+
       if (scrollable) {
         const pullingDownFromTop = scrollable.scrollTop <= 0 && deltaY > 0;
         const pullingUpFromBottom =
@@ -256,6 +342,43 @@ export function ModalDialog({
       }
     };
 
+    const handleTouchEnd = () => {
+      lastTouchY = null;
+      if (!dragState.active) {
+        dragState.startTime = 0;
+        return;
+      }
+
+      const dy = Math.max(0, dragState.lastY - dragState.startY);
+      const elapsed = Math.max(1, Date.now() - dragState.startTime);
+      const velocity = dy / elapsed;
+      dragState.active = false;
+      dragState.startTime = 0;
+
+      if (!disableCloseRef.current && (dy > 90 || (dy > 45 && velocity > 0.45))) {
+        const prefersReducedMotion =
+          typeof window !== "undefined" &&
+          typeof window.matchMedia === "function" &&
+          window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+        if (prefersReducedMotion) {
+          dialog.style.transition = "";
+          dialog.style.transform = "";
+          closeFromSwipe();
+          return;
+        }
+        dialog.style.transition =
+          "transform 0.22s cubic-bezier(0.32, 0.72, 0, 1)";
+        dialog.style.transform = "translateY(100%)";
+        dismissTimerId = window.setTimeout(() => {
+          dismissTimerId = null;
+          closeFromSwipe();
+        }, 210);
+        return;
+      }
+
+      resetSheetPosition();
+    };
+
     const hasDocument = typeof document !== "undefined";
     if (hasDocument) {
       document.addEventListener("touchstart", handleTouchStart, {
@@ -264,10 +387,19 @@ export function ModalDialog({
       document.addEventListener("touchmove", handleTouchMove, {
         passive: false,
       });
+      document.addEventListener("touchend", handleTouchEnd, {
+        passive: true,
+      });
+      document.addEventListener("touchcancel", handleTouchEnd, {
+        passive: true,
+      });
     }
 
     return () => {
       isUnmountingRef.current = true;
+      if (dismissTimerId !== null) {
+        window.clearTimeout(dismissTimerId);
+      }
       if (!supportsClosedBy) {
         dialog.removeEventListener("pointerdown", handlePointerDown);
         dialog.removeEventListener("pointerup", handlePointerUp);
@@ -276,12 +408,14 @@ export function ModalDialog({
       if (hasDocument) {
         document.removeEventListener("touchstart", handleTouchStart);
         document.removeEventListener("touchmove", handleTouchMove);
+        document.removeEventListener("touchend", handleTouchEnd);
+        document.removeEventListener("touchcancel", handleTouchEnd);
       }
       if (typeof dialog.close === "function" && dialog.open) {
         dialog.close();
       }
     };
-  }, [initialFocusRef]);
+  }, [initialFocusRef, backdropClassName]);
 
   const handleCancel = (e: React.SyntheticEvent<HTMLDialogElement>) => {
     if (disableClose) {
