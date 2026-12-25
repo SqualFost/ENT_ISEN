@@ -14,11 +14,15 @@ Ce fichier décrit les conventions, l'architecture et les invariants à respecte
 | Dossier / Fichier | Rôle |
 | --- | --- |
 | `src/app/*/page.tsx` | Orchestrateurs de routes (chargement SWR, état de page, assemblage des sous-composants). Garder ces fichiers fins. |
+| `src/app/{fonctionnalites,faq,a-propos}/` | Pages publiques 100 % SSR indexables (SEO, breadcrumbs, `FAQPage` JSON-LD, E-E-A-T SqualFost & Nitrozer). |
+| `src/app/{robots,sitemap}.ts`, `not-found.tsx` | Indexation, sitemap XML et page 404 personnalisée (`noindex`). |
 | `src/app/api/{annales,suggestions}/` | Routes serveur Next.js (annales Supabase + webhooks Discord + rate limiting borné). |
 | `src/components/{agenda,annales,dashboard,notes,profil}/` | Sous-composants métier dédiés à chaque page (vues mobile/desktop, modales, cartes). |
+| `src/components/public/` | Chrome partagé des pages publiques (`PublicPageLayout`, `PublicThemeToggle`, `FaqDetails`). |
 | `src/components/layout/AppShell.tsx` | Shell principal : sidebar desktop 240 px, bottom nav mobile (cibles ≥ 44 px), bannières Démo/Hors-ligne, contexte `useShellActions()`. |
 | `src/components/layout/GlobalSearchModal.tsx` | Recherche locale `⌘K` dans les données en cache / démo / annales. |
 | `src/components/ui/` | Design system réutilisable (`AcademicWidgets`, `ApiErrorBanner`, `BrandLogo`, `ModalDialog`, `SegmentedControl`). |
+| `src/lib/seo.ts` | Origine canonique (`APP_ORIGIN`), métadonnées publiques/privées et builders JSON-LD échappés XSS. |
 | `src/lib/isen-api.ts` & `src/lib/swr-cache.ts` | Client HTTP WebAurion sérialisé par jeton + cache SWR réactif (`useCacheVersion`). |
 | `src/lib/grades-engine.ts` | Moteur pur de calcul UE / ECTS / rattrapages / simulation (`computeGrades`). |
 | `src/lib/agenda-parser.ts` | Parsing des événements WebAurion (`CourseColorKey`: `cm`, `td`, `tp`, `exam`, `projet`, `autre`). |
@@ -30,8 +34,10 @@ Ce fichier décrit les conventions, l'architecture et les invariants à respecte
 ## 3. Règles UI, Responsive & Design System
 
 - **Design tokens (`src/app/globals.css`)** : utiliser systématiquement les variables CSS (`--bg-page`, `--bg-desktop`, `--bg-surface`, `--bg-elevated`, `--bg-fill`, `--border-subtle`, `--border-desktop`, `--text-primary`, `--text-secondary`, `--tint`, `--tint-text`, `--status-*`) plutôt que des couleurs en dur.
-- **Thèmes Clair & Sombre OLED** : la classe `.dark` est appliquée sur `<html>` via `ThemeContext` et le script inline anti-flash dans `src/app/layout.tsx`. Toujours vérifier le contraste dans les deux modes.
-- **Pas de duplication DOM mobile/desktop pour les éléments interactifs** : quand une page a une mise en page mobile et desktop distincte, utiliser `useMediaQuery("(min-width: 768px)")` (ou `1024px` sur `/login`) pour ne monter **qu'un seul** arbre DOM à la fois. Éviter d'avoir deux `<form>`, `<input>`, `role="tab"` ou `role="switch"` identiques cachés en CSS (`md:hidden` + `hidden md:block`), ce qui casse l'accessibilité et les tests Playwright `.first`.
+- **Thèmes Clair & Sombre OLED** : la classe `.dark` et `<meta name="color-scheme">` sont synchronisés via `ThemeContext` (avec écoute `storage` multi-onglets et retour intelligent sur `"system"`) et le script inline anti-flash dans `src/app/layout.tsx`. Toujours vérifier le contraste dans les deux modes.
+- **Modales natives (`ModalDialog.tsx`)** : `<dialog>` natif Top Layer (`showModal()`), `closedby` + fallback Safari, verrouillage tactile iOS (`touchmove` non-passif sans muter `html`/`body`) et swipe-down sur mobile. Ne pas revenir à un `<div role="dialog">` manuel.
+- **Pas de duplication DOM mobile/desktop pour les éléments interactifs** : quand une page a une mise en page mobile et desktop distincte, utiliser `useMediaQuery("(min-width: 768px)")` (ou un seul arbre DOM responsive CSS Grid + `<picture>` sur `/login` pour le SSR/LCP) afin de ne monter **qu'un seul** arbre interactif à la fois. Éviter deux `<form>`, `<input>`, `role="tab"` ou `role="switch"` identiques cachés en CSS (`md:hidden` + `hidden md:block`).
+- **Contenu & marque** : le site vise exclusivement le **Campus de Toulon** (ne pas mentionner Marseille ni Nîmes). Projet maintenu par **SqualFost** et **Nitrozer** (frontend).
 - **Police & nombres** : pile système Apple SF Pro / Segoe UI / Roboto (ne pas réintroduire `next/font/google`, qui casse les builds hors-ligne). Utiliser `tabular-nums` pour les notes, horaires, ECTS et durées.
 - **Images (`public/images/`)** : `next.config.ts` utilise `images: { unoptimized: true }` pour éviter le quota Vercel Image Optimization. Toute nouvelle image doit être **pré-optimisée en `.webp`** (via `sharp`, déjà installé) aux bonnes dimensions @2x/@3x, avec `width` et `height` explicites (ou `fill` + `fetchPriority="high"` pour les images LCP).
 
@@ -52,7 +58,7 @@ Toujours exécuter et vérifier 0 erreur / 0 warning avant de livrer :
 ```bash
 npm run typecheck   # tsc --noEmit
 npm run lint        # eslint .
-npm test            # vitest run (82+ tests)
+npm test            # vitest run (140+ tests)
 npm run build       # next build (ou `npx next build --webpack` en environnement sandboxé)
 ```
 
