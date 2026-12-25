@@ -27,9 +27,9 @@ export function OutsideStructureCard({
       className="surface-card overflow-hidden rounded-[14px] md:rounded-[12px]"
     >
       <div className="border-b border-[var(--border-subtle)] px-4 py-3.5 md:border-[var(--border-desktop)] md:bg-[var(--bg-elevated)]">
-        <h3 className="text-[15px] font-semibold text-[var(--text-primary)]">
+        <h2 className="text-[15px] font-semibold text-[var(--text-primary)]">
           Notes hors maquette ({items.length})
-        </h3>
+        </h2>
       </div>
       <div className="divide-y divide-[var(--border-subtle)]/70">
         {items.map((item, idx) => (
@@ -86,7 +86,7 @@ export function AllGradesTab({
 }) {
   return (
     <div className="space-y-4">
-      <div className="relative md:max-w-sm">
+      <search className="relative block md:max-w-sm">
         <Search className="pointer-events-none absolute top-1/2 left-3.5 h-4 w-4 -translate-y-1/2 text-[var(--text-secondary)]" />
         <input
           type="search"
@@ -96,7 +96,7 @@ export function AllGradesTab({
           aria-label="Rechercher dans toutes les notes"
           className="h-[44px] w-full rounded-[12px] bg-[var(--bg-surface)] pr-4 pl-10 text-[15px] text-[var(--text-primary)] placeholder:text-[var(--text-secondary)] focus:outline-none md:h-[38px] md:rounded-[8px] md:border md:border-[var(--border-desktop)] md:text-[14px] md:focus:border-[#E70021]"
         />
-      </div>
+      </search>
 
       {notations.length === 0 ? (
         <div className="surface-card rounded-[14px] p-8 text-center text-[14px] text-[var(--text-secondary)]">

@@ -65,9 +65,11 @@ export function GlobalSearchModal({
   const savedCursus = useSavedCursus();
   const cacheVersion = useCacheVersion();
   const [query, setQuery] = useState("");
+  const [activeIndex, setActiveIndex] = useState(-1);
   const [remoteAnnales, setRemoteAnnales] = useState<AnnaleItem[]>([]);
   const loadedAnnalesKeyRef = useRef<string>("");
   const inputRef = useRef<HTMLInputElement | null>(null);
+  const optionRefs = useRef<Array<HTMLButtonElement | null>>([]);
 
   const activeCursus = useMemo(() => {
     void cacheVersion;
@@ -283,12 +285,50 @@ export function GlobalSearchModal({
       .filter((g) => g.items.length > 0);
   }, [allItems, query]);
 
+  const flatResults = useMemo(
+    () => groupedResults.flatMap((section) => section.items),
+    [groupedResults]
+  );
+
+  const clampedActiveIndex =
+    activeIndex >= 0 && activeIndex < flatResults.length ? activeIndex : -1;
+
+  useEffect(() => {
+    if (clampedActiveIndex >= 0) {
+      optionRefs.current[clampedActiveIndex]?.scrollIntoView?.({
+        block: "nearest",
+      });
+    }
+  }, [clampedActiveIndex]);
+
   if (!open) return null;
 
   const handleSelect = (href: string) => {
     onClose();
     setQuery("");
+    setActiveIndex(-1);
     router.push(href);
+  };
+
+  const handleInputKeyDown = (e: React.KeyboardEvent<HTMLInputElement>) => {
+    if (e.nativeEvent.isComposing || flatResults.length === 0) return;
+    if (e.key === "ArrowDown") {
+      e.preventDefault();
+      setActiveIndex((prev) =>
+        prev < flatResults.length - 1 ? prev + 1 : 0
+      );
+    } else if (e.key === "ArrowUp") {
+      e.preventDefault();
+      setActiveIndex((prev) =>
+        prev > 0 ? prev - 1 : flatResults.length - 1
+      );
+    } else if (e.key === "Enter" && clampedActiveIndex >= 0) {
+      e.preventDefault();
+      const target = flatResults[clampedActiveIndex];
+      if (target) {
+        handleSelect(target.href);
+      }
+    }
   };
 
   const renderGroupIcon = (group: SearchResultItem["group"]) => {
@@ -317,7 +357,7 @@ export function GlobalSearchModal({
       panelClassName="flex h-full w-full flex-col bg-[var(--bg-page)] md:h-auto md:max-h-[72vh] md:max-w-[560px] md:overflow-hidden md:rounded-[14px] md:border md:border-[var(--border-desktop)] md:bg-[var(--bg-surface)] md:shadow-2xl"
     >
         {/* Search Input Header */}
-        <div className="flex items-center gap-2 px-4 pt-3.5 pb-3 md:border-b md:border-[var(--border-desktop)] md:py-3">
+        <search className="flex items-center gap-2 px-4 pt-3.5 pb-3 md:border-b md:border-[var(--border-desktop)] md:py-3">
           <label
             htmlFor="global-search-input"
             className="flex h-[44px] min-w-0 flex-1 items-center gap-2.5 rounded-[12px] bg-[var(--bg-fill)] px-3 text-[var(--text-secondary)] md:h-9 md:bg-transparent md:px-1"
@@ -328,14 +368,26 @@ export function GlobalSearchModal({
               id="global-search-input"
               type="search"
               value={query}
-              onChange={(e) => setQuery(e.target.value)}
+              onChange={(e) => {
+                setQuery(e.target.value);
+                setActiveIndex(-1);
+              }}
+              onKeyDown={handleInputKeyDown}
+              aria-activedescendant={
+                clampedActiveIndex >= 0
+                  ? `global-search-opt-${clampedActiveIndex}`
+                  : undefined
+              }
               placeholder="Prof, salle, cours, note, annale…"
               className="h-full min-w-0 flex-1 border-0 bg-transparent text-[17px] text-[var(--text-primary)] placeholder:text-[var(--text-secondary)] focus:outline-none md:text-[15px]"
             />
             {query && (
               <button
                 type="button"
-                onClick={() => setQuery("")}
+                onClick={() => {
+                  setQuery("");
+                  setActiveIndex(-1);
+                }}
                 aria-label="Effacer la recherche"
                 className="flex h-6 w-6 items-center justify-center rounded-full bg-[var(--border-strong)]/40 text-[var(--text-primary)] cursor-pointer"
               >
@@ -351,6 +403,14 @@ export function GlobalSearchModal({
             <span className="md:hidden">Annuler</span>
             <span className="hidden md:inline">Échap</span>
           </button>
+        </search>
+
+        <div role="status" aria-live="polite" className="sr-only">
+          {query.trim().length === 0
+            ? ""
+            : flatResults.length === 0
+              ? `Aucun résultat pour ${query.trim()}`
+              : `${flatResults.length} résultat${flatResults.length > 1 ? "s" : ""} trouvé${flatResults.length > 1 ? "s" : ""}`}
         </div>
 
         {/* Results */}
@@ -371,44 +431,60 @@ export function GlobalSearchModal({
               </p>
             </div>
           ) : (
-            groupedResults.map((section) => (
-              <div key={section.group} className="space-y-1.5">
-                <h2 className="px-3 text-[13px] font-semibold text-[var(--text-secondary)] md:px-1">
-                  {section.group}
-                </h2>
-                <div className="overflow-hidden rounded-[12px] bg-[var(--bg-surface)] md:border md:border-[var(--border-desktop)]">
-                  {section.items.map((item, idx) => (
-                    <button
-                      key={item.id}
-                      type="button"
-                      onClick={() => handleSelect(item.href)}
-                      className={`flex min-h-[54px] w-full items-center gap-3 px-4 py-2 text-left transition-colors hover:bg-[var(--bg-elevated)] cursor-pointer ${
-                        idx > 0
-                          ? "border-t border-[var(--border-subtle)]/70"
-                          : ""
-                      }`}
-                    >
-                      <span
-                        aria-hidden="true"
-                        className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-[var(--bg-fill)] text-[var(--text-primary)]"
-                      >
-                        {renderGroupIcon(item.group)}
-                      </span>
-                      <span className="min-w-0 flex-1">
-                        <span className="block truncate text-[16px] font-medium text-[var(--text-primary)] md:text-[14px]">
-                          {item.title}
-                        </span>
-                        {item.subtitle && (
-                          <span className="mt-0.5 block truncate text-[13px] text-[var(--text-secondary)]">
-                            {item.subtitle}
+            (() => {
+              let runningIdx = 0;
+              return groupedResults.map((section) => (
+                <div key={section.group} className="space-y-1.5">
+                  <h2 className="px-3 text-[13px] font-semibold text-[var(--text-secondary)] md:px-1">
+                    {section.group}
+                  </h2>
+                  <div className="overflow-hidden rounded-[12px] bg-[var(--bg-surface)] md:border md:border-[var(--border-desktop)]">
+                    {section.items.map((item, idx) => {
+                      const flatIdx = runningIdx++;
+                      const isActive = flatIdx === clampedActiveIndex;
+                      return (
+                        <button
+                          key={item.id}
+                          ref={(el) => {
+                            optionRefs.current[flatIdx] = el;
+                          }}
+                          id={`global-search-opt-${flatIdx}`}
+                          type="button"
+                          onMouseEnter={() => setActiveIndex(flatIdx)}
+                          onClick={() => handleSelect(item.href)}
+                          className={`flex min-h-[54px] w-full items-center gap-3 px-4 py-2 text-left transition-colors hover:bg-[var(--bg-elevated)] cursor-pointer ${
+                            isActive
+                              ? "bg-[var(--bg-elevated)] ring-1 ring-inset ring-[var(--tint)]/40"
+                              : ""
+                          } ${
+                            idx > 0
+                              ? "border-t border-[var(--border-subtle)]/70"
+                              : ""
+                          }`}
+                        >
+                          <span
+                            aria-hidden="true"
+                            className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-[var(--bg-fill)] text-[var(--text-primary)]"
+                          >
+                            {renderGroupIcon(item.group)}
                           </span>
-                        )}
-                      </span>
-                    </button>
-                  ))}
+                          <span className="min-w-0 flex-1">
+                            <span className="block truncate text-[16px] font-medium text-[var(--text-primary)] md:text-[14px]">
+                              {item.title}
+                            </span>
+                            {item.subtitle && (
+                              <span className="mt-0.5 block truncate text-[13px] text-[var(--text-secondary)]">
+                                {item.subtitle}
+                              </span>
+                            )}
+                          </span>
+                        </button>
+                      );
+                    })}
+                  </div>
                 </div>
-              </div>
-            ))
+              ));
+            })()
           )}
         </div>
     </ModalDialog>

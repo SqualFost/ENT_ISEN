@@ -279,7 +279,7 @@ export default function AbsencesPage() {
             options={filterOptions}
           />
 
-          <div className="relative">
+          <search className="relative block">
             <Search className="pointer-events-none absolute top-1/2 left-3.5 h-4 w-4 -translate-y-1/2 text-[var(--text-secondary)]" />
             <input
               type="search"
@@ -289,7 +289,7 @@ export default function AbsencesPage() {
               aria-label="Rechercher une absence"
               className="h-[44px] w-full rounded-[12px] bg-[var(--bg-surface)] pr-4 pl-10 text-[15px] text-[var(--text-primary)] placeholder:text-[var(--text-secondary)] focus:outline-none"
             />
-          </div>
+          </search>
         </div>
         )}
 
@@ -404,7 +404,7 @@ export default function AbsencesPage() {
                 </h2>
 
                 <div className="flex flex-wrap items-center gap-3">
-                  <div className="relative w-60">
+                  <search className="relative block w-60">
                     <Search className="pointer-events-none absolute top-1/2 left-3 h-4 w-4 -translate-y-1/2 text-[var(--text-secondary)]" />
                     <input
                       type="search"
@@ -414,7 +414,7 @@ export default function AbsencesPage() {
                       aria-label="Rechercher une absence"
                       className="h-9 w-full rounded-[8px] border border-[var(--border-desktop)] bg-[var(--bg-desktop)] pr-3 pl-9 text-[13px] text-[var(--text-primary)] placeholder:text-[var(--text-secondary)] focus:border-[#E70021] focus:outline-none"
                     />
-                  </div>
+                  </search>
                   <SegmentedControl
                     size="sm"
                     ariaLabel="Filtrer les absences"

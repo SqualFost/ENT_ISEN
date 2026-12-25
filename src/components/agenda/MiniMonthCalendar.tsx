@@ -102,6 +102,8 @@ export function MiniMonthCalendar({
                     key={key}
                     type="button"
                     onClick={() => onPickDate(day)}
+                    aria-label={format(day, "EEEE d MMMM yyyy", { locale: fr })}
+                    aria-current={isToday ? "date" : undefined}
                     className={`mx-auto flex h-[26px] w-[26px] items-center justify-center rounded-full tabular-nums text-[12px] transition-colors cursor-pointer ${
                       isToday
                         ? "bg-[#E70021] font-semibold text-white"
