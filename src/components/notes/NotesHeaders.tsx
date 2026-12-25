@@ -45,22 +45,22 @@ export function SimulatorHeader({
   if (!isDesktop) {
     return (
       <div className="space-y-3">
-        <div className="grid h-11 grid-cols-3 items-center">
+        <div className="grid min-h-11 grid-cols-3 items-center">
           <button
             type="button"
             onClick={onExit}
-            className="inline-flex items-center gap-0.5 justify-self-start text-[16px] text-[var(--tint-text)] cursor-pointer"
+            className="inline-flex items-center gap-0.5 justify-self-start text-base text-[var(--tint-text)] cursor-pointer"
           >
             <ChevronLeft className="h-5 w-5" />
             <span>Notes</span>
           </button>
-          <h1 className="justify-self-center text-[17px] font-semibold text-[var(--text-primary)]">
+          <h1 className="justify-self-center text-[1.0625rem] font-semibold text-[var(--text-primary)]">
             Simulation
           </h1>
           <button
             type="button"
             onClick={onReset}
-            className="justify-self-end text-[15px] text-[var(--tint-text)] cursor-pointer"
+            className="justify-self-end text-[0.9375rem] text-[var(--tint-text)] cursor-pointer"
           >
             Réinitialiser
           </button>
@@ -68,20 +68,20 @@ export function SimulatorHeader({
 
         <div className="grid grid-cols-2 gap-2.5">
           <div className="rounded-[14px] bg-[var(--bg-surface)] px-3.5 py-3">
-            <div className="text-[13px] text-[var(--text-secondary)]">
+            <div className="text-[0.8125rem] text-[var(--text-secondary)]">
               Moyenne simulée
             </div>
             <div className="mt-0.5 flex items-baseline gap-1">
-              <span className="tabular-nums text-[28px] font-bold leading-none text-[var(--text-primary)]">
+              <span className="tabular-nums text-[1.75rem] font-bold leading-none text-[var(--text-primary)]">
                 {simStats.moyenne !== null
                   ? formatFrenchNumber(simStats.moyenne)
                   : "—"}
               </span>
-              <span className="text-[14px] text-[var(--text-secondary)]">
+              <span className="text-sm text-[var(--text-secondary)]">
                 /20
               </span>
             </div>
-            <div className="mt-1 text-[12px] tabular-nums">
+            <div className="mt-1 text-xs tabular-nums">
               {simDelta !== undefined && Math.abs(simDelta) >= 0.005 ? (
                 <span
                   className={`font-semibold ${
@@ -105,19 +105,19 @@ export function SimulatorHeader({
           </div>
 
           <div className="rounded-[14px] bg-[var(--bg-surface)] px-3.5 py-3">
-            <div className="text-[13px] text-[var(--text-secondary)]">
+            <div className="text-[0.8125rem] text-[var(--text-secondary)]">
               Crédits ECTS
             </div>
             <div className="mt-0.5 flex items-baseline gap-1">
-              <span className="tabular-nums text-[28px] font-bold leading-none text-[var(--text-primary)]">
+              <span className="tabular-nums text-[1.75rem] font-bold leading-none text-[var(--text-primary)]">
                 {simStats.ects}
               </span>
-              <span className="text-[14px] text-[var(--text-secondary)]">
+              <span className="text-sm text-[var(--text-secondary)]">
                 /{simStats.totalEcts}
               </span>
             </div>
             <div
-              className={`mt-1 text-[12px] font-semibold ${
+              className={`mt-1 text-xs font-semibold ${
                 ectsDiff > 0
                   ? "text-[var(--status-success)]"
                   : ectsDiff < 0
@@ -143,17 +143,17 @@ export function SimulatorHeader({
         <button
           type="button"
           onClick={onExit}
-          className="mb-2 inline-flex items-center gap-1 text-[13px] text-[var(--text-secondary)] hover:text-[var(--text-primary)] cursor-pointer"
+          className="mb-2 inline-flex items-center gap-1 text-[0.8125rem] text-[var(--text-secondary)] hover:text-[var(--text-primary)] cursor-pointer"
         >
           <ChevronLeft className="h-4 w-4" />
           <span>Notes</span>
         </button>
         <div className="flex flex-wrap items-end justify-between gap-4">
           <div>
-            <h1 className="text-[28px] font-bold tracking-[-0.01em] text-[var(--text-primary)]">
+            <h1 className="text-[1.75rem] font-bold tracking-[-0.01em] text-[var(--text-primary)]">
               Simulation du {semester}
             </h1>
-            <p className="mt-1 text-[14px] text-[var(--text-secondary)]">
+            <p className="mt-1 text-sm text-[var(--text-secondary)]">
               Modifie tes notes ou ajoute-en : rien n&apos;est envoyé à
               WebAurion.
             </p>
@@ -162,7 +162,7 @@ export function SimulatorHeader({
             <button
               type="button"
               onClick={onReset}
-              className="inline-flex h-[34px] items-center gap-1.5 rounded-[8px] border border-[var(--border-desktop)] bg-[var(--bg-surface)] px-3 text-[14px] font-medium text-[var(--text-primary)] hover:bg-[var(--bg-elevated)] cursor-pointer"
+              className="inline-flex min-h-[34px] items-center gap-1.5 rounded-[8px] border border-[var(--border-desktop)] bg-[var(--bg-surface)] px-3 py-1 text-sm font-medium text-[var(--text-primary)] hover:bg-[var(--bg-elevated)] cursor-pointer"
             >
               <RotateCcw className="h-4 w-4" />
               <span>Réinitialiser</span>
@@ -170,7 +170,7 @@ export function SimulatorHeader({
             <button
               type="button"
               onClick={onExit}
-              className="inline-flex h-[34px] items-center rounded-[8px] bg-[#E70021] px-3.5 text-[14px] font-medium text-white hover:bg-[var(--tint-hover)] cursor-pointer"
+              className="inline-flex min-h-[34px] items-center rounded-[8px] bg-[#E70021] px-3.5 py-1 text-sm font-medium text-white hover:bg-[var(--tint-hover)] cursor-pointer"
             >
               Terminer
             </button>
@@ -184,18 +184,18 @@ export function SimulatorHeader({
         className="grid grid-cols-3 overflow-hidden rounded-[12px] border border-[var(--border-desktop)] bg-[var(--bg-surface)]"
       >
         <div className="px-5 py-4">
-          <div className="text-[13px] text-[var(--text-secondary)]">
+          <div className="text-[0.8125rem] text-[var(--text-secondary)]">
             Moyenne simulée
           </div>
-          <div className="mt-1.5 tabular-nums text-[28px] font-semibold text-[var(--text-primary)]">
+          <div className="mt-1.5 tabular-nums text-[1.75rem] font-semibold text-[var(--text-primary)]">
             {simStats.moyenne !== null
               ? formatFrenchNumber(simStats.moyenne)
               : "—"}{" "}
-            <span className="text-[14px] font-medium text-[var(--text-secondary)]">
+            <span className="text-sm font-medium text-[var(--text-secondary)]">
               /20
             </span>
           </div>
-          <div className="mt-1 text-[13px] tabular-nums">
+          <div className="mt-1 text-[0.8125rem] tabular-nums">
             {simDelta !== undefined && Math.abs(simDelta) >= 0.005 ? (
               <span
                 className={`font-semibold ${
@@ -220,17 +220,17 @@ export function SimulatorHeader({
         </div>
 
         <div className="border-l border-[var(--border-desktop)] px-5 py-4">
-          <div className="text-[13px] text-[var(--text-secondary)]">
+          <div className="text-[0.8125rem] text-[var(--text-secondary)]">
             Crédits ECTS
           </div>
-          <div className="mt-1.5 tabular-nums text-[28px] font-semibold text-[var(--text-primary)]">
+          <div className="mt-1.5 tabular-nums text-[1.75rem] font-semibold text-[var(--text-primary)]">
             {simStats.ects}{" "}
-            <span className="text-[14px] font-medium text-[var(--text-secondary)]">
+            <span className="text-sm font-medium text-[var(--text-secondary)]">
               / {simStats.totalEcts}
             </span>
           </div>
           <div
-            className={`mt-1 text-[13px] font-medium ${
+            className={`mt-1 text-[0.8125rem] font-medium ${
               ectsDiff > 0
                 ? "text-[var(--status-success)]"
                 : ectsDiff < 0
@@ -247,13 +247,13 @@ export function SimulatorHeader({
         </div>
 
         <div className="border-l border-[var(--border-desktop)] px-5 py-4">
-          <div className="text-[13px] text-[var(--text-secondary)]">
+          <div className="text-[0.8125rem] text-[var(--text-secondary)]">
             Modifications
           </div>
-          <div className="mt-1.5 tabular-nums text-[28px] font-semibold text-[var(--text-primary)]">
+          <div className="mt-1.5 tabular-nums text-[1.75rem] font-semibold text-[var(--text-primary)]">
             {simDiffCount}
           </div>
-          <div className="mt-1 text-[13px] text-[var(--text-secondary)]">
+          <div className="mt-1 text-[0.8125rem] text-[var(--text-secondary)]">
             {hasSimChanges
               ? "note(s) modifiée(s) ou ajoutée(s)"
               : "par rapport au relevé réel"}
@@ -297,7 +297,7 @@ export function NotesSummaryHeader({
     return (
       <div className="space-y-4">
         <div className="flex items-end justify-between gap-3 px-1">
-          <h1 className="text-[34px] font-bold leading-[1.15] tracking-[0.01em] text-[var(--text-primary)]">
+          <h1 className="text-[2.125rem] font-bold leading-[1.15] tracking-[0.01em] text-[var(--text-primary)]">
             Notes
           </h1>
           <select
@@ -305,7 +305,7 @@ export function NotesSummaryHeader({
             aria-label="Semestre"
             value={activeSelection.semester}
             onChange={(e) => onSemesterChange(e.target.value)}
-            className="h-8 rounded-full bg-[var(--bg-fill)] px-3 text-[14px] font-semibold text-[var(--text-primary)] focus:outline-none cursor-pointer"
+            className="min-h-8 rounded-full bg-[var(--bg-fill)] px-3 py-1 text-sm font-semibold text-[var(--text-primary)] focus:outline-none cursor-pointer"
           >
             {semesters.map((s) => (
               <option key={s} value={s}>
@@ -321,11 +321,11 @@ export function NotesSummaryHeader({
           className="overflow-hidden rounded-[14px] bg-[var(--bg-surface)]"
         >
           <div className="px-4 py-3.5">
-            <div className="flex items-center justify-between text-[14px] text-[var(--text-secondary)]">
+            <div className="flex items-center justify-between text-sm text-[var(--text-secondary)]">
               <span>Moyenne générale</span>
               <Link
                 href="/profil"
-                className="text-[13px] font-medium text-[var(--tint-text)]"
+                className="text-[0.8125rem] font-medium text-[var(--tint-text)]"
               >
                 {activeSelection.year} · {activeSelection.major}
               </Link>
@@ -334,15 +334,15 @@ export function NotesSummaryHeader({
               {stats.moyenne !== null ? (
                 <SplitDecimal
                   value={stats.moyenne}
-                  intClassName="text-[40px] font-bold leading-none tracking-[-0.01em] text-[var(--text-primary)]"
-                  decClassName="text-[28px]"
+                  intClassName="text-[2.5rem] font-bold leading-none tracking-[-0.01em] text-[var(--text-primary)]"
+                  decClassName="text-[1.75rem]"
                 />
               ) : (
-                <span className="text-[40px] font-bold leading-none text-[var(--text-tertiary)]">
+                <span className="text-[2.5rem] font-bold leading-none text-[var(--text-tertiary)]">
                   —
                 </span>
               )}
-              <span className="text-[17px] text-[var(--text-secondary)]">
+              <span className="text-[1.0625rem] text-[var(--text-secondary)]">
                 /20
               </span>
             </div>
@@ -364,7 +364,7 @@ export function NotesSummaryHeader({
             role="switch"
             aria-checked={isSimulatorMode}
             onClick={onEnterSimulator}
-            className="flex h-[48px] flex-1 items-center justify-center gap-2 rounded-[12px] bg-[var(--bg-surface)] text-[16px] font-semibold text-[var(--tint-text)] cursor-pointer"
+            className="flex min-h-[48px] flex-1 items-center justify-center gap-2 rounded-[12px] bg-[var(--bg-surface)] py-2 text-base font-semibold text-[var(--tint-text)] cursor-pointer"
           >
             <SlidersHorizontal className="h-[18px] w-[18px]" />
             <span>Simulateur</span>
@@ -374,7 +374,7 @@ export function NotesSummaryHeader({
             role="switch"
             aria-checked={showRattrapages}
             onClick={onToggleRattrapages}
-            className={`flex h-[48px] items-center justify-center gap-1.5 rounded-[12px] px-4 text-[14px] font-semibold transition-colors cursor-pointer ${
+            className={`flex min-h-[48px] items-center justify-center gap-1.5 rounded-[12px] px-4 py-2 text-sm font-semibold transition-colors cursor-pointer ${
               showRattrapages
                 ? "bg-[var(--status-warning-fill)] text-white"
                 : "bg-[var(--bg-surface)] text-[var(--text-primary)]"
@@ -387,7 +387,7 @@ export function NotesSummaryHeader({
 
         <Link
           href="/annales"
-          className="flex h-[44px] items-center justify-center gap-2 rounded-[12px] bg-[var(--bg-surface)] text-[14px] font-semibold text-[var(--text-primary)]"
+          className="flex min-h-[44px] items-center justify-center gap-2 rounded-[12px] bg-[var(--bg-surface)] py-2 text-sm font-semibold text-[var(--text-primary)]"
         >
           <BookMarked className="h-4 w-4 text-[var(--tint-text)]" />
           <span>Consulter les annales de partiels</span>
@@ -404,10 +404,10 @@ export function NotesSummaryHeader({
     <div className="space-y-6">
       <header className="flex flex-wrap items-end justify-between gap-4">
         <div>
-          <h1 className="text-[28px] font-bold tracking-[-0.01em] text-[var(--text-primary)]">
+          <h1 className="text-[1.75rem] font-bold tracking-[-0.01em] text-[var(--text-primary)]">
             Notes
           </h1>
-          <p className="mt-1 text-[14px] text-[var(--text-secondary)]">
+          <p className="mt-1 text-sm text-[var(--text-secondary)]">
             {activeSelection.year}, {activeSelection.major} ·{" "}
             <Link
               href="/profil"
@@ -431,7 +431,7 @@ export function NotesSummaryHeader({
             aria-label="Semestre"
             value={activeSelection.semester}
             onChange={(e) => onSemesterChange(e.target.value)}
-            className="h-[34px] rounded-[8px] border border-[var(--border-desktop)] bg-[var(--bg-surface)] px-3 text-[14px] font-medium text-[var(--text-primary)] focus:border-[#E70021] focus:outline-none cursor-pointer"
+            className="min-h-[34px] rounded-[8px] border border-[var(--border-desktop)] bg-[var(--bg-surface)] px-3 py-1 text-sm font-medium text-[var(--text-primary)] focus:border-[#E70021] focus:outline-none cursor-pointer"
           >
             {semesters.map((s) => (
               <option key={s} value={s}>
@@ -445,7 +445,7 @@ export function NotesSummaryHeader({
             role="switch"
             aria-checked={showRattrapages}
             onClick={onToggleRattrapages}
-            className={`inline-flex h-[34px] items-center gap-1.5 rounded-[8px] border px-3 text-[14px] font-medium transition-colors cursor-pointer ${
+            className={`inline-flex min-h-[34px] items-center gap-1.5 rounded-[8px] border px-3 py-1 text-sm font-medium transition-colors cursor-pointer ${
               showRattrapages
                 ? "border-[var(--status-warning-fill)] bg-[var(--status-warning-soft)] text-[var(--status-warning)]"
                 : "border-[var(--border-desktop)] bg-[var(--bg-surface)] text-[var(--text-primary)] hover:bg-[var(--bg-elevated)]"
@@ -460,7 +460,7 @@ export function NotesSummaryHeader({
             role="switch"
             aria-checked={isSimulatorMode}
             onClick={onEnterSimulator}
-            className="inline-flex h-[34px] items-center gap-1.5 rounded-[8px] bg-[#E70021] px-3.5 text-[14px] font-medium text-white transition-colors hover:bg-[var(--tint-hover)] cursor-pointer"
+            className="inline-flex min-h-[34px] items-center gap-1.5 rounded-[8px] bg-[#E70021] px-3.5 py-1 text-sm font-medium text-white transition-colors hover:bg-[var(--tint-hover)] cursor-pointer"
           >
             <SlidersHorizontal className="h-4 w-4" />
             <span>Simulateur de notes</span>
@@ -474,12 +474,12 @@ export function NotesSummaryHeader({
         className="flex flex-wrap items-end gap-12 border-b border-[var(--border-desktop)] pb-6"
       >
         <div>
-          <div className="text-[14px] text-[var(--text-secondary)]">
+          <div className="text-sm text-[var(--text-secondary)]">
             Moyenne générale du {activeSelection.semester}
           </div>
-          <div className="mt-1 tabular-nums text-[40px] font-bold leading-[1.1] tracking-[-0.02em] text-[var(--text-primary)]">
+          <div className="mt-1 tabular-nums text-[2.5rem] font-bold leading-[1.1] tracking-[-0.02em] text-[var(--text-primary)]">
             {stats.moyenne !== null ? formatFrenchNumber(stats.moyenne) : "—"}
-            <span className="text-[16px] font-medium text-[var(--text-secondary)]">
+            <span className="text-base font-medium text-[var(--text-secondary)]">
               {" "}
               /20
             </span>
@@ -492,7 +492,7 @@ export function NotesSummaryHeader({
             ects={stats.ects}
             totalEcts={stats.totalEcts}
           />
-          <p className="mt-2 text-[13px] text-[var(--text-secondary)]">
+          <p className="mt-2 text-[0.8125rem] text-[var(--text-secondary)]">
             {validatedUeCount} UE validée
             {validatedUeCount > 1 ? "s" : ""} sur {creditUeCount}.
           </p>
@@ -510,12 +510,12 @@ export function SimulatorDiffSidebar({
   return (
     <section className="overflow-hidden rounded-[12px] border border-[var(--border-desktop)] bg-[var(--bg-surface)]">
       <div className="border-b border-[var(--border-desktop)] px-4 py-3.5">
-        <h2 className="text-[14px] font-semibold text-[var(--text-primary)]">
+        <h2 className="text-sm font-semibold text-[var(--text-primary)]">
           Ce qui change
         </h2>
       </div>
       {simDiffList.length === 0 ? (
-        <p className="p-4 text-[14px] text-[var(--text-secondary)]">
+        <p className="p-4 text-sm text-[var(--text-secondary)]">
           Modifie une note ou ajoute-en une pour voir l&apos;impact ici.
         </p>
       ) : (
@@ -523,7 +523,7 @@ export function SimulatorDiffSidebar({
           {simDiffList.map((d) => (
             <div
               key={d.id}
-              className="flex items-center justify-between gap-3 px-4 py-2.5 text-[13px]"
+              className="flex items-center justify-between gap-3 px-4 py-2.5 text-[0.8125rem]"
             >
               <span className="truncate text-[var(--text-primary)]">
                 {d.name}

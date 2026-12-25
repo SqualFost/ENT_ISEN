@@ -166,10 +166,10 @@ export default function AbsencesPage() {
         {/* Page Heading */}
         <header className="flex flex-wrap items-end justify-between gap-3 px-1 md:px-0">
           <div>
-            <h1 className="text-[34px] font-bold leading-[1.15] tracking-[0.01em] text-[var(--text-primary)] md:text-[28px] md:tracking-[-0.01em]">
+            <h1 className="text-[2.125rem] font-bold leading-[1.15] tracking-[0.01em] text-[var(--text-primary)] md:text-[1.75rem] md:tracking-[-0.01em]">
               Absences
             </h1>
-            <p className="mt-1 hidden text-[14px] text-[var(--text-secondary)] md:block">
+            <p className="mt-1 hidden text-sm text-[var(--text-secondary)] md:block">
               Relevé de présence synchronisé depuis WebAurion
             </p>
           </div>
@@ -184,18 +184,18 @@ export default function AbsencesPage() {
         >
           <div className="flex flex-wrap items-end justify-between gap-4">
             <div>
-              <div className="text-[14px] text-[var(--text-secondary)]">
+              <div className="text-sm text-[var(--text-secondary)]">
                 Total des absences
               </div>
               <div className="mt-0.5 flex items-baseline gap-2.5">
-                <span className="tabular-nums text-[40px] font-bold leading-[1.1] tracking-[-0.02em] text-[var(--text-primary)]">
+                <span className="tabular-nums text-[2.5rem] font-bold leading-[1.1] tracking-[-0.02em] text-[var(--text-primary)]">
                   {kpis.total}
                 </span>
-                <span className="tabular-nums text-[17px] font-medium text-[var(--text-secondary)]">
+                <span className="tabular-nums text-[1.0625rem] font-medium text-[var(--text-secondary)]">
                   ({kpis.durationLabel})
                 </span>
               </div>
-              <div className="mt-1 text-[13px] text-[var(--text-secondary)] tabular-nums">
+              <div className="mt-1 text-[0.8125rem] text-[var(--text-secondary)] tabular-nums">
                 {kpis.total === 0
                   ? "Aucune absence enregistrée"
                   : `${kpis.justifiedPct} % justifiées`}
@@ -203,7 +203,7 @@ export default function AbsencesPage() {
             </div>
 
             {kpis.unjustifiedCount > 0 && (
-              <div className="flex items-center gap-2.5 rounded-[10px] bg-[var(--status-danger-soft)] px-3.5 py-2.5 text-[14px] font-medium text-[var(--tint-text)]">
+              <div className="flex items-center gap-2.5 rounded-[10px] bg-[var(--status-danger-soft)] px-3.5 py-2.5 text-sm font-medium text-[var(--tint-text)]">
                 <AlertCircle className="h-[18px] w-[18px] shrink-0" />
                 <span>
                   {kpis.unjustifiedCount} absence
@@ -238,7 +238,7 @@ export default function AbsencesPage() {
           )}
 
           {/* Legend Breakdown */}
-          <div className="mt-3 flex flex-col divide-y divide-[var(--border-subtle)]/50 text-[15px] md:flex-row md:flex-wrap md:gap-5 md:divide-y-0 md:text-[13px] md:text-[var(--text-secondary)]">
+          <div className="mt-3 flex flex-col divide-y divide-[var(--border-subtle)]/50 text-[0.9375rem] md:flex-row md:flex-wrap md:gap-5 md:divide-y-0 md:text-[0.8125rem] md:text-[var(--text-secondary)]">
             <div className="flex items-center justify-between py-2 md:justify-start md:gap-2 md:py-0">
               <span className="flex items-center gap-2">
                 <span className="h-2 w-2 rounded-full bg-[var(--status-success-fill)]" />
@@ -287,7 +287,7 @@ export default function AbsencesPage() {
               onChange={(e) => setSearchQuery(e.target.value)}
               placeholder="Rechercher un cours, enseignant…"
               aria-label="Rechercher une absence"
-              className="h-[44px] w-full rounded-[12px] bg-[var(--bg-surface)] pr-4 pl-10 text-[15px] text-[var(--text-primary)] placeholder:text-[var(--text-secondary)] focus:outline-none"
+              className="min-h-[44px] w-full rounded-[12px] bg-[var(--bg-surface)] py-2 pr-4 pl-10 text-[0.9375rem] text-[var(--text-primary)] placeholder:text-[var(--text-secondary)] focus:outline-none"
             />
           </search>
         </div>
@@ -308,7 +308,7 @@ export default function AbsencesPage() {
                   <span className="flex h-12 w-12 items-center justify-center rounded-full bg-[var(--status-success-soft)] text-[var(--status-success)]">
                     <Check className="h-6 w-6" />
                   </span>
-                  <p className="text-[17px] font-semibold text-[var(--text-primary)]">
+                  <p className="text-[1.0625rem] font-semibold text-[var(--text-primary)]">
                     Aucune absence à afficher.
                   </p>
                 </div>
@@ -319,7 +319,7 @@ export default function AbsencesPage() {
                       key={group.month}
                       className={groupIdx >= 2 ? "cv-auto-item" : undefined}
                     >
-                      <div className="flex items-center justify-between px-4 pt-3.5 pb-1 text-[15px] font-semibold text-[var(--text-primary)]">
+                      <div className="flex items-center justify-between px-4 pt-3.5 pb-1 text-[0.9375rem] font-semibold text-[var(--text-primary)]">
                         <span>{group.month}</span>
                         <span className="tabular-nums font-normal text-[var(--text-secondary)]">
                           {formatTotalMinutes(group.minutes)}
@@ -354,10 +354,10 @@ export default function AbsencesPage() {
                               )}
                             </span>
                             <div className="min-w-0 flex-1">
-                              <h2 className="truncate text-[16px] font-medium text-[var(--text-primary)]">
+                              <h2 className="truncate text-base font-medium text-[var(--text-primary)]">
                                 {abs.course || abs.subject || "Absence"}
                               </h2>
-                              <p className="mt-0.5 truncate text-[13px] text-[var(--text-secondary)] tabular-nums">
+                              <p className="mt-0.5 truncate text-[0.8125rem] text-[var(--text-secondary)] tabular-nums">
                                 {[abs.date, abs.hours]
                                   .filter(Boolean)
                                   .join(", ")}
@@ -366,17 +366,17 @@ export default function AbsencesPage() {
                                   : ""}
                               </p>
                               {abs.reason && (
-                                <p className="truncate text-[12px] text-[var(--text-secondary)]">
+                                <p className="truncate text-xs text-[var(--text-secondary)]">
                                   {abs.reason}
                                 </p>
                               )}
                             </div>
                             <div className="flex shrink-0 flex-col items-end gap-0.5 text-right">
-                              <span className="tabular-nums text-[16px] font-semibold text-[var(--text-primary)]">
+                              <span className="tabular-nums text-base font-semibold text-[var(--text-primary)]">
                                 {abs.duration || "—"}
                               </span>
                               <span
-                                className={`text-[13px] ${
+                                className={`text-[0.8125rem] ${
                                   justified
                                     ? "text-[var(--status-success)]"
                                     : "text-[var(--tint-text)]"
@@ -399,7 +399,7 @@ export default function AbsencesPage() {
             {/* Desktop History Table (>= md) */}
             <section className="overflow-hidden rounded-[12px] border border-[var(--border-desktop)] bg-[var(--bg-surface)]">
               <div className="flex flex-wrap items-center justify-between gap-3 border-b border-[var(--border-desktop)] px-4 py-3">
-                <h2 className="text-[14px] font-semibold text-[var(--text-primary)]">
+                <h2 className="text-sm font-semibold text-[var(--text-primary)]">
                   Historique
                 </h2>
 
@@ -412,7 +412,7 @@ export default function AbsencesPage() {
                       onChange={(e) => setSearchQuery(e.target.value)}
                       placeholder="Rechercher un cours, prof…"
                       aria-label="Rechercher une absence"
-                      className="h-9 w-full rounded-[8px] border border-[var(--border-desktop)] bg-[var(--bg-desktop)] pr-3 pl-9 text-[13px] text-[var(--text-primary)] placeholder:text-[var(--text-secondary)] focus:border-[#E70021] focus:outline-none"
+                      className="min-h-9 w-full rounded-[8px] border border-[var(--border-desktop)] bg-[var(--bg-desktop)] py-1.5 pr-3 pl-9 text-[0.8125rem] text-[var(--text-primary)] placeholder:text-[var(--text-secondary)] focus:border-[#E70021] focus:outline-none"
                     />
                   </search>
                   <SegmentedControl
@@ -431,7 +431,7 @@ export default function AbsencesPage() {
                   <span className="flex h-11 w-11 items-center justify-center rounded-full bg-[var(--status-success-soft)] text-[var(--status-success)]">
                     <Check className="h-5 w-5" />
                   </span>
-                  <p className="text-[15px] font-semibold text-[var(--text-primary)]">
+                  <p className="text-[0.9375rem] font-semibold text-[var(--text-primary)]">
                     Aucune absence à afficher.
                   </p>
                 </div>
@@ -447,7 +447,7 @@ export default function AbsencesPage() {
                       Historique détaillé des absences
                     </caption>
                     <thead className="sticky top-0 z-10 bg-[var(--bg-surface)]">
-                      <tr className="border-b border-[var(--border-desktop)] text-[13px] font-medium text-[var(--text-secondary)]">
+                      <tr className="border-b border-[var(--border-desktop)] text-[0.8125rem] font-medium text-[var(--text-secondary)]">
                         <th scope="col" className="px-4 py-2.5 font-medium">Date</th>
                         <th scope="col" className="px-4 py-2.5 font-medium">Cours</th>
                         <th scope="col" className="px-4 py-2.5 font-medium">Horaire</th>
@@ -469,7 +469,7 @@ export default function AbsencesPage() {
                         return (
                           <tr
                             key={`${abs.date ?? ""}-${abs.hours ?? ""}-${idx}`}
-                            className="border-b border-[var(--border-row)] text-[14px] last:border-b-0 hover:bg-[var(--bg-elevated)]/60"
+                            className="border-b border-[var(--border-row)] text-sm last:border-b-0 hover:bg-[var(--bg-elevated)]/60"
                           >
                             <td className="tabular-nums whitespace-nowrap px-4 py-3 text-[var(--text-secondary)]">
                               {abs.date || "—"}
@@ -493,7 +493,7 @@ export default function AbsencesPage() {
                             </td>
                             <td className="whitespace-nowrap px-4 py-3">
                               <span
-                                className={`inline-flex items-center rounded-full px-2.5 py-0.5 text-[12px] font-semibold ${
+                                className={`inline-flex items-center rounded-full px-2.5 py-0.5 text-xs font-semibold ${
                                   justified
                                     ? "bg-[var(--status-success-soft)] text-[var(--status-success)]"
                                     : "bg-[var(--status-danger-soft)] text-[var(--tint-text)]"

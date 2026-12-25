@@ -46,7 +46,7 @@ export function PublicPageLayout({
 
       <a
         href="#main-content"
-        className="visually-hidden fixed left-4 top-4 z-[60] rounded-[8px] bg-[var(--tint)] px-4 py-2.5 text-[14px] font-semibold text-white shadow-lg"
+        className="visually-hidden fixed left-4 top-4 z-[60] rounded-[8px] bg-[var(--tint)] px-4 py-2.5 text-sm font-semibold text-white shadow-lg"
       >
         Aller au contenu principal
       </a>
@@ -66,7 +66,7 @@ export function PublicPageLayout({
             <PublicThemeToggle />
             <Link
               href="/login"
-              className="inline-flex h-[44px] shrink-0 items-center justify-center rounded-[10px] bg-[#E70021] px-4 text-[14px] font-semibold text-white transition-colors hover:bg-[var(--tint-hover)] sm:h-9 sm:rounded-[8px] sm:px-3.5"
+              className="inline-flex min-h-[44px] shrink-0 items-center justify-center rounded-[10px] bg-[#E70021] px-4 py-2 text-sm font-semibold text-white transition-colors hover:bg-[var(--tint-hover)] sm:min-h-9 sm:rounded-[8px] sm:px-3.5 sm:py-1.5"
             >
               Connexion
             </Link>
@@ -84,7 +84,7 @@ export function PublicPageLayout({
                     <Link
                       href={item.href}
                       aria-current={isActive ? "page" : undefined}
-                      className={`inline-flex min-h-[40px] items-center rounded-[8px] px-3 text-[14px] whitespace-nowrap transition-colors sm:min-h-[36px] ${
+                      className={`inline-flex min-h-[40px] items-center rounded-[8px] px-3 text-sm whitespace-nowrap transition-colors sm:min-h-[36px] ${
                         isActive
                           ? "bg-[var(--bg-nav-active)] font-semibold text-[var(--text-primary)]"
                           : "font-medium text-[var(--text-secondary)] hover:bg-[var(--bg-elevated)] hover:text-[var(--text-primary)]"
@@ -108,7 +108,7 @@ export function PublicPageLayout({
       >
         {/* Semantic Breadcrumbs */}
         <nav aria-label="Fil d'Ariane" className="mb-6">
-          <ol className="flex flex-wrap items-center gap-1.5 text-[13px] text-[var(--text-secondary)]">
+          <ol className="flex flex-wrap items-center gap-1.5 text-[0.8125rem] text-[var(--text-secondary)]">
             <li>
               <Link
                 href="/login"
@@ -144,21 +144,21 @@ export function PublicPageLayout({
               >
                 <BrandLogo size="sm" />
               </Link>
-              <p className="max-w-[320px] text-[13px] leading-[1.55] text-[var(--text-secondary)]">
+              <p className="max-w-[320px] text-[0.8125rem] leading-[1.55] text-[var(--text-secondary)]">
                 Interface étudiante open source et installable (PWA) pour
                 consulter WebAurion plus rapidement, sur mobile comme sur
                 ordinateur.
               </p>
-              <p className="text-[13px] font-medium text-[var(--text-secondary)]">
+              <p className="text-[0.8125rem] font-medium text-[var(--text-secondary)]">
                 Campus de Toulon
               </p>
             </div>
 
             <div>
-              <p className="text-[12px] font-semibold tracking-[0.04em] text-[var(--text-secondary)] uppercase">
+              <p className="text-xs font-semibold tracking-[0.04em] text-[var(--text-secondary)] uppercase">
                 Navigation
               </p>
-              <ul className="mt-3 flex flex-col gap-2 text-[14px]">
+              <ul className="mt-3 flex flex-col gap-2 text-sm">
                 <li>
                   <Link
                     href="/login"
@@ -195,10 +195,10 @@ export function PublicPageLayout({
             </div>
 
             <div>
-              <p className="text-[12px] font-semibold tracking-[0.04em] text-[var(--text-secondary)] uppercase">
+              <p className="text-xs font-semibold tracking-[0.04em] text-[var(--text-secondary)] uppercase">
                 Code source
               </p>
-              <ul className="mt-3 flex flex-col gap-2 text-[14px]">
+              <ul className="mt-3 flex flex-col gap-2 text-sm">
                 <li>
                   <a
                     href={GITHUB_ENT_URL}
@@ -231,7 +231,7 @@ export function PublicPageLayout({
             </div>
           </div>
 
-          <div className="mt-8 flex flex-col gap-1 border-t border-[var(--border-row)] pt-5 text-[12px] text-[var(--text-secondary)] sm:flex-row sm:items-center sm:justify-between">
+          <div className="mt-8 flex flex-col gap-1 border-t border-[var(--border-row)] pt-5 text-xs text-[var(--text-secondary)] sm:flex-row sm:items-center sm:justify-between">
             <p>{SITE_NAME} · Campus de Toulon</p>
             <p>Projet étudiant indépendant maintenu par SqualFost et Nitrozer</p>
           </div>

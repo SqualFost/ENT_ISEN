@@ -86,10 +86,10 @@ export function MobileDashboard({
             alt={firstName ? `Photo de ${firstName}` : "Photo de profil"}
           />
           <div className="min-w-0">
-            <h1 className="truncate text-[16px] font-semibold leading-tight text-[var(--text-primary)]">
+            <h1 className="truncate text-base font-semibold leading-tight text-[var(--text-primary)]">
               {firstName ? `Bonjour ${firstName}` : "Bonjour"}
             </h1>
-            <div className="truncate text-[12px] text-[var(--text-secondary)]">
+            <div className="truncate text-xs text-[var(--text-secondary)]">
               {todayFormatted}
             </div>
           </div>
@@ -130,7 +130,7 @@ export function MobileDashboard({
           }
           className="rounded-[20px] bg-[#15161A] p-[18px] pb-4 text-white dark:bg-[#1C1C1E] dark:ring-1 dark:ring-[#38383A]"
         >
-          <div className="flex items-center gap-2 text-[15px] font-semibold">
+          <div className="flex items-center gap-2 text-[0.9375rem] font-semibold">
             <span
               className={`h-2 w-2 rounded-full ${
                 currentOrNext.status === "current"
@@ -148,30 +148,30 @@ export function MobileDashboard({
                 ? `jusqu'à ${heroEv.endTime}`
                 : `${format(heroEv.start, "EEE d", { locale: fr })} · ${heroEv.startTime}`}
             </span>
-            <span className="ml-auto rounded-[6px] bg-white/14 px-2 py-[3px] text-[13px] font-semibold">
+            <span className="ml-auto rounded-[6px] bg-white/14 px-2 py-[3px] text-[0.8125rem] font-semibold">
               {heroEv.type}
             </span>
           </div>
 
           <div className="mt-3.5 flex items-end justify-between gap-3">
             <div className="min-w-0">
-              <div className="text-[13px] text-white/70">
+              <div className="text-[0.8125rem] text-white/70">
                 {heroEv.room ? "Salle" : "Horaire"}
               </div>
-              <div className="tabular-nums truncate text-[46px] font-bold leading-none tracking-[-0.03em]">
+              <div className="tabular-nums truncate text-[2.875rem] font-bold leading-none tracking-[-0.03em]">
                 {heroEv.room || heroEv.startTime}
               </div>
             </div>
-            <div className="shrink-0 pb-1 text-right text-[13px] leading-[1.4] text-white/70 tabular-nums">
+            <div className="shrink-0 pb-1 text-right text-[0.8125rem] leading-[1.4] text-white/70 tabular-nums">
               {heroEv.startTime} – {heroEv.endTime}
             </div>
           </div>
 
-          <h2 className="mt-4 text-[20px] font-semibold leading-[1.25] text-white">
+          <h2 className="mt-4 text-xl font-semibold leading-[1.25] text-white">
             {heroEv.courseName}
           </h2>
           {heroEv.teacher && (
-            <p className="mt-0.5 text-[15px] text-white/70">{heroEv.teacher}</p>
+            <p className="mt-0.5 text-[0.9375rem] text-white/70">{heroEv.teacher}</p>
           )}
 
           {courseTiming && (
@@ -182,7 +182,7 @@ export function MobileDashboard({
                 aria-label={`${courseTiming.pct} % du cours écoulé, fin dans ${courseTiming.remainingMin} minutes`}
                 className="mt-4 block h-1 w-full appearance-none overflow-hidden rounded-[2px] border-0 bg-white/18 [&::-webkit-progress-bar]:rounded-[2px] [&::-webkit-progress-bar]:bg-white/18 [&::-webkit-progress-value]:rounded-[2px] [&::-webkit-progress-value]:bg-[#FF3347] [&::-moz-progress-bar]:rounded-[2px] [&::-moz-progress-bar]:bg-[#FF3347] forced-colors:border forced-colors:border-[CanvasText] forced-colors:[&::-webkit-progress-value]:bg-[Highlight] forced-colors:[&::-moz-progress-bar]:bg-[Highlight]"
               />
-              <div className="mt-1.5 flex justify-between text-[13px] text-white/70 tabular-nums">
+              <div className="mt-1.5 flex justify-between text-[0.8125rem] text-white/70 tabular-nums">
                 <span>{heroEv.startTime}</span>
                 <span>fin dans {courseTiming.remainingMin} min</span>
               </div>
@@ -193,14 +193,14 @@ export function MobileDashboard({
             <button
               type="button"
               onClick={() => onSelectEvent(heroEv.id)}
-              className="flex h-[44px] flex-1 items-center justify-center gap-2 rounded-[12px] bg-white text-[15px] font-semibold text-[#15161A] cursor-pointer"
+              className="flex min-h-[44px] flex-1 items-center justify-center gap-2 rounded-[12px] bg-white py-2 text-[0.9375rem] font-semibold text-[#15161A] cursor-pointer"
             >
               <MapPin className="h-[17px] w-[17px]" strokeWidth={2.2} />
               <span>Détails</span>
             </button>
             <Link
               href="/agenda"
-              className="flex h-[44px] flex-1 items-center justify-center gap-2 rounded-[12px] bg-white/12 text-[15px] font-semibold text-white"
+              className="flex min-h-[44px] flex-1 items-center justify-center gap-2 rounded-[12px] bg-white/12 py-2 text-[0.9375rem] font-semibold text-white"
             >
               <Calendar className="h-[17px] w-[17px]" strokeWidth={2.2} />
               <span>Agenda</span>
@@ -209,16 +209,16 @@ export function MobileDashboard({
         </section>
       ) : (
         <section className="rounded-[20px] bg-[#15161A] p-5 text-white dark:bg-[#1C1C1E] dark:ring-1 dark:ring-[#38383A]">
-          <p className="text-[13px] text-white/70">{todayFormatted}</p>
-          <h2 className="mt-1 text-[22px] font-bold">
+          <p className="text-[0.8125rem] text-white/70">{todayFormatted}</p>
+          <h2 className="mt-1 text-[1.375rem] font-bold">
             {firstName ? `Bonjour ${firstName}` : "Bonjour"}
           </h2>
-          <p className="mt-2 text-[15px] text-white/75">
+          <p className="mt-2 text-[0.9375rem] text-white/75">
             Aucun cours à venir cette semaine.
           </p>
           <Link
             href="/agenda"
-            className="mt-4 inline-flex h-[42px] items-center gap-2 rounded-[12px] bg-white/14 px-4 text-[14px] font-semibold text-white"
+            className="mt-4 inline-flex min-h-[42px] items-center gap-2 rounded-[12px] bg-white/14 px-4 py-2 text-sm font-semibold text-white"
           >
             <Calendar className="h-4 w-4" />
             <span>Voir l&apos;agenda</span>
@@ -238,13 +238,13 @@ export function MobileDashboard({
           <GraduationCap className="h-[18px] w-[18px]" />
         </span>
         <div className="min-w-0 flex-1">
-          <div className="tabular-nums text-[16px] font-semibold">
+          <div className="tabular-nums text-base font-semibold">
             {gradeResult?.stats.moyenne !== null &&
             gradeResult?.stats.moyenne !== undefined
               ? `Moyenne ${formatFrenchNumber(gradeResult.stats.moyenne)}/20`
               : "Notes & Moyenne"}
           </div>
-          <div className="mt-0.5 truncate text-[13px] text-[var(--text-secondary)]">
+          <div className="mt-0.5 truncate text-[0.8125rem] text-[var(--text-secondary)]">
             {gradeResult
               ? `${gradeResult.stats.ects} / ${gradeResult.stats.totalEcts} ECTS · ${activeCursus?.semester ?? ""}`
               : "Ouvrir le suivi des notes"}
@@ -255,12 +255,12 @@ export function MobileDashboard({
 
       {/* Activité Card (Grades + Absences) */}
       <section className="rounded-[16px] bg-[var(--bg-surface)]">
-        <h2 className="px-4 pt-4 pb-1 text-[17px] font-bold text-[var(--text-primary)]">
+        <h2 className="px-4 pt-4 pb-1 text-[1.0625rem] font-bold text-[var(--text-primary)]">
           Activité
         </h2>
 
         {recentGrades.length === 0 && recentAbsences.length === 0 ? (
-          <p className="px-4 py-6 text-[14px] text-[var(--text-secondary)]">
+          <p className="px-4 py-6 text-sm text-[var(--text-secondary)]">
             Aucune activité récente.
           </p>
         ) : (
@@ -288,10 +288,10 @@ export function MobileDashboard({
                     )}
                   </span>
                   <div className="min-w-0 flex-1">
-                    <div className="truncate text-[16px] font-medium">
+                    <div className="truncate text-base font-medium">
                       {justified ? "Absence justifiée" : "Absence injustifiée"}
                     </div>
-                    <div className="mt-0.5 truncate text-[13px] text-[var(--text-secondary)]">
+                    <div className="mt-0.5 truncate text-[0.8125rem] text-[var(--text-secondary)]">
                       {[abs.course || abs.subject, abs.date]
                         .filter(Boolean)
                         .join(" · ")}
@@ -299,7 +299,7 @@ export function MobileDashboard({
                   </div>
                   <div className="flex shrink-0 flex-col items-end">
                     <span
-                      className={`tabular-nums text-[16px] font-semibold ${
+                      className={`tabular-nums text-base font-semibold ${
                         justified
                           ? "text-[var(--text-primary)]"
                           : "text-[var(--tint-text)]"
@@ -325,10 +325,10 @@ export function MobileDashboard({
                   <BookOpen className="h-[17px] w-[17px]" />
                 </span>
                 <div className="min-w-0 flex-1">
-                  <div className="truncate text-[16px] font-medium">
+                  <div className="truncate text-base font-medium">
                     {item.notation.name}
                   </div>
-                  <div className="mt-0.5 truncate text-[13px] text-[var(--text-secondary)]">
+                  <div className="mt-0.5 truncate text-[0.8125rem] text-[var(--text-secondary)]">
                     {[
                       item.notation.date,
                       item.classAvg !== null
@@ -341,7 +341,7 @@ export function MobileDashboard({
                 </div>
                 <div className="flex shrink-0 flex-col items-end">
                   <span
-                    className={`tabular-nums text-[16px] font-semibold ${
+                    className={`tabular-nums text-base font-semibold ${
                       item.value >= 14
                         ? "text-[var(--status-success)]"
                         : item.value < 10
@@ -351,7 +351,7 @@ export function MobileDashboard({
                   >
                     {formatFrenchNumber(item.value)}
                   </span>
-                  <span className="text-[12px] text-[var(--text-secondary)]">
+                  <span className="text-xs text-[var(--text-secondary)]">
                     /20
                   </span>
                 </div>
@@ -360,7 +360,7 @@ export function MobileDashboard({
 
             <Link
               href="/notes"
-              className="flex h-[44px] items-center px-4 pb-1 text-[15px] font-semibold text-[var(--tint-text)]"
+              className="flex min-h-[44px] items-center px-4 pb-1 text-[0.9375rem] font-semibold text-[var(--tint-text)]"
             >
               Tout voir
             </Link>
@@ -371,10 +371,10 @@ export function MobileDashboard({
       {/* Plus tard aujourd'hui horizontal strip */}
       {laterTodayCourses.length > 0 && (
         <div className="flex flex-col gap-3">
-          <h2 className="px-1 text-[17px] font-bold text-[var(--text-primary)]">
+          <h2 className="px-1 text-[1.0625rem] font-bold text-[var(--text-primary)]">
             Plus tard aujourd&apos;hui
           </h2>
-          <div className="noscroll -mx-4 flex gap-2.5 overflow-x-auto px-4">
+          <div className="noscroll scroll-fade-x -mx-4 flex gap-2.5 overflow-x-auto px-4">
             {laterTodayCourses.map((ev) => {
               const st = COURSE_TYPE_STYLES[ev.colorKey];
               return (
@@ -388,13 +388,13 @@ export function MobileDashboard({
                     aria-hidden="true"
                     className={`absolute inset-y-0 left-0 w-1 ${st.rail}`}
                   />
-                  <span className="tabular-nums text-[14px] font-semibold text-[var(--text-primary)]">
+                  <span className="tabular-nums text-sm font-semibold text-[var(--text-primary)]">
                     {ev.startTime} – {ev.endTime}
                   </span>
-                  <span className="line-clamp-2 text-[16px] font-semibold leading-[1.25] text-[var(--text-primary)]">
+                  <span className="line-clamp-2 text-base font-semibold leading-[1.25] text-[var(--text-primary)]">
                     {ev.courseName}
                   </span>
-                  <span className="truncate text-[13px] text-[var(--text-secondary)]">
+                  <span className="truncate text-[0.8125rem] text-[var(--text-secondary)]">
                     {[ev.room, ev.type].filter(Boolean).join(", ")}
                   </span>
                 </button>
@@ -416,8 +416,8 @@ export function MobileDashboard({
           <BookMarked className="h-[18px] w-[18px]" />
         </span>
         <div className="min-w-0 flex-1">
-          <div className="text-[16px] font-semibold">Annales de partiels</div>
-          <div className="mt-0.5 truncate text-[13px] text-[var(--text-secondary)]">
+          <div className="text-base font-semibold">Annales de partiels</div>
+          <div className="mt-0.5 truncate text-[0.8125rem] text-[var(--text-secondary)]">
             Sujets, corrigés &amp; fiches de ta promo
           </div>
         </div>
@@ -437,10 +437,10 @@ export function MobileDashboard({
           <MessageSquarePlus className="h-[18px] w-[18px]" />
         </span>
         <div className="min-w-0 flex-1">
-          <div className="text-[15px] font-semibold">
+          <div className="text-[0.9375rem] font-semibold">
             Une idée ou un bug ?
           </div>
-          <div className="mt-0.5 truncate text-[13px] text-[var(--text-secondary)]">
+          <div className="mt-0.5 truncate text-[0.8125rem] text-[var(--text-secondary)]">
             Envoyer une suggestion directement depuis l&apos;ENT
           </div>
         </div>

@@ -27,7 +27,7 @@ export function OutsideStructureCard({
       className="surface-card overflow-hidden rounded-[14px] md:rounded-[12px]"
     >
       <div className="border-b border-[var(--border-subtle)] px-4 py-3.5 md:border-[var(--border-desktop)] md:bg-[var(--bg-elevated)]">
-        <h2 className="text-[15px] font-semibold text-[var(--text-primary)]">
+        <h2 className="text-[0.9375rem] font-semibold text-[var(--text-primary)]">
           Notes hors maquette ({items.length})
         </h2>
       </div>
@@ -36,25 +36,25 @@ export function OutsideStructureCard({
           <div key={`${item.code}-${idx}`} className="px-4 py-3">
             <div className="flex items-start justify-between gap-3">
               <div className="min-w-0 flex-1">
-                <p className="text-[15px] font-medium text-[var(--text-primary)] [overflow-wrap:anywhere]">
+                <p className="text-[0.9375rem] font-medium text-[var(--text-primary)] [overflow-wrap:anywhere]">
                   {item.name}
                 </p>
-                <p className="mt-0.5 text-[13px] text-[var(--text-secondary)] [overflow-wrap:anywhere]">
+                <p className="mt-0.5 text-[0.8125rem] text-[var(--text-secondary)] [overflow-wrap:anywhere]">
                   {[item.date, item.code, item.teachers.join(", ")]
                     .filter(Boolean)
                     .join(" · ")}
                 </p>
                 {item.comments && (
-                  <p className="mt-1 text-[12px] italic text-[var(--text-secondary)]">
+                  <p className="mt-1 text-xs italic text-[var(--text-secondary)]">
                     « {item.comments} »
                   </p>
                 )}
               </div>
               <div className="shrink-0 text-right tabular-nums">
-                <span className="text-[18px] font-semibold text-[var(--text-primary)]">
+                <span className="text-lg font-semibold text-[var(--text-primary)]">
                   {formatFrenchNumber(item.note)}
                 </span>
-                <span className="text-[12px] text-[var(--text-secondary)]">
+                <span className="text-xs text-[var(--text-secondary)]">
                   {" "}
                   /20
                 </span>
@@ -94,12 +94,12 @@ export function AllGradesTab({
           onChange={(e) => onSearchChange(e.target.value)}
           placeholder="Rechercher une note, un code, un enseignant…"
           aria-label="Rechercher dans toutes les notes"
-          className="h-[44px] w-full rounded-[12px] bg-[var(--bg-surface)] pr-4 pl-10 text-[15px] text-[var(--text-primary)] placeholder:text-[var(--text-secondary)] focus:outline-none md:h-[38px] md:rounded-[8px] md:border md:border-[var(--border-desktop)] md:text-[14px] md:focus:border-[#E70021]"
+          className="min-h-[44px] w-full rounded-[12px] bg-[var(--bg-surface)] py-2 pr-4 pl-10 text-[0.9375rem] text-[var(--text-primary)] placeholder:text-[var(--text-secondary)] focus:outline-none md:min-h-[38px] md:rounded-[8px] md:border md:border-[var(--border-desktop)] md:py-1.5 md:text-sm md:focus:border-[#E70021]"
         />
       </search>
 
       {notations.length === 0 ? (
-        <div className="surface-card rounded-[14px] p-8 text-center text-[14px] text-[var(--text-secondary)]">
+        <div className="surface-card rounded-[14px] p-8 text-center text-sm text-[var(--text-secondary)]">
           Aucune note ne correspond à votre recherche.
         </div>
       ) : (
@@ -124,23 +124,23 @@ export function AllGradesTab({
                   }`}
                 >
                   <div className="min-w-0 flex-1">
-                    <p className="text-[15px] font-medium text-[var(--text-primary)] [overflow-wrap:anywhere]">
+                    <p className="text-[0.9375rem] font-medium text-[var(--text-primary)] [overflow-wrap:anywhere]">
                       {n.name || "Évaluation"}
                     </p>
-                    <p className="mt-0.5 text-[13px] text-[var(--text-secondary)] [overflow-wrap:anywhere]">
+                    <p className="mt-0.5 text-[0.8125rem] text-[var(--text-secondary)] [overflow-wrap:anywhere]">
                       {[n.date, code, teachersList.join(", ")]
                         .filter(Boolean)
                         .join(" · ")}
                     </p>
                     {n.comments && (
-                      <p className="mt-1 text-[12px] italic text-[var(--text-secondary)]">
+                      <p className="mt-1 text-xs italic text-[var(--text-secondary)]">
                         « {n.comments} »
                       </p>
                     )}
                   </div>
                   <div className="shrink-0 text-right tabular-nums">
                     <span
-                      className={`text-[18px] font-semibold ${
+                      className={`text-lg font-semibold ${
                         val !== null && val >= 14
                           ? "text-[var(--status-success)]"
                           : val !== null && val < 10
@@ -150,12 +150,12 @@ export function AllGradesTab({
                     >
                       {val !== null ? formatFrenchNumber(val) : n.note || "—"}
                     </span>
-                    <span className="text-[12px] text-[var(--text-secondary)]">
+                    <span className="text-xs text-[var(--text-secondary)]">
                       {" "}
                       /20
                     </span>
                     {classAvg !== null && (
-                      <p className="text-[12px] text-[var(--text-secondary)]">
+                      <p className="text-xs text-[var(--text-secondary)]">
                         moy. {formatFrenchNumber(classAvg)}
                       </p>
                     )}

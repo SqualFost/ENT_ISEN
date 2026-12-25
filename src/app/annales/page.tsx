@@ -233,10 +233,10 @@ export default function AnnalesPage() {
         {isDesktop ? (
           <header className="flex flex-wrap items-end justify-between gap-4">
             <div>
-              <h1 className="text-[28px] font-bold tracking-[-0.01em] text-[var(--text-primary)]">
+              <h1 className="text-[1.75rem] font-bold tracking-[-0.01em] text-[var(--text-primary)]">
                 Annales de partiels
               </h1>
-              <p className="mt-1 text-[14px] text-[var(--text-secondary)]">
+              <p className="mt-1 text-sm text-[var(--text-secondary)]">
                 Sujets, corrigés et fiches validés pour ton cursus ({studentYear}{" "}
                 · {studentMajor}).
               </p>
@@ -244,7 +244,7 @@ export default function AnnalesPage() {
             <button
               type="button"
               onClick={() => setUploadOpen(true)}
-              className="inline-flex h-[36px] items-center gap-1.5 rounded-[8px] bg-[#E70021] px-3.5 text-[14px] font-medium text-white transition-colors hover:bg-[var(--tint-hover)] cursor-pointer"
+              className="inline-flex min-h-[36px] items-center gap-1.5 rounded-[8px] bg-[#E70021] px-3.5 py-1.5 text-sm font-medium text-white transition-colors hover:bg-[var(--tint-hover)] cursor-pointer"
             >
               <Plus className="h-4 w-4" />
               <span>Déposer une annale</span>
@@ -254,17 +254,17 @@ export default function AnnalesPage() {
           <header className="space-y-3">
             <div className="flex items-end justify-between gap-3 px-1">
               <div>
-                <h1 className="text-[32px] font-bold leading-[1.15] tracking-[0.01em] text-[var(--text-primary)]">
+                <h1 className="text-[2rem] font-bold leading-[1.15] tracking-[0.01em] text-[var(--text-primary)]">
                   Annales
                 </h1>
-                <p className="mt-0.5 text-[13px] text-[var(--text-secondary)]">
+                <p className="mt-0.5 text-[0.8125rem] text-[var(--text-secondary)]">
                   {studentYear} · {studentMajor}
                 </p>
               </div>
               <button
                 type="button"
                 onClick={() => setUploadOpen(true)}
-                className="inline-flex h-[38px] items-center gap-1.5 rounded-full bg-[#E70021] px-4 text-[14px] font-semibold text-white cursor-pointer"
+                className="inline-flex min-h-[38px] items-center gap-1.5 rounded-full bg-[#E70021] px-4 py-1.5 text-sm font-semibold text-white cursor-pointer"
               >
                 <Plus className="h-4 w-4" />
                 <span>Déposer</span>
@@ -275,23 +275,23 @@ export default function AnnalesPage() {
 
         {/* Setup notice if Supabase env vars are not yet configured */}
         {!configured && !isDemo && (
-          <section className="flex items-start gap-3 rounded-[14px] border border-[var(--border-desktop)] bg-[var(--bg-surface)] p-4 text-[14px]">
+          <section className="flex items-start gap-3 rounded-[14px] border border-[var(--border-desktop)] bg-[var(--bg-surface)] p-4 text-sm">
             <Info className="mt-0.5 h-5 w-5 shrink-0 text-[var(--tint-text)]" />
             <div className="space-y-1">
               <p className="font-semibold text-[var(--text-primary)]">
                 Stockage Supabase non encore configuré
               </p>
-              <p className="text-[13px] leading-relaxed text-[var(--text-secondary)]">
+              <p className="text-[0.8125rem] leading-relaxed text-[var(--text-secondary)]">
                 Ajoute{" "}
-                <code className="rounded bg-[var(--bg-fill)] px-1.5 py-0.5 text-[12px]">
+                <code className="rounded bg-[var(--bg-fill)] px-1.5 py-0.5 text-xs">
                   SUPABASE_URL
                 </code>{" "}
                 et{" "}
-                <code className="rounded bg-[var(--bg-fill)] px-1.5 py-0.5 text-[12px]">
+                <code className="rounded bg-[var(--bg-fill)] px-1.5 py-0.5 text-xs">
                   SUPABASE_SERVICE_ROLE_KEY
                 </code>{" "}
                 dans ton environnement puis exécute{" "}
-                <code className="rounded bg-[var(--bg-fill)] px-1.5 py-0.5 text-[12px]">
+                <code className="rounded bg-[var(--bg-fill)] px-1.5 py-0.5 text-xs">
                   supabase/annales.sql
                 </code>{" "}
                 pour activer les annales.
@@ -314,7 +314,7 @@ export default function AnnalesPage() {
                 onChange={(e) => setSearchQuery(e.target.value)}
                 placeholder="Rechercher une matière, un titre, une année…"
                 aria-label="Rechercher dans les annales"
-                className="h-[38px] w-full rounded-[10px] border border-[var(--border-desktop)] bg-[var(--bg-elevated)] pr-9 pl-9 text-[14px] text-[var(--text-primary)] placeholder:text-[var(--text-secondary)] focus:border-[#E70021] focus:outline-none"
+                className="min-h-[38px] w-full rounded-[10px] border border-[var(--border-desktop)] bg-[var(--bg-elevated)] py-1.5 pr-9 pl-9 text-sm text-[var(--text-primary)] placeholder:text-[var(--text-secondary)] focus:border-[#E70021] focus:outline-none"
               />
               {searchQuery && (
                 <button
@@ -336,7 +336,7 @@ export default function AnnalesPage() {
                 onChange={(e) =>
                   setSelectedDocType(e.target.value as "" | AnnaleDocType)
                 }
-                className="h-[38px] flex-1 rounded-[10px] border border-[var(--border-desktop)] bg-[var(--bg-elevated)] px-3 text-[13px] font-medium text-[var(--text-primary)] focus:border-[#E70021] focus:outline-none sm:flex-none cursor-pointer"
+                className="min-h-[38px] flex-1 rounded-[10px] border border-[var(--border-desktop)] bg-[var(--bg-elevated)] px-3 py-1.5 text-[0.8125rem] font-medium text-[var(--text-primary)] focus:border-[#E70021] focus:outline-none sm:flex-none cursor-pointer"
               >
                 {DOC_TYPES.map((t) => (
                   <option key={t.value || "all"} value={t.value}>
@@ -348,11 +348,11 @@ export default function AnnalesPage() {
           </div>
 
           {/* Semester Pills */}
-          <div className="noscroll flex items-center gap-1.5 overflow-x-auto pb-0.5">
+          <div className="noscroll scroll-fade-x flex items-center gap-1.5 overflow-x-auto pb-0.5">
             <button
               type="button"
               onClick={() => setSelectedSemester("")}
-              className={`h-[30px] shrink-0 rounded-full px-3 text-[13px] font-medium transition-colors cursor-pointer ${
+              className={`min-h-[30px] shrink-0 rounded-full px-3 py-1 text-[0.8125rem] font-medium transition-colors cursor-pointer ${
                 selectedSemester === ""
                   ? "bg-[#E70021] text-white"
                   : "bg-[var(--bg-fill)] text-[var(--text-secondary)] hover:text-[var(--text-primary)]"
@@ -367,7 +367,7 @@ export default function AnnalesPage() {
                 onClick={() =>
                   setSelectedSemester((prev) => (prev === sem ? "" : sem))
                 }
-                className={`h-[30px] shrink-0 rounded-full px-3 text-[13px] font-medium transition-colors cursor-pointer ${
+                className={`min-h-[30px] shrink-0 rounded-full px-3 py-1 text-[0.8125rem] font-medium transition-colors cursor-pointer ${
                   selectedSemester === sem
                     ? "bg-[#E70021] text-white"
                     : "bg-[var(--bg-fill)] text-[var(--text-secondary)] hover:text-[var(--text-primary)]"
@@ -384,7 +384,7 @@ export default function AnnalesPage() {
                   setSelectedDocType("");
                   setSearchQuery("");
                 }}
-                className="ml-auto shrink-0 px-2 text-[12px] font-medium text-[var(--tint-text)] hover:underline cursor-pointer"
+                className="ml-auto shrink-0 px-2 text-xs font-medium text-[var(--tint-text)] hover:underline cursor-pointer"
               >
                 Réinitialiser
               </button>
@@ -412,12 +412,12 @@ export default function AnnalesPage() {
             <span className="flex h-12 w-12 items-center justify-center rounded-full bg-[var(--bg-fill)] text-[var(--text-secondary)]">
               <BookMarked className="h-6 w-6" />
             </span>
-            <h2 className="text-[17px] font-semibold text-[var(--text-primary)]">
+            <h2 className="text-[1.0625rem] font-semibold text-[var(--text-primary)]">
               {hasFilters
                 ? "Aucune annale ne correspond à tes filtres"
                 : "Aucune annale publiée pour le moment"}
             </h2>
-            <p className="max-w-[360px] text-[14px] text-[var(--text-secondary)]">
+            <p className="max-w-[360px] text-sm text-[var(--text-secondary)]">
               {hasFilters
                 ? "Essaie d'élargir ta recherche ou de changer de promo."
                 : "Sois le premier à partager un sujet ou un corrigé pour aider ta promo !"}
@@ -425,7 +425,7 @@ export default function AnnalesPage() {
             <button
               type="button"
               onClick={() => setUploadOpen(true)}
-              className="mt-1 inline-flex h-[40px] items-center gap-1.5 rounded-[10px] bg-[#E70021] px-4 text-[14px] font-semibold text-white transition-colors hover:bg-[var(--tint-hover)] cursor-pointer"
+              className="mt-1 inline-flex min-h-[40px] items-center gap-1.5 rounded-[10px] bg-[#E70021] px-4 py-2 text-sm font-semibold text-white transition-colors hover:bg-[var(--tint-hover)] cursor-pointer"
             >
               <Plus className="h-4 w-4" />
               <span>Déposer une annale</span>
@@ -436,10 +436,10 @@ export default function AnnalesPage() {
             {groupedBySubject.map(([subject, subjectItems]) => (
               <section key={subject} className="space-y-2">
                 <div className="flex items-baseline justify-between px-1">
-                  <h2 className="text-[15px] font-bold text-[var(--text-primary)]">
+                  <h2 className="text-[0.9375rem] font-bold text-[var(--text-primary)]">
                     {subject}
                   </h2>
-                  <span className="text-[12px] text-[var(--text-secondary)]">
+                  <span className="text-xs text-[var(--text-secondary)]">
                     {subjectItems.length} document
                     {subjectItems.length > 1 ? "s" : ""}
                   </span>
@@ -467,23 +467,23 @@ export default function AnnalesPage() {
                         <div className="min-w-0 flex-1">
                           <div className="flex flex-wrap items-center gap-1.5">
                             <span
-                              className={`inline-flex rounded-[6px] px-2 py-[2px] text-[11px] font-semibold ${meta.pillClass}`}
+                              className={`inline-flex rounded-[6px] px-2 py-[2px] text-[0.6875rem] font-semibold ${meta.pillClass}`}
                             >
                               {meta.shortLabel}
                             </span>
-                            <span className="text-[12px] font-medium text-[var(--text-secondary)]">
+                            <span className="text-xs font-medium text-[var(--text-secondary)]">
                               {item.year} · {item.semester} · {item.major}
                             </span>
-                            <span className="text-[12px] text-[var(--text-tertiary)]">
+                            <span className="text-xs text-[var(--text-tertiary)]">
                               • {item.academic_year}
                             </span>
                           </div>
 
-                          <p className="mt-1 truncate text-[15px] font-semibold text-[var(--text-primary)]">
+                          <p className="mt-1 truncate text-[0.9375rem] font-semibold text-[var(--text-primary)]">
                             {item.title}
                           </p>
 
-                          <p className="mt-0.5 truncate text-[12px] text-[var(--text-secondary)]">
+                          <p className="mt-0.5 truncate text-xs text-[var(--text-secondary)]">
                             {getFileFormatLabel(item.file_mime)} ·{" "}
                             {formatFileSize(item.file_size)} · par{" "}
                             {item.author_display}
@@ -495,7 +495,7 @@ export default function AnnalesPage() {
                             href={downloadHref}
                             target="_blank"
                             rel="noopener noreferrer"
-                            className="inline-flex h-[36px] shrink-0 items-center gap-1.5 rounded-[9px] border border-[var(--border-desktop)] bg-[var(--bg-elevated)] px-3 text-[13px] font-semibold text-[var(--text-primary)] transition-colors hover:border-[#E70021] hover:text-[var(--tint-text)]"
+                            className="inline-flex min-h-[36px] shrink-0 items-center gap-1.5 rounded-[9px] border border-[var(--border-desktop)] bg-[var(--bg-elevated)] px-3 py-1.5 text-[0.8125rem] font-semibold text-[var(--text-primary)] transition-colors hover:border-[#E70021] hover:text-[var(--tint-text)]"
                           >
                             <Download className="h-3.5 w-3.5" />
                             <span>Ouvrir</span>
@@ -503,7 +503,7 @@ export default function AnnalesPage() {
                         ) : (
                           <span
                             title="Connecte-toi avec WebAurion pour télécharger les vraies annales"
-                            className="inline-flex h-[36px] shrink-0 items-center gap-1.5 rounded-[9px] bg-[var(--bg-fill)] px-3 text-[12px] font-medium text-[var(--text-secondary)]"
+                            className="inline-flex min-h-[36px] shrink-0 items-center gap-1.5 rounded-[9px] bg-[var(--bg-fill)] px-3 py-1.5 text-xs font-medium text-[var(--text-secondary)]"
                           >
                             Démo
                           </span>
@@ -518,7 +518,7 @@ export default function AnnalesPage() {
         )}
 
         {/* Footer link to profile cursus */}
-        <p className="px-1 text-[12px] text-[var(--text-secondary)]">
+        <p className="px-1 text-xs text-[var(--text-secondary)]">
           Affichage filtré sur ton cursus ({studentYear} · {studentMajor}).{" "}
           <Link
             href="/profil"

@@ -40,13 +40,13 @@ export default function AProposPage() {
     <PublicPageLayout currentPath="/a-propos" breadcrumbLabel="À propos">
       {/* Hero */}
       <header className="border-b border-[var(--border-desktop)] pb-8">
-        <p className="inline-flex items-center rounded-full bg-[var(--tint-soft)] px-3 py-1 text-[12px] font-semibold text-[var(--tint-text)]">
+        <p className="inline-flex items-center rounded-full bg-[var(--tint-soft)] px-3 py-1 text-xs font-semibold text-[var(--tint-text)]">
           Projet étudiant open source
         </p>
-        <h1 className="mt-3 text-[28px] leading-[1.15] font-bold tracking-[-0.02em] text-[var(--text-primary)] sm:text-[36px]">
+        <h1 className="mt-3 text-[1.75rem] leading-[1.15] font-bold tracking-[-0.02em] text-[var(--text-primary)] sm:text-4xl">
           À propos de l’ENT ISEN Méditerranée
         </h1>
-        <p className="mt-3 max-w-[700px] text-[16px] leading-[1.6] text-[var(--text-secondary)]">
+        <p className="mt-3 max-w-[700px] text-base leading-[1.6] text-[var(--text-secondary)]">
           Une interface web moderne, rapide et transparente développée pour les
           étudiants de l’ISEN Méditerranée sur le campus de{" "}
           <strong className="font-semibold text-[var(--text-primary)]">
@@ -61,14 +61,14 @@ export default function AProposPage() {
         <section aria-labelledby="heading-auteur">
           <h2
             id="heading-auteur"
-            className="text-[22px] font-bold tracking-[-0.015em] text-[var(--text-primary)] sm:text-[24px]"
+            className="text-[1.375rem] font-bold tracking-[-0.015em] text-[var(--text-primary)] sm:text-2xl"
           >
             Un projet étudiant maintenu par SqualFost et Nitrozer
           </h2>
 
           <div className="mt-4 rounded-[16px] border border-[var(--border-desktop)] bg-[var(--bg-surface)] p-5 sm:p-6">
             <div className="flex flex-col gap-4 sm:flex-row sm:items-start sm:justify-between">
-              <div className="max-w-[620px] space-y-3 text-[15px] leading-[1.65] text-[var(--text-secondary)]">
+              <div className="max-w-[620px] space-y-3 text-[0.9375rem] leading-[1.65] text-[var(--text-secondary)]">
                 <p>
                   L’ENT ISEN Méditerranée est développé et maintenu de manière
                   indépendante par{" "}
@@ -104,7 +104,7 @@ export default function AProposPage() {
                 </p>
               </div>
               <div className="flex shrink-0 flex-wrap gap-2 sm:flex-col sm:items-end">
-                <span className="rounded-full bg-[var(--bg-fill)] px-3 py-1 text-[12px] font-medium text-[var(--text-primary)]">
+                <span className="rounded-full bg-[var(--bg-fill)] px-3 py-1 text-xs font-medium text-[var(--text-primary)]">
                   Campus de Toulon
                 </span>
               </div>
@@ -116,11 +116,11 @@ export default function AProposPage() {
         <section aria-labelledby="heading-architecture">
           <h2
             id="heading-architecture"
-            className="text-[22px] font-bold tracking-[-0.015em] text-[var(--text-primary)] sm:text-[24px]"
+            className="text-[1.375rem] font-bold tracking-[-0.015em] text-[var(--text-primary)] sm:text-2xl"
           >
             Architecture technique &amp; dépôts open source
           </h2>
-          <p className="mt-2.5 max-w-[720px] text-[15px] leading-[1.6] text-[var(--text-secondary)]">
+          <p className="mt-2.5 max-w-[720px] text-[0.9375rem] leading-[1.6] text-[var(--text-secondary)]">
             Le projet repose sur deux dépôts GitHub complémentaires, conçus pour
             être auditables, rapides et légers.
           </p>
@@ -133,16 +133,16 @@ export default function AProposPage() {
                     className="h-[18px] w-[18px] shrink-0 text-[var(--tint-text)]"
                     aria-hidden="true"
                   />
-                  <h3 className="text-[17px] font-semibold text-[var(--text-primary)]">
+                  <h3 className="text-[1.0625rem] font-semibold text-[var(--text-primary)]">
                     ENT_ISEN — Application Web &amp; PWA
                   </h3>
                 </div>
-                <p className="mt-2 text-[14px] leading-[1.6] text-[var(--text-secondary)]">
+                <p className="mt-2 text-sm leading-[1.6] text-[var(--text-secondary)]">
                   Frontend propulsé par <strong>Next.js 16</strong> (App
                   Router), <strong>React 19</strong>, TypeScript strict et
                   Tailwind CSS v4. Gère le cache local SWR, le moteur pur de
                   calcul UE/ECTS et de simulation, l’export calendrier{" "}
-                  <code className="font-mono text-[13px] text-[var(--text-primary)]">
+                  <code className="font-mono text-[0.8125rem] text-[var(--text-primary)]">
                     .ics
                   </code>{" "}
                   et les routes serveur minimales (annales et suggestions).
@@ -152,7 +152,7 @@ export default function AProposPage() {
                 href={GITHUB_ENT_URL}
                 target="_blank"
                 rel="noopener noreferrer"
-                className="inline-flex h-[40px] w-fit items-center gap-2 rounded-[8px] border border-[var(--border-desktop)] bg-[var(--bg-elevated)] px-3.5 text-[14px] font-medium text-[var(--text-primary)] transition-colors hover:bg-[var(--bg-fill)]"
+                className="inline-flex min-h-[40px] w-fit items-center gap-2 rounded-[8px] border border-[var(--border-desktop)] bg-[var(--bg-elevated)] px-3.5 py-2 text-sm font-medium text-[var(--text-primary)] transition-colors hover:bg-[var(--bg-fill)]"
               >
                 <span>Voir ENT_ISEN sur GitHub</span>
                 <ExternalLink className="h-3.5 w-3.5" aria-hidden="true" />
@@ -166,11 +166,11 @@ export default function AProposPage() {
                     className="h-[18px] w-[18px] shrink-0 text-[var(--tint-text)]"
                     aria-hidden="true"
                   />
-                  <h3 className="text-[17px] font-semibold text-[var(--text-primary)]">
+                  <h3 className="text-[1.0625rem] font-semibold text-[var(--text-primary)]">
                     API_ISEN — Proxy Rust / Axum
                   </h3>
                 </div>
-                <p className="mt-2 text-[14px] leading-[1.6] text-[var(--text-secondary)]">
+                <p className="mt-2 text-sm leading-[1.6] text-[var(--text-secondary)]">
                   API REST écrite en <strong>Rust</strong> avec{" "}
                   <strong>Axum</strong> qui interroge WebAurion à la demande
                   pour l’emploi du temps, les notes, les absences et le profil.
@@ -182,7 +182,7 @@ export default function AProposPage() {
                 href={GITHUB_API_URL}
                 target="_blank"
                 rel="noopener noreferrer"
-                className="inline-flex h-[40px] w-fit items-center gap-2 rounded-[8px] border border-[var(--border-desktop)] bg-[var(--bg-elevated)] px-3.5 text-[14px] font-medium text-[var(--text-primary)] transition-colors hover:bg-[var(--bg-fill)]"
+                className="inline-flex min-h-[40px] w-fit items-center gap-2 rounded-[8px] border border-[var(--border-desktop)] bg-[var(--bg-elevated)] px-3.5 py-2 text-sm font-medium text-[var(--text-primary)] transition-colors hover:bg-[var(--bg-fill)]"
               >
                 <span>Voir API_ISEN sur GitHub</span>
                 <ExternalLink className="h-3.5 w-3.5" aria-hidden="true" />
@@ -199,7 +199,7 @@ export default function AProposPage() {
             </span>
             <h2
               id="heading-securite"
-              className="text-[22px] font-bold tracking-[-0.015em] text-[var(--text-primary)] sm:text-[24px]"
+              className="text-[1.375rem] font-bold tracking-[-0.015em] text-[var(--text-primary)] sm:text-2xl"
             >
               Confidentialité &amp; sécurité
             </h2>
@@ -212,14 +212,14 @@ export default function AProposPage() {
                   className="h-4 w-4 shrink-0 text-[var(--status-success)]"
                   aria-hidden="true"
                 />
-                <h3 className="text-[15px] font-semibold text-[var(--text-primary)]">
+                <h3 className="text-[0.9375rem] font-semibold text-[var(--text-primary)]">
                   Aucun mot de passe stocké
                 </h3>
               </div>
-              <p className="text-[14px] leading-[1.6] text-[var(--text-secondary)]">
+              <p className="text-sm leading-[1.6] text-[var(--text-secondary)]">
                 Ton mot de passe est transmis uniquement au moment de la
                 connexion vers WebAurion pour récupérer un jeton de session{" "}
-                <code className="font-mono text-[12px] text-[var(--text-primary)]">
+                <code className="font-mono text-xs text-[var(--text-primary)]">
                   JSESSIONID
                 </code>
                 . Il n’est jamais journalisé, mis en cache ni conservé.
@@ -227,13 +227,13 @@ export default function AProposPage() {
             </article>
 
             <article className="flex flex-col gap-2 rounded-[16px] border border-[var(--border-desktop)] bg-[var(--bg-surface)] p-5">
-              <h3 className="text-[15px] font-semibold text-[var(--text-primary)]">
+              <h3 className="text-[0.9375rem] font-semibold text-[var(--text-primary)]">
                 Cache local au navigateur
               </h3>
-              <p className="text-[14px] leading-[1.6] text-[var(--text-secondary)]">
+              <p className="text-sm leading-[1.6] text-[var(--text-secondary)]">
                 Ton jeton de session et le cache Stale-While-Revalidate restent
                 stockés localement dans ton navigateur (
-                <code className="font-mono text-[12px] text-[var(--text-primary)]">
+                <code className="font-mono text-xs text-[var(--text-primary)]">
                   localStorage
                 </code>
                 ) et peuvent être effacés en un clic depuis la page Profil ou à
@@ -242,12 +242,12 @@ export default function AProposPage() {
             </article>
 
             <article className="flex flex-col gap-2 rounded-[16px] border border-[var(--border-desktop)] bg-[var(--bg-surface)] p-5">
-              <h3 className="text-[15px] font-semibold text-[var(--text-primary)]">
+              <h3 className="text-[0.9375rem] font-semibold text-[var(--text-primary)]">
                 Sans base de données de comptes
               </h3>
-              <p className="text-[14px] leading-[1.6] text-[var(--text-secondary)]">
+              <p className="text-sm leading-[1.6] text-[var(--text-secondary)]">
                 Le proxy{" "}
-                <code className="font-mono text-[12px] text-[var(--text-primary)]">
+                <code className="font-mono text-xs text-[var(--text-primary)]">
                   API_ISEN
                 </code>{" "}
                 ne stocke aucun compte étudiant. Seules les annales déposées
@@ -266,7 +266,7 @@ export default function AProposPage() {
               className="mt-0.5 h-5 w-5 shrink-0 text-[var(--text-secondary)]"
               aria-hidden="true"
             />
-            <div className="text-[14px] leading-[1.6] text-[var(--text-secondary)]">
+            <div className="text-sm leading-[1.6] text-[var(--text-secondary)]">
               <p className="font-semibold text-[var(--text-primary)]">
                 Application étudiante indépendante et non officielle
               </p>
@@ -288,11 +288,11 @@ export default function AProposPage() {
         >
           <h2
             id="heading-apropos-cta"
-            className="text-[20px] font-bold tracking-[-0.01em] text-[var(--text-primary)]"
+            className="text-xl font-bold tracking-[-0.01em] text-[var(--text-primary)]"
           >
             Découvrir l’ENT en pratique
           </h2>
-          <p className="mt-2 max-w-[640px] text-[14px] leading-[1.6] text-[var(--text-secondary)]">
+          <p className="mt-2 max-w-[640px] text-sm leading-[1.6] text-[var(--text-secondary)]">
             Consulte le détail des outils sur la page{" "}
             <Link
               href="/fonctionnalites"
@@ -312,14 +312,14 @@ export default function AProposPage() {
           <div className="mt-5 flex flex-wrap gap-3">
             <Link
               href="/login"
-              className="inline-flex h-[44px] items-center justify-center gap-2 rounded-[10px] bg-[#E70021] px-5 text-[15px] font-semibold text-white transition-colors hover:bg-[var(--tint-hover)]"
+              className="inline-flex min-h-[44px] items-center justify-center gap-2 rounded-[10px] bg-[#E70021] px-5 py-2 text-[0.9375rem] font-semibold text-white transition-colors hover:bg-[var(--tint-hover)]"
             >
               <span>Se connecter ou tester la démo</span>
               <ArrowRight className="h-4 w-4" aria-hidden="true" />
             </Link>
             <Link
               href="/faq"
-              className="inline-flex h-[44px] items-center justify-center rounded-[10px] border border-[var(--border-desktop)] bg-[var(--bg-elevated)] px-4 text-[14px] font-medium text-[var(--text-primary)] transition-colors hover:bg-[var(--bg-fill)]"
+              className="inline-flex min-h-[44px] items-center justify-center rounded-[10px] border border-[var(--border-desktop)] bg-[var(--bg-elevated)] px-4 py-2 text-sm font-medium text-[var(--text-primary)] transition-colors hover:bg-[var(--bg-fill)]"
             >
               Lire la FAQ
             </Link>

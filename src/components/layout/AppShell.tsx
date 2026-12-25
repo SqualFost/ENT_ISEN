@@ -372,7 +372,7 @@ export function AppShell({
     return (
       <div className="flex min-h-screen flex-col items-center justify-center gap-3 bg-[var(--bg-page)] text-[var(--text-primary)] md:bg-[var(--bg-desktop)]">
         <EntMark size={40} />
-        <p className="text-[14px] text-[var(--text-secondary)]">
+        <p className="text-sm text-[var(--text-secondary)]">
           Synchronisation avec WebAurion…
         </p>
       </div>
@@ -384,7 +384,7 @@ export function AppShell({
       <div className="min-h-screen bg-[var(--bg-page)] text-[var(--text-primary)] md:bg-[var(--bg-desktop)]">
         <a
           href="#main-content"
-          className="visually-hidden fixed left-4 top-4 z-[60] rounded-[8px] bg-[var(--tint)] px-4 py-2.5 text-[14px] font-semibold text-white shadow-lg"
+          className="visually-hidden fixed left-4 top-4 z-[60] rounded-[8px] bg-[var(--tint)] px-4 py-2.5 text-sm font-semibold text-white shadow-lg"
         >
           Aller au contenu principal
         </a>
@@ -404,14 +404,14 @@ export function AppShell({
             type="button"
             onClick={() => setSearchOpen(true)}
             aria-label="Rechercher dans l'ENT"
-            className="flex h-8 w-full items-center gap-2 rounded-[8px] border border-[var(--border-desktop)] bg-[var(--bg-surface)] px-2.5 text-[13px] text-[var(--text-secondary)] transition-colors hover:border-[var(--border-strong)] hover:text-[var(--text-primary)] cursor-pointer"
+            className="flex min-h-8 w-full items-center gap-2 rounded-[8px] border border-[var(--border-desktop)] bg-[var(--bg-surface)] px-2.5 py-1 text-[0.8125rem] text-[var(--text-secondary)] transition-colors hover:border-[var(--border-strong)] hover:text-[var(--text-primary)] cursor-pointer"
           >
             <Search
               className="h-[15px] w-[15px] shrink-0"
               aria-hidden="true"
             />
             <span>Rechercher</span>
-            <kbd className="ml-auto rounded-[5px] border border-[var(--border-desktop)] px-1.5 py-[1px] font-sans text-[11px] text-[var(--text-secondary)]">
+            <kbd className="ml-auto rounded-[5px] border border-[var(--border-desktop)] px-1.5 py-[1px] font-sans text-[0.6875rem] text-[var(--text-secondary)]">
               ⌘K
             </kbd>
           </button>
@@ -428,7 +428,7 @@ export function AppShell({
                   key={item.href}
                   href={item.href}
                   aria-current={isActive ? "page" : undefined}
-                  className={`flex h-[34px] items-center gap-2.5 rounded-[8px] px-2.5 text-[14px] transition-colors ${
+                  className={`flex min-h-[34px] items-center gap-2.5 rounded-[8px] px-2.5 py-1 text-sm transition-colors ${
                     isActive
                       ? "bg-[var(--bg-nav-active)] font-semibold text-[var(--text-primary)]"
                       : "font-medium text-[var(--text-nav)] hover:bg-[var(--bg-nav-active)]/60 hover:text-[var(--text-primary)]"
@@ -452,7 +452,7 @@ export function AppShell({
             <button
               type="button"
               onClick={() => openSuggestions("suggestion")}
-              className="flex h-[34px] w-full items-center gap-2.5 rounded-[8px] px-2.5 text-left text-[13px] font-medium text-[var(--text-secondary)] transition-colors hover:bg-[var(--bg-nav-active)]/60 hover:text-[var(--text-primary)] cursor-pointer"
+              className="flex min-h-[34px] w-full items-center gap-2.5 rounded-[8px] px-2.5 py-1 text-left text-[0.8125rem] font-medium text-[var(--text-secondary)] transition-colors hover:bg-[var(--bg-nav-active)]/60 hover:text-[var(--text-primary)] cursor-pointer"
             >
               <MessageSquarePlus
                 className="h-[17px] w-[17px] shrink-0"
@@ -473,10 +473,10 @@ export function AppShell({
                 alt={sidebarIdentity.name}
               />
               <div className="min-w-0 flex-1 leading-[1.3]">
-                <p className="truncate text-[13px] font-semibold text-[var(--text-primary)]">
+                <p className="truncate text-[0.8125rem] font-semibold text-[var(--text-primary)]">
                   {sidebarIdentity.name}
                 </p>
-                <p className="truncate text-[12px] text-[var(--text-secondary)]">
+                <p className="truncate text-xs text-[var(--text-secondary)]">
                   {sidebarIdentity.subtitle}
                 </p>
               </div>
@@ -512,7 +512,7 @@ export function AppShell({
           {effectiveIsDemo && (
             <div
               role="status"
-              className="flex items-center justify-center gap-2 border-b border-[var(--border-desktop)] bg-[var(--bg-sidebar)] px-4 py-1.5 text-[12px] text-[var(--text-secondary)]"
+              className="flex items-center justify-center gap-2 border-b border-[var(--border-desktop)] bg-[var(--bg-sidebar)] px-4 py-1.5 text-xs text-[var(--text-secondary)]"
             >
               <span
                 aria-hidden="true"
@@ -531,7 +531,7 @@ export function AppShell({
           {!isOnline && (
             <div
               role="status"
-              className="flex items-center justify-between gap-3 border-b border-[var(--border-subtle)] bg-[var(--status-warning-soft)] px-4 py-2 text-[13px] text-[var(--status-warning)]"
+              className="flex items-center justify-between gap-3 border-b border-[var(--border-subtle)] bg-[var(--status-warning-soft)] px-4 py-2 text-[0.8125rem] text-[var(--status-warning)]"
             >
               <span className="flex items-center gap-2 font-medium">
                 <WifiOff className="h-4 w-4 shrink-0" aria-hidden="true" />
@@ -547,7 +547,7 @@ export function AppShell({
           {refreshError && (
             <div
               role="status"
-              className="flex items-center justify-between gap-3 border-b border-[var(--border-subtle)] bg-[var(--status-warning-soft)] px-4 py-2 text-[13px] font-medium text-[var(--status-warning)]"
+              className="flex items-center justify-between gap-3 border-b border-[var(--border-subtle)] bg-[var(--status-warning-soft)] px-4 py-2 text-[0.8125rem] font-medium text-[var(--status-warning)]"
             >
               <span className="flex items-center gap-2">
                 <AlertCircle className="h-4 w-4 shrink-0" aria-hidden="true" />
@@ -599,7 +599,7 @@ export function AppShell({
                   key={item.href}
                   href={item.href}
                   aria-current={isActive ? "page" : undefined}
-                  className={`flex min-h-[58px] min-w-[44px] flex-col items-center justify-start gap-[2px] pt-[7px] pb-2 text-[11px] font-medium transition-colors ${
+                  className={`flex min-h-[58px] min-w-[44px] flex-col items-center justify-start gap-[2px] pt-[7px] pb-2 text-[0.6875rem] font-medium transition-colors ${
                     isActive
                       ? "text-[#E70021] dark:text-[#FF6B7A]"
                       : "text-[var(--text-secondary)]"
