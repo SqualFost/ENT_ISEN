@@ -19,11 +19,30 @@ const revalidatedThisSession = new Set<string>();
 let cacheVersion = 0;
 const cacheListeners = new Set<() => void>();
 
+let activeSwrCount = 0;
+const swrActivityListeners = new Set<() => void>();
+
 function emitCacheChange(): void {
   cacheVersion += 1;
   for (const listener of cacheListeners) {
     listener();
   }
+}
+
+function emitSwrActivity(): void {
+  for (const listener of swrActivityListeners) {
+    listener();
+  }
+}
+
+function beginSwrActivity(): void {
+  activeSwrCount += 1;
+  emitSwrActivity();
+}
+
+function endSwrActivity(): void {
+  activeSwrCount = Math.max(0, activeSwrCount - 1);
+  emitSwrActivity();
 }
 
 export function subscribeCacheUpdates(listener: () => void): () => void {
@@ -37,6 +56,29 @@ export function getCacheVersion(): number {
   return cacheVersion;
 }
 
+export function subscribeSwrActivity(listener: () => void): () => void {
+  swrActivityListeners.add(listener);
+  return () => {
+    swrActivityListeners.delete(listener);
+  };
+}
+
+export function getActiveSwrCount(): number {
+  return activeSwrCount;
+}
+
+/**
+ * Subscribes a React component (such as AppShell) to in-flight SWR fetches and
+ * background revalidations so sync indicators spin automatically.
+ */
+export function useActiveSwrCount(): number {
+  return useSyncExternalStore(
+    subscribeSwrActivity,
+    getActiveSwrCount,
+    () => 0
+  );
+}
+
 /**
  * Subscribes a React component (such as AppShell or AnnalesPage) to SWR cache
  * writes/clears so derived identity & cursus labels update immediately on first fetch.
@@ -47,6 +89,30 @@ export function useCacheVersion(): number {
     getCacheVersion,
     () => 0
   );
+}
+
+/**
+ * Returns the most recent `updatedAt` timestamp across all cached SWR entries,
+ * or 0 if no cache entry is present.
+ */
+export function getLatestCacheTimestamp(): number {
+  const storage = getStorage();
+  if (!storage) return 0;
+
+  let latest = 0;
+  try {
+    for (let i = 0; i < storage.length; i++) {
+      const key = storage.key(i);
+      if (!key || !key.startsWith(CACHE_PREFIX)) continue;
+      const entry = getCachedEntry<unknown>(key);
+      if (entry && entry.updatedAt > latest) {
+        latest = entry.updatedAt;
+      }
+    }
+  } catch {
+    // Ignore storage read errors
+  }
+  return latest;
 }
 
 export function resetRevalidationTracker(): void {
@@ -260,6 +326,7 @@ export async function fetchWithSWR<T>(
         };
       }
 
+      beginSwrActivity();
       const revalidationPromise = (async () => {
         try {
           const freshData = await fetcher();
@@ -272,6 +339,8 @@ export async function fetchWithSWR<T>(
           });
         } catch (err) {
           options?.onRevalidateError?.(err);
+        } finally {
+          endSwrActivity();
         }
       })();
 
@@ -286,15 +355,20 @@ export async function fetchWithSWR<T>(
     }
   }
 
-  const data = await fetcher();
-  const entry = setCached(key, data, ttlMs);
-  return {
-    data,
-    updatedAt: entry.updatedAt,
-    fromCache: false,
-    isStale: false,
-    isRevalidating: false,
-  };
+  beginSwrActivity();
+  try {
+    const data = await fetcher();
+    const entry = setCached(key, data, ttlMs);
+    return {
+      data,
+      updatedAt: entry.updatedAt,
+      fromCache: false,
+      isStale: false,
+      isRevalidating: false,
+    };
+  } finally {
+    endSwrActivity();
+  }
 }
 
 export async function fetchWithCache<T>(

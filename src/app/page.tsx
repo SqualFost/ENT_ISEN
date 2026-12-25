@@ -473,6 +473,9 @@ export default function DashboardPage() {
             bgPromises.push(res.value.revalidationPromise);
           }
         }
+        if (!cancelled && bgPromises.length > 0) {
+          setIsRevalidating(true);
+        }
 
         const rejected = coreResults
           .filter((r): r is PromiseRejectedResult => r.status === "rejected")
@@ -533,11 +536,17 @@ export default function DashboardPage() {
                   ),
                 { onRevalidateError: onBgError }
               );
-              if (!cancelled && nextRes.data.length > 0) {
-                setFetchedData((prev) => ({
-                  ...(prev ?? emptyData),
-                  agenda: [...resolvedAgenda, ...nextRes.data],
-                }));
+              if (!cancelled) {
+                if (nextRes.data.length > 0) {
+                  setFetchedData((prev) => ({
+                    ...(prev ?? emptyData),
+                    agenda: [...resolvedAgenda, ...nextRes.data],
+                  }));
+                }
+                if (nextRes.isRevalidating && nextRes.revalidationPromise) {
+                  bgPromises.push(nextRes.revalidationPromise);
+                  setIsRevalidating(true);
+                }
               }
             } catch {
               // Non-fatal lookahead failure
@@ -658,7 +667,7 @@ export default function DashboardPage() {
   }, [groupedByDay, selectedEventId]);
 
   return (
-    <AppShell title="Accueil" isRefreshing={isRevalidating}>
+    <AppShell title="Accueil" isRefreshing={isFetching || isRevalidating}>
       <DashboardContent
         data={data}
         isFetching={isFetching && !fetchedData && !isDemo}

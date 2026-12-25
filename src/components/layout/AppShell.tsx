@@ -36,7 +36,9 @@ import {
   fetchWithSWR,
   getCacheKey,
   getCachedEntry,
+  getLatestCacheTimestamp,
   isenApi,
+  useActiveSwrCount,
   useCacheVersion,
 } from "@/lib/isen-api";
 import { DEMO_NOTATIONS, DEMO_PERSONAL_INFORMATIONS } from "@/lib/demo-data";
@@ -137,8 +139,12 @@ const DESKTOP_NAV_ITEMS: NavItem[] = [
   { href: "/profil", label: "Profil", icon: User },
 ];
 
-function formatRelativeSync(timestamps: Record<string, number>): string {
+function formatRelativeSync(
+  timestamps: Record<string, number>,
+  latestCacheTs: number
+): string {
   const vals = Object.values(timestamps).filter((n) => n > 0);
+  if (latestCacheTs > 0) vals.push(latestCacheTs);
   if (vals.length === 0) return "Synchroniser";
   const latest = Math.max(...vals);
   const diffMin = Math.max(0, Math.floor((Date.now() - latest) / 60_000));
@@ -168,6 +174,7 @@ export function AppShell({
   } = useAuth();
   const savedCursus = useSavedCursus();
   const cacheVersion = useCacheVersion();
+  const activeSwrCount = useActiveSwrCount();
   const [fetchedPhoto, setFetchedPhoto] = useState<string | null>(null);
   const [suggestionState, setSuggestionState] = useState<{
     open: boolean;
@@ -210,7 +217,7 @@ export function AppShell({
   const effectiveIsDemo = isDemo ?? authIsDemo;
   const effectiveOnRefresh =
     onRefresh ?? (isAuthenticated ? refreshAll : undefined);
-  const spinning = isRefreshing || localRefreshing;
+  const spinning = isRefreshing || localRefreshing || activeSwrCount > 0;
 
   const triggerRefresh = useCallback(async () => {
     if (!effectiveOnRefresh || spinning) return;
@@ -334,10 +341,12 @@ export function AppShell({
     return fetchedPhoto;
   }, [effectiveIsDemo, fetchedPhoto, cacheVersion, lastUpdated.personalInfo]);
 
-  const lastSyncLabel = useMemo(
-    () => formatRelativeSync(lastUpdated),
-    [lastUpdated]
-  );
+  const lastSyncLabel = useMemo(() => {
+    void cacheVersion;
+    if (spinning) return "Synchronisation…";
+    const latestCacheTs = effectiveIsDemo ? 0 : getLatestCacheTimestamp();
+    return formatRelativeSync(lastUpdated, latestCacheTs);
+  }, [spinning, lastUpdated, cacheVersion, effectiveIsDemo]);
 
   const shellCtx = useMemo<ShellContextValue>(
     () => ({

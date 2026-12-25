@@ -7,10 +7,12 @@ import {
   clearAllCache,
   fetchWithCache,
   fetchWithSWR,
+  getActiveSwrCount,
   getCacheKey,
   getCached,
   getCachedEntry,
   getIsenApiBaseUrl,
+  getLatestCacheTimestamp,
   hasDataChanged,
   invalidateCache,
   isEventDetailsEmpty,
@@ -18,6 +20,7 @@ import {
   resetRequestQueueForTests,
   resetRevalidationTracker,
   setCached,
+  subscribeSwrActivity,
 } from "@/lib/isen-api";
 
 function createMockStorage(): Storage {
@@ -685,6 +688,58 @@ describe("isenApi", () => {
       expect(getCachedEntry<Array<{ note: string }>>(key)?.data).toEqual([
         { note: "15" },
       ]);
+    });
+
+    it("tracks in-flight SWR fetches and background revalidations via getActiveSwrCount and getLatestCacheTimestamp", async () => {
+      const nowSpy = vi.spyOn(Date, "now");
+      nowSpy.mockReturnValue(10_000);
+      expect(getActiveSwrCount()).toBe(0);
+      expect(getLatestCacheTimestamp()).toBe(0);
+
+      const seenCounts: number[] = [];
+      const unsubscribe = subscribeSwrActivity(() => {
+        seenCounts.push(getActiveSwrCount());
+      });
+
+      try {
+        const key = getCacheKey("activity_test");
+        let resolveFirst!: (val: string) => void;
+        const firstPromise = fetchWithSWR(
+          key,
+          60_000,
+          () =>
+            new Promise<string>((resolve) => {
+              resolveFirst = resolve;
+            })
+        );
+
+        expect(getActiveSwrCount()).toBe(1);
+        resolveFirst("v1");
+        await firstPromise;
+        expect(getActiveSwrCount()).toBe(0);
+        expect(getLatestCacheTimestamp()).toBe(10_000);
+
+        // Trigger stale background revalidation
+        nowSpy.mockReturnValue(100_000);
+        let resolveBg!: (val: string) => void;
+        const staleRes = await fetchWithSWR(
+          key,
+          60_000,
+          () =>
+            new Promise<string>((resolve) => {
+              resolveBg = resolve;
+            })
+        );
+        expect(staleRes.isRevalidating).toBe(true);
+        expect(getActiveSwrCount()).toBe(1);
+        resolveBg("v2");
+        await staleRes.revalidationPromise;
+        expect(getActiveSwrCount()).toBe(0);
+        expect(getLatestCacheTimestamp()).toBe(100_000);
+        expect(seenCounts).toEqual([1, 0, 1, 0]);
+      } finally {
+        unsubscribe();
+      }
     });
   });
 

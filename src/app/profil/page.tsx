@@ -322,7 +322,7 @@ export default function ProfilPage() {
   }, [isDemo, info?.firstName, info?.name, normalized]);
 
   return (
-    <AppShell title="Profil" isRefreshing={isRevalidating}>
+    <AppShell title="Profil" isRefreshing={isFetching || isRevalidating}>
       <div className="mx-auto max-w-[1040px] space-y-6">
         {/* Header */}
         <header className="px-1 md:px-0">
