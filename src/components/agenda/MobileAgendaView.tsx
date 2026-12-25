@@ -156,7 +156,7 @@ const DayTimelinePane = React.memo(function DayTimelinePane({
           style={{ top: `${nowInfo.mobileTopPx + 2}px` }}
           className="pointer-events-none absolute inset-x-0 z-20 flex h-4 items-center"
         >
-          <span className="tabular-nums w-[42px] bg-[var(--bg-surface)] text-right text-[12px] font-semibold text-[#E70021]">
+          <span className="tabular-nums w-[42px] bg-[var(--bg-page)] text-right text-[12px] font-semibold text-[#E70021]">
             {nowInfo.label}
           </span>
           <span className="ml-1 h-2 w-2 rounded-full bg-[#E70021]" />
@@ -440,7 +440,7 @@ export function MobileAgendaView({
       : "none";
 
   return (
-    <div className="flex min-h-[calc(100vh-80px)] flex-col overflow-x-hidden bg-[var(--bg-surface)]">
+    <div className="flex min-h-[calc(100vh-80px)] flex-col overflow-x-hidden bg-[var(--bg-page)]">
       {/* Top iOS Calendar Bar */}
       <div className="flex h-11 items-center justify-between px-4 pt-2">
         <div className="flex items-center gap-1">
@@ -534,7 +534,7 @@ export function MobileAgendaView({
                   isSelected
                     ? isToday
                       ? "bg-[#E70021] font-semibold text-white"
-                      : "bg-[var(--text-primary)] font-semibold text-[var(--bg-surface)]"
+                      : "bg-[var(--text-primary)] font-semibold text-[var(--bg-page)]"
                     : isToday
                       ? "font-semibold text-[var(--tint-text)]"
                       : "font-normal text-[var(--text-primary)]"
