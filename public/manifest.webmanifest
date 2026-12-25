@@ -6,8 +6,8 @@
   "lang": "fr",
   "start_url": "/",
   "display": "standalone",
-  "background_color": "#26264c",
-  "theme_color": "#26264c",
+  "background_color": "#F2F2F7",
+  "theme_color": "#F2F2F7",
   "orientation": "portrait-primary",
   "categories": ["education", "productivity"],
   "shortcuts": [

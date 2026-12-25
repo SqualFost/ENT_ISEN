@@ -40,6 +40,7 @@ Ce fichier décrit les conventions, l'architecture et les invariants à respecte
 - **Contenu & marque** : le site vise exclusivement le **Campus de Toulon** (ne pas mentionner Marseille ni Nîmes). Projet maintenu par **SqualFost** et **Nitrozer** (frontend).
 - **Police & nombres** : pile système Apple SF Pro / Segoe UI / Roboto (ne pas réintroduire `next/font/google`, qui casse les builds hors-ligne). Utiliser `tabular-nums` pour les notes, horaires, ECTS et durées.
 - **Images (`public/images/`)** : `next.config.ts` utilise `images: { unoptimized: true }` pour éviter le quota Vercel Image Optimization. Toute nouvelle image doit être **pré-optimisée en `.webp`** (via `sharp`, déjà installé) aux bonnes dimensions @2x/@3x, avec `width` et `height` explicites (ou `fill` + `fetchPriority="high"` pour les images LCP).
+- **Politique de support navigateurs** : socle **Baseline Widely Available**, avec amélioration progressive sans casser les navigateurs plus anciens ni iOS Safari (`closedby`, `overscroll-behavior` sur conteneurs non-scrollables avec repli `touchmove` non-passif iOS, `::details-content`, `field-sizing`, `hidden="until-found"`).
 
 ## 4. Contrats d'accessibilité & tests E2E (`e2e/`)
 

@@ -158,6 +158,7 @@ interface RequestOptions {
   expectText?: boolean;
   responseMode?: "json" | "text" | "photoDataUri";
   normalizeNullArray?: boolean;
+  priority?: RequestPriority;
 }
 
 const inFlightRequests = new Map<string, Promise<unknown>>();
@@ -196,6 +197,7 @@ async function executeRequest<T>(
     expectText = false,
     responseMode,
     normalizeNullArray = false,
+    priority,
   } = options;
 
   const mode = responseMode ?? (expectText ? "text" : "json");
@@ -222,12 +224,16 @@ async function executeRequest<T>(
 
   let res: Response;
   try {
-    res = await fetch(`${getIsenApiBaseUrl()}${path}`, {
+    const fetchInit: RequestInit = {
       method,
       headers,
       body: body !== undefined ? JSON.stringify(body) : undefined,
       signal,
-    });
+    };
+    if (priority !== undefined) {
+      fetchInit.priority = priority;
+    }
+    res = await fetch(`${getIsenApiBaseUrl()}${path}`, fetchInit);
   } catch (err) {
     if (isTimeoutOrAbortError(err)) {
       throw new IsenApiError(
@@ -396,7 +402,8 @@ export const isenApi = {
     token: string,
     startMs: number | string,
     endMs: number | string,
-    forceRefresh = false
+    forceRefresh = false,
+    priority?: RequestPriority
   ): Promise<ScheduleEvent[]> {
     const params = new URLSearchParams({
       start: String(startMs),
@@ -408,6 +415,7 @@ export const isenApi = {
     return request<ScheduleEvent[]>(`/agenda?${params.toString()}`, {
       token,
       normalizeNullArray: true,
+      priority,
     });
   },
 
@@ -444,40 +452,54 @@ export const isenApi = {
     );
   },
 
-  getNotations(token: string, forceRefresh = false): Promise<Notation[]> {
+  getNotations(
+    token: string,
+    forceRefresh = false,
+    priority?: RequestPriority
+  ): Promise<Notation[]> {
     const suffix = forceRefresh ? "?refresh=true" : "";
     return request<Notation[]>(`/notations${suffix}`, {
       token,
       normalizeNullArray: true,
+      priority,
     });
   },
 
   getClassNotations(
     token: string,
-    forceRefresh = false
+    forceRefresh = false,
+    priority?: RequestPriority
   ): Promise<ClassNotation[]> {
     const suffix = forceRefresh ? "?refresh=true" : "";
     return request<ClassNotation[]>(`/notations/class${suffix}`, {
       token,
       normalizeNullArray: true,
+      priority,
     });
   },
 
-  getAbsences(token: string, forceRefresh = false): Promise<Absence[]> {
+  getAbsences(
+    token: string,
+    forceRefresh = false,
+    priority?: RequestPriority
+  ): Promise<Absence[]> {
     const suffix = forceRefresh ? "?refresh=true" : "";
     return request<Absence[]>(`/absences${suffix}`, {
       token,
       normalizeNullArray: true,
+      priority,
     });
   },
 
   getPersonalInformations(
     token: string,
-    forceRefresh = false
+    forceRefresh = false,
+    priority?: RequestPriority
   ): Promise<PersonalInformations> {
     const suffix = forceRefresh ? "?refresh=true" : "";
     return request<PersonalInformations>(`/personal-informations${suffix}`, {
       token,
+      priority,
     });
   },
 

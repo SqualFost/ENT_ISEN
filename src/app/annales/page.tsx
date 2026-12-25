@@ -69,13 +69,13 @@ export default function AnnalesPage() {
     const notationsKey = getCacheKey("notations");
     if (!savedCursus && !getCachedEntry<Notation[]>(notationsKey)) {
       void fetchWithSWR(notationsKey, CACHE_TTL.NOTATIONS, () =>
-        isenApi.getNotations(token)
+        isenApi.getNotations(token, false, "low")
       ).catch(() => {});
     }
     const infoKey = getCacheKey("personal_info");
     if (!getCachedEntry<PersonalInformations>(infoKey)) {
       void fetchWithSWR(infoKey, CACHE_TTL.PERSONAL_INFO, () =>
-        isenApi.getPersonalInformations(token)
+        isenApi.getPersonalInformations(token, false, "low")
       ).catch(() => {});
     }
   }, [isAuthenticated, isDemo, token, savedCursus]);
@@ -218,12 +218,7 @@ export default function AnnalesPage() {
 
   // Group filtered annales by subject for clean scanning
   const groupedBySubject = useMemo(() => {
-    const map = new Map<string, AnnaleItem[]>();
-    for (const item of filteredItems) {
-      const list = map.get(item.subject) ?? [];
-      list.push(item);
-      map.set(item.subject, list);
-    }
+    const map = Map.groupBy(filteredItems, (item) => item.subject);
     return Array.from(map.entries()).sort(([a], [b]) =>
       a.localeCompare(b, "fr")
     );
@@ -306,9 +301,9 @@ export default function AnnalesPage() {
         )}
 
         {/* Search & Filters */}
-        <section
-          aria-label="Filtres des annales"
-          className="space-y-3 rounded-[14px] bg-[var(--bg-surface)] p-3.5 md:border md:border-[var(--border-desktop)] md:p-4"
+        <search
+          aria-label="Filtrer les annales"
+          className="block space-y-3 rounded-[14px] bg-[var(--bg-surface)] p-3.5 md:border md:border-[var(--border-desktop)] md:p-4"
         >
           <div className="flex flex-col gap-2.5 sm:flex-row sm:items-center">
             <div className="relative flex-1">
@@ -395,7 +390,7 @@ export default function AnnalesPage() {
               </button>
             )}
           </div>
-        </section>
+        </search>
 
         {/* Error state */}
         {fetchError && (

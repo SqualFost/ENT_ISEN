@@ -493,7 +493,13 @@ export default function DashboardPage() {
                 nextKey,
                 CACHE_TTL.AGENDA,
                 () =>
-                  isenApi.getAgenda(token, nextWeek.startMs, nextWeek.endMs),
+                  isenApi.getAgenda(
+                    token,
+                    nextWeek.startMs,
+                    nextWeek.endMs,
+                    false,
+                    "low"
+                  ),
                 { onRevalidateError: onBgError }
               );
               if (!cancelled && nextRes.data.length > 0) {

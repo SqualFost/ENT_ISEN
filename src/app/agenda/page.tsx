@@ -492,7 +492,13 @@ export default function AgendaPage() {
       if (selectedDayIndex <= 1 && !cachedPrev) {
         try {
           const res = await fetchWithSWR(prevKey, CACHE_TTL.AGENDA, () =>
-            isenApi.getAgenda(token, prevWeekBounds.startMs, prevWeekBounds.endMs)
+            isenApi.getAgenda(
+              token,
+              prevWeekBounds.startMs,
+              prevWeekBounds.endMs,
+              false,
+              "low"
+            )
           );
           if (!cancelled) setFetchedPrevWeek(res.data);
         } catch {
@@ -502,7 +508,13 @@ export default function AgendaPage() {
       if (selectedDayIndex >= 5 && !cachedNext) {
         try {
           const res = await fetchWithSWR(nextKey, CACHE_TTL.AGENDA, () =>
-            isenApi.getAgenda(token, nextWeekBounds.startMs, nextWeekBounds.endMs)
+            isenApi.getAgenda(
+              token,
+              nextWeekBounds.startMs,
+              nextWeekBounds.endMs,
+              false,
+              "low"
+            )
           );
           if (!cancelled) setFetchedNextWeek(res.data);
         } catch {

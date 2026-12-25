@@ -184,6 +184,23 @@ async function fileToNormalizedJpeg(file: File): Promise<PdfImageInput> {
 }
 
 /**
+ * Yields control to the main thread between heavy image conversions
+ * so multi-photo PDF encoding does not block user input (>50ms long tasks).
+ */
+async function yieldToMain(): Promise<void> {
+  const sched = (
+    globalThis as typeof globalThis & {
+      scheduler?: { yield?: () => Promise<void> };
+    }
+  ).scheduler;
+  if (typeof sched?.yield === "function") {
+    await sched.yield();
+    return;
+  }
+  await new Promise<void>((resolve) => setTimeout(resolve, 0));
+}
+
+/**
  * Browser helper: converts an ordered list of image Files into a single PDF File.
  */
 export async function mergeImagesToPdfFile(
@@ -191,8 +208,11 @@ export async function mergeImagesToPdfFile(
   outputBaseName = "annale"
 ): Promise<File> {
   const normalized: PdfImageInput[] = [];
-  for (const file of imageFiles) {
-    normalized.push(await fileToNormalizedJpeg(file));
+  for (let i = 0; i < imageFiles.length; i++) {
+    if (i > 0) {
+      await yieldToMain();
+    }
+    normalized.push(await fileToNormalizedJpeg(imageFiles[i]));
   }
   const pdfBytes = buildPdfFromJpegs(normalized);
   const safeBase = outputBaseName
