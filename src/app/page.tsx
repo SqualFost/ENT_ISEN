@@ -353,23 +353,16 @@ export default function DashboardPage() {
       };
 
       try {
-        const results = await Promise.allSettled([
-          fetchWithSWR(
-            personalKey,
-            CACHE_TTL.PERSONAL_INFO,
-            () => isenApi.getPersonalInformations(token),
-            {
-              onRevalidate: ({ data, changed }) => {
-                if (!cancelled && changed) {
-                  setFetchedData((prev) => ({
-                    ...(prev ?? emptyData),
-                    personalInfo: data,
-                  }));
-                }
-              },
-              onRevalidateError: onBgError,
-            }
-          ),
+        // Priority order for the serialized per-token WebAurion queue:
+        // 1. Agenda (1.7s) -> Hero card & today's classes
+        // 2. Notations (1.8s) -> Moyenne & ECTS
+        // 3. Class notations (0.5s) -> Promo averages
+        // 4. Absences (0.6s) -> Absence stats
+        // 5. Weekend lookahead (0.8s, only if no remaining course this week)
+        // 6. Personal informations (8.9s, low priority) -> First name & photo
+        // Each resource updates React state immediately upon resolution so the
+        // dashboard renders progressively instead of blocking behind personal_info.
+        const coreResults = await Promise.allSettled([
           fetchWithSWR(
             agendaKey,
             CACHE_TTL.AGENDA,
@@ -385,7 +378,16 @@ export default function DashboardPage() {
               },
               onRevalidateError: onBgError,
             }
-          ),
+          ).then((res) => {
+            if (!cancelled) {
+              setFetchedData((prev) => ({
+                ...(prev ?? emptyData),
+                agenda: res.data,
+              }));
+              setIsFetching(false);
+            }
+            return res;
+          }),
           fetchWithSWR(
             notationsKey,
             CACHE_TTL.NOTATIONS,
@@ -401,7 +403,15 @@ export default function DashboardPage() {
               },
               onRevalidateError: onBgError,
             }
-          ),
+          ).then((res) => {
+            if (!cancelled) {
+              setFetchedData((prev) => ({
+                ...(prev ?? emptyData),
+                notations: res.data,
+              }));
+            }
+            return res;
+          }),
           fetchWithSWR(
             classKey,
             CACHE_TTL.CLASS_NOTATIONS,
@@ -417,7 +427,15 @@ export default function DashboardPage() {
               },
               onRevalidateError: onBgError,
             }
-          ),
+          ).then((res) => {
+            if (!cancelled) {
+              setFetchedData((prev) => ({
+                ...(prev ?? emptyData),
+                classNotations: res.data,
+              }));
+            }
+            return res;
+          }),
           fetchWithSWR(
             absencesKey,
             CACHE_TTL.ABSENCES,
@@ -433,13 +451,20 @@ export default function DashboardPage() {
               },
               onRevalidateError: onBgError,
             }
-          ),
+          ).then((res) => {
+            if (!cancelled) {
+              setFetchedData((prev) => ({
+                ...(prev ?? emptyData),
+                absences: res.data,
+              }));
+            }
+            return res;
+          }),
         ]);
 
-        const [personalRes, agendaRes, notationsRes, classRes, absencesRes] =
-          results;
+        const [agendaRes] = coreResults;
 
-        for (const res of results) {
+        for (const res of coreResults) {
           if (
             res.status === "fulfilled" &&
             res.value.isRevalidating &&
@@ -449,11 +474,11 @@ export default function DashboardPage() {
           }
         }
 
-        const rejected = results
+        const rejected = coreResults
           .filter((r): r is PromiseRejectedResult => r.status === "rejected")
           .map((r) => r.reason);
 
-        const anyFulfilled = results.some((r) => r.status === "fulfilled");
+        const anyFulfilled = coreResults.some((r) => r.status === "fulfilled");
         const hasUnauthorized = rejected.some(
           (err) =>
             err instanceof IsenApiError &&
@@ -476,13 +501,19 @@ export default function DashboardPage() {
         }
 
         if (!cancelled) {
-          let resolvedAgenda: ScheduleEvent[] =
+          if (rejected.length > 0 && !hasAnyCache) {
+            setError(
+              "Certaines données WebAurion n'ont pas pu être récupérées (délai dépassé ou erreur temporaire)."
+            );
+          }
+
+          const resolvedAgenda: ScheduleEvent[] =
             agendaRes.status === "fulfilled"
               ? agendaRes.value.data
               : (cachedAgenda?.data ?? []);
 
           // Weekend / end-of-week lookahead: if no upcoming course remains in the ending week,
-          // silently merge next week's schedule so Sunday/Friday evening shows Monday's classes.
+          // silently merge next week's schedule before fetching personal_info.
           if (getCurrentOrNextCourse(resolvedAgenda).status === "none") {
             const nextWeek = getWeekBounds(addDays(new Date(), 7));
             const nextKey = getCacheKey(
@@ -503,38 +534,52 @@ export default function DashboardPage() {
                 { onRevalidateError: onBgError }
               );
               if (!cancelled && nextRes.data.length > 0) {
-                resolvedAgenda = [...resolvedAgenda, ...nextRes.data];
+                setFetchedData((prev) => ({
+                  ...(prev ?? emptyData),
+                  agenda: [...resolvedAgenda, ...nextRes.data],
+                }));
               }
             } catch {
               // Non-fatal lookahead failure
             }
           }
 
-          setFetchedData((prev) => ({
-            personalInfo:
-              personalRes.status === "fulfilled"
-                ? personalRes.value.data
-                : (prev?.personalInfo ?? null),
-            agenda: resolvedAgenda,
-            notations:
-              notationsRes.status === "fulfilled"
-                ? notationsRes.value.data
-                : (prev?.notations ?? []),
-            classNotations:
-              classRes.status === "fulfilled"
-                ? classRes.value.data
-                : (prev?.classNotations ?? []),
-            absences:
-              absencesRes.status === "fulfilled"
-                ? absencesRes.value.data
-                : (prev?.absences ?? []),
-          }));
-          if (rejected.length > 0 && !hasAnyCache) {
-            setError(
-              "Certaines données WebAurion n'ont pas pu être récupérées (délai dépassé ou erreur temporaire)."
+          // Load personal_info last (slowest WebAurion scrape: profile + complement + photo)
+          try {
+            const personalRes = await fetchWithSWR(
+              personalKey,
+              CACHE_TTL.PERSONAL_INFO,
+              () => isenApi.getPersonalInformations(token, false, "low"),
+              {
+                onRevalidate: ({ data, changed }) => {
+                  if (!cancelled && changed) {
+                    setFetchedData((prev) => ({
+                      ...(prev ?? emptyData),
+                      personalInfo: data,
+                    }));
+                  }
+                },
+                onRevalidateError: onBgError,
+              }
             );
+            if (!cancelled) {
+              setFetchedData((prev) => ({
+                ...(prev ?? emptyData),
+                personalInfo: personalRes.data,
+              }));
+              if (
+                personalRes.isRevalidating &&
+                personalRes.revalidationPromise
+              ) {
+                bgPromises.push(personalRes.revalidationPromise);
+              }
+            }
+          } catch (err) {
+            if (handleAuthError(err)) return;
+            // Non-fatal: dashboard stays fully usable without firstName/photo
           }
-          if (bgPromises.length > 0) {
+
+          if (!cancelled && bgPromises.length > 0) {
             setIsRevalidating(true);
             void Promise.allSettled(bgPromises).finally(() => {
               if (!cancelled) {

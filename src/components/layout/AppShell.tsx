@@ -269,7 +269,6 @@ export function AppShell({
     if (isLoading || !isAuthenticated || effectiveIsDemo || !token) return;
 
     let cancelled = false;
-    let timerId: number | null = null;
 
     const loadPhoto = async () => {
       const cachedInfo = getCachedEntry<PersonalInformations>(
@@ -286,20 +285,10 @@ export function AppShell({
         setFetchedPhoto(cachedPhoto.data);
       }
 
-      // On / or /profil, personal_info is already being fetched and includes `photo`;
-      // wait briefly so we don't fire a duplicate TeacherPage scrape or duplicate 200 KB in localStorage.
+      // On / or /profil, personal_info is already fetched by the page (last in queue on /)
+      // and includes `photo`; skip standalone photo fetch to avoid blocking or duplicating scrapes.
       if (pathname === "/" || pathname === "/profil") {
-        await new Promise<void>((resolve) => {
-          timerId = window.setTimeout(resolve, 900);
-        });
-        if (cancelled) return;
-        const freshInfo = getCachedEntry<PersonalInformations>(
-          getCacheKey("personal_info")
-        )?.data;
-        if (freshInfo) {
-          setFetchedPhoto(freshInfo.photo ?? null);
-          return;
-        }
+        return;
       }
 
       try {
@@ -324,7 +313,6 @@ export function AppShell({
     void loadPhoto();
     return () => {
       cancelled = true;
-      if (timerId !== null) window.clearTimeout(timerId);
     };
   }, [
     isLoading,
