@@ -51,6 +51,57 @@
   --isen-sky-soft: #e1eff7;
 }
 
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) {
+    --bg-page: #000000;
+    --bg-desktop: #0c0c0e;
+    --bg-sidebar: #141416;
+    --bg-surface: #1c1c1e;
+    --bg-elevated: #1c1c1e;
+    --bg-fill: #2c2c2e;
+    --bg-fill-strong: #3a3a3c;
+    --bg-nav-active: #2c2c2e;
+    --bg-nav-bar: rgba(22, 22, 24, 0.94);
+
+    --border-subtle: #38383a;
+    --border-desktop: #2c2c2e;
+    --border-row: #242426;
+    --border-strong: #48484a;
+
+    --text-primary: #ffffff;
+    --text-nav: #d1d1d6;
+    --text-secondary: #98989f;
+    --text-muted: #98989f;
+    --text-tertiary: #636366;
+
+    --tint: #e70021;
+    --tint-hover: #ff1e3a;
+    --tint-text: #ff6b7a;
+    --tint-soft: #3d0f16;
+    --live-dot: #ff3347;
+
+    --status-success: #30d158;
+    --status-success-fill: #30d158;
+    --status-success-soft: #11331b;
+    --status-warning: #ff9f0a;
+    --status-warning-fill: #ff9f0a;
+    --status-warning-soft: #3a2808;
+    --status-danger: #ff6b7a;
+    --status-danger-soft: #3d0f16;
+    --status-info: #5ab4e5;
+
+    /* Legacy alias vars */
+    --isen-navy: #ffffff;
+    --isen-navy-heritage: #1c1c1e;
+    --isen-red: #e70021;
+    --isen-red-hover: #ff1e3a;
+    --isen-red-soft: #3d0f16;
+    --isen-sky: #5ab4e5;
+    --isen-sky-light: #a9d8f2;
+    --isen-sky-soft: #122d3d;
+  }
+}
+
 .dark {
   /* v5 ENT ISEN Dark Palette (OLED True Black + Apple Dark Elevation) */
   --bg-page: #000000;
@@ -172,8 +223,74 @@ body {
 }
 
 :focus-visible {
-  outline: 2px solid #e70021;
+  outline: 2px solid var(--tint);
   outline-offset: 2px;
+}
+
+.visually-hidden:where(:not(:focus-within, :active)) {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  padding: 0;
+  margin: -1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+  border: 0;
+}
+
+details.faq-item {
+  interpolate-size: allow-keywords;
+}
+
+@supports (interpolate-size: allow-keywords) {
+  @media (prefers-reduced-motion: no-preference) {
+    details.faq-item::details-content {
+      contain: layout;
+      overflow: hidden;
+      block-size: 0;
+      opacity: 0;
+      transition:
+        block-size 0.26s cubic-bezier(0.22, 1, 0.36, 1),
+        opacity 0.2s ease,
+        content-visibility 0.26s allow-discrete;
+      transition-behavior: allow-discrete;
+    }
+
+    details.faq-item[open]::details-content {
+      block-size: auto;
+      opacity: 1;
+    }
+  }
+}
+
+.ects-progress {
+  -webkit-appearance: none;
+  -moz-appearance: none;
+  appearance: none;
+  display: block;
+  width: 100%;
+  height: 0.5rem;
+  border: 0;
+  border-radius: 9999px;
+  background-color: var(--bg-fill);
+  overflow: hidden;
+}
+
+.ects-progress::-webkit-progress-bar {
+  background-color: var(--bg-fill);
+  border-radius: 9999px;
+}
+
+.ects-progress::-webkit-progress-value {
+  background-color: var(--text-primary);
+  border-radius: 9999px;
+  transition: inline-size 0.3s ease;
+}
+
+.ects-progress::-moz-progress-bar {
+  background-color: var(--text-primary);
+  border-radius: 9999px;
 }
 
 @keyframes livepulse {
@@ -186,36 +303,6 @@ body {
   100% {
     opacity: 1;
   }
-}
-
-.animate-live {
-  animation: livepulse 1.6s ease-in-out infinite;
-}
-
-@keyframes sheetin {
-  from {
-    transform: translateY(100%);
-  }
-  to {
-    transform: translateY(0);
-  }
-}
-
-.animate-sheet {
-  animation: sheetin 0.34s cubic-bezier(0.32, 0.72, 0, 1);
-}
-
-@keyframes fadein {
-  from {
-    opacity: 0;
-  }
-  to {
-    opacity: 1;
-  }
-}
-
-.animate-overlay {
-  animation: fadein 0.2s ease-out;
 }
 
 @keyframes slideFromRight {
@@ -240,12 +327,18 @@ body {
   }
 }
 
-.animate-slide-from-right {
-  animation: slideFromRight 0.22s cubic-bezier(0.22, 1, 0.36, 1);
-}
+@media (prefers-reduced-motion: no-preference) {
+  .animate-live {
+    animation: livepulse 1.6s ease-in-out infinite;
+  }
 
-.animate-slide-from-left {
-  animation: slideFromLeft 0.22s cubic-bezier(0.22, 1, 0.36, 1);
+  .animate-slide-from-right {
+    animation: slideFromRight 0.22s cubic-bezier(0.22, 1, 0.36, 1);
+  }
+
+  .animate-slide-from-left {
+    animation: slideFromLeft 0.22s cubic-bezier(0.22, 1, 0.36, 1);
+  }
 }
 
 .cv-auto-item {
@@ -253,12 +346,25 @@ body {
   contain-intrinsic-size: auto none auto 96px;
 }
 
-@media (prefers-reduced-motion: reduce) {
-  *,
-  *::before,
-  *::after {
-    animation-duration: 0.001ms !important;
-    animation-iteration-count: 1 !important;
-    transition-duration: 0.001ms !important;
+@media (forced-colors: active) {
+  :focus-visible {
+    outline-color: Highlight;
+  }
+
+  .ects-progress {
+    border: 1px solid CanvasText;
+    forced-color-adjust: auto;
+  }
+
+  .ects-progress::-webkit-progress-value {
+    background-color: Highlight;
+  }
+
+  .ects-progress::-moz-progress-bar {
+    background-color: Highlight;
+  }
+
+  .surface-card {
+    border-color: CanvasText;
   }
 }

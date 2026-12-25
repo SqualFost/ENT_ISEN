@@ -170,8 +170,8 @@ export function EctsSegmentedBar({
   surface?: "default" | "brand";
   className?: string;
 }) {
-  const pct =
-    totalEcts > 0 ? Math.max(0, Math.min(100, (ects / totalEcts) * 100)) : 0;
+  const max = Math.max(1, totalEcts);
+  const clampedValue = Math.max(0, Math.min(ects, max));
 
   return (
     <div className={className}>
@@ -181,16 +181,12 @@ export function EctsSegmentedBar({
           {ects} / {totalEcts}
         </span>
       </div>
-      <div
-        role="img"
+      <progress
+        value={clampedValue}
+        max={max}
         aria-label={`${ects} crédits validés sur ${totalEcts}`}
-        className="mt-2 h-2 w-full overflow-hidden rounded-full bg-[var(--bg-fill)]"
-      >
-        <div
-          className="h-full rounded-full bg-[var(--text-primary)] transition-all duration-300"
-          style={{ width: `${pct}%` }}
-        />
-      </div>
+        className="ects-progress mt-2"
+      />
     </div>
   );
 }

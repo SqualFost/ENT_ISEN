@@ -44,6 +44,13 @@ export function PublicPageLayout({
         }}
       />
 
+      <a
+        href="#main-content"
+        className="visually-hidden fixed left-4 top-4 z-[60] rounded-[8px] bg-[var(--tint)] px-4 py-2.5 text-[14px] font-semibold text-white shadow-lg"
+      >
+        Aller au contenu principal
+      </a>
+
       {/* Sticky Header */}
       <header className="sticky top-0 z-30 border-b border-[var(--border-desktop)] bg-[var(--bg-nav-bar)] backdrop-blur-md">
         <div className="mx-auto flex w-full max-w-[920px] flex-wrap items-center justify-between gap-x-3 gap-y-2 px-4 py-2.5 sm:flex-nowrap sm:px-6 sm:py-3">
@@ -94,7 +101,11 @@ export function PublicPageLayout({
       </header>
 
       {/* Main Content */}
-      <main className="mx-auto w-full max-w-[920px] flex-1 px-4 pt-6 pb-14 sm:px-6 sm:pt-8 sm:pb-20">
+      <main
+        id="main-content"
+        tabIndex={-1}
+        className="mx-auto w-full max-w-[920px] flex-1 px-4 pt-6 pb-14 sm:px-6 sm:pt-8 sm:pb-20"
+      >
         {/* Semantic Breadcrumbs */}
         <nav aria-label="Fil d'Ariane" className="mb-6">
           <ol className="flex flex-wrap items-center gap-1.5 text-[13px] text-[var(--text-secondary)]">

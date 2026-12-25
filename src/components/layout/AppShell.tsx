@@ -7,6 +7,7 @@ import React, {
   useEffect,
   useMemo,
   useState,
+  useSyncExternalStore,
 } from "react";
 import Link from "next/link";
 import dynamic from "next/dynamic";
@@ -95,7 +96,28 @@ export interface AppShellProps {
 interface NavItem {
   href: string;
   label: string;
-  icon: React.ComponentType<{ className?: string; strokeWidth?: number }>;
+  icon: React.ComponentType<{
+    className?: string;
+    strokeWidth?: number;
+    "aria-hidden"?: boolean | "true" | "false";
+  }>;
+}
+
+function subscribeOnlineStatus(callback: () => void) {
+  window.addEventListener("online", callback);
+  window.addEventListener("offline", callback);
+  return () => {
+    window.removeEventListener("online", callback);
+    window.removeEventListener("offline", callback);
+  };
+}
+
+function getOnlineSnapshot(): boolean {
+  return navigator.onLine;
+}
+
+function getOnlineServerSnapshot(): boolean {
+  return true;
 }
 
 const MOBILE_NAV_ITEMS: NavItem[] = [
@@ -159,8 +181,10 @@ export function AppShell({
   const [localRefreshing, setLocalRefreshing] = useState(false);
   const [refreshError, setRefreshError] = useState<string | null>(null);
   const [searchOpen, setSearchOpen] = useState(false);
-  const [isOnline, setIsOnline] = useState<boolean>(() =>
-    typeof navigator !== "undefined" ? navigator.onLine : true
+  const isOnline = useSyncExternalStore(
+    subscribeOnlineStatus,
+    getOnlineSnapshot,
+    getOnlineServerSnapshot
   );
 
   const isLoginRoute = pathname === "/login";
@@ -170,17 +194,6 @@ export function AppShell({
       router.replace("/login");
     }
   }, [isLoginRoute, isLoading, isAuthenticated, router]);
-
-  useEffect(() => {
-    const onOnline = () => setIsOnline(true);
-    const onOffline = () => setIsOnline(false);
-    window.addEventListener("online", onOnline);
-    window.addEventListener("offline", onOffline);
-    return () => {
-      window.removeEventListener("online", onOnline);
-      window.removeEventListener("offline", onOffline);
-    };
-  }, []);
 
   useEffect(() => {
     if (isLoginRoute) return;
@@ -369,6 +382,12 @@ export function AppShell({
   return (
     <ShellContext.Provider value={shellCtx}>
       <div className="min-h-screen bg-[var(--bg-page)] text-[var(--text-primary)] md:bg-[var(--bg-desktop)]">
+        <a
+          href="#main-content"
+          className="visually-hidden fixed left-4 top-4 z-[60] rounded-[8px] bg-[var(--tint)] px-4 py-2.5 text-[14px] font-semibold text-white shadow-lg"
+        >
+          Aller au contenu principal
+        </a>
         {/* Desktop Sidebar (>= md) */}
         <aside
           aria-label="Navigation principale"
@@ -387,7 +406,10 @@ export function AppShell({
             aria-label="Rechercher dans l'ENT"
             className="flex h-8 w-full items-center gap-2 rounded-[8px] border border-[var(--border-desktop)] bg-[var(--bg-surface)] px-2.5 text-[13px] text-[var(--text-secondary)] transition-colors hover:border-[var(--border-strong)] hover:text-[var(--text-primary)] cursor-pointer"
           >
-            <Search className="h-[15px] w-[15px] shrink-0" />
+            <Search
+              className="h-[15px] w-[15px] shrink-0"
+              aria-hidden="true"
+            />
             <span>Rechercher</span>
             <kbd className="ml-auto rounded-[5px] border border-[var(--border-desktop)] px-1.5 py-[1px] font-sans text-[11px] text-[var(--text-secondary)]">
               ⌘K
@@ -417,6 +439,7 @@ export function AppShell({
                       isActive ? "text-[#E70021]" : "text-[var(--text-secondary)]"
                     }`}
                     strokeWidth={isActive ? 2.1 : 1.8}
+                    aria-hidden="true"
                   />
                   <span>{item.label}</span>
                 </Link>
@@ -434,6 +457,7 @@ export function AppShell({
               <MessageSquarePlus
                 className="h-[17px] w-[17px] shrink-0"
                 strokeWidth={1.8}
+                aria-hidden="true"
               />
               <span>Suggestions</span>
             </button>
@@ -460,12 +484,23 @@ export function AppShell({
             <button
               type="button"
               onClick={toggleTheme}
-              aria-label="Basculer le thème clair ou sombre"
               title="Changer de thème"
               className="flex h-8 w-8 shrink-0 items-center justify-center rounded-[8px] text-[var(--text-secondary)] transition-colors hover:bg-[var(--bg-nav-active)] hover:text-[var(--text-primary)] cursor-pointer"
             >
-              <Sun className="hidden h-[17px] w-[17px] dark:inline" />
-              <Moon className="inline h-[17px] w-[17px] dark:hidden" />
+              <Sun
+                className="hidden h-[17px] w-[17px] dark:inline"
+                aria-hidden="true"
+              />
+              <Moon
+                className="inline h-[17px] w-[17px] dark:hidden"
+                aria-hidden="true"
+              />
+              <span className="visually-hidden hidden dark:inline">
+                Passer en thème clair
+              </span>
+              <span className="visually-hidden inline dark:hidden">
+                Passer en thème sombre
+              </span>
             </button>
           </div>
           </div>
@@ -499,7 +534,7 @@ export function AppShell({
               className="flex items-center justify-between gap-3 border-b border-[var(--border-subtle)] bg-[var(--status-warning-soft)] px-4 py-2 text-[13px] text-[var(--status-warning)]"
             >
               <span className="flex items-center gap-2 font-medium">
-                <WifiOff className="h-4 w-4 shrink-0" />
+                <WifiOff className="h-4 w-4 shrink-0" aria-hidden="true" />
                 <span>
                   Hors ligne — Les cours et les notes affichés proviennent du
                   cache local.
@@ -515,7 +550,7 @@ export function AppShell({
               className="flex items-center justify-between gap-3 border-b border-[var(--border-subtle)] bg-[var(--status-warning-soft)] px-4 py-2 text-[13px] font-medium text-[var(--status-warning)]"
             >
               <span className="flex items-center gap-2">
-                <AlertCircle className="h-4 w-4 shrink-0" />
+                <AlertCircle className="h-4 w-4 shrink-0" aria-hidden="true" />
                 <span>{refreshError}</span>
               </span>
               <button
@@ -524,13 +559,15 @@ export function AppShell({
                 aria-label="Fermer l'alerte d'actualisation"
                 className="flex h-7 w-7 shrink-0 items-center justify-center rounded-lg hover:bg-black/5 dark:hover:bg-white/10 cursor-pointer"
               >
-                <X className="h-3.5 w-3.5" />
+                <X className="h-3.5 w-3.5" aria-hidden="true" />
               </button>
             </div>
           )}
 
           {/* Page Content */}
           <main
+            id="main-content"
+            tabIndex={-1}
             className={
               fullBleedDesktop
                 ? "flex-1 pb-[96px] md:pb-0"
@@ -573,6 +610,7 @@ export function AppShell({
                       isActive ? "text-[#E70021]" : "text-[var(--text-secondary)]"
                     }`}
                     strokeWidth={isActive ? 2.1 : 1.6}
+                    aria-hidden="true"
                   />
                   <span className="max-w-full truncate">{item.label}</span>
                 </Link>

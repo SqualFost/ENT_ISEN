@@ -6,18 +6,21 @@ export function EntMark({
   size = 30,
   className = "",
   muted = false,
+  decorative = false,
 }: {
   size?: number;
   className?: string;
   muted?: boolean;
+  decorative?: boolean;
 }) {
   return (
     <svg
       width={size}
       height={size}
       viewBox="0 0 48 48"
-      role="img"
-      aria-label="ENT ISEN"
+      role={decorative ? undefined : "img"}
+      aria-label={decorative ? undefined : "ENT ISEN"}
+      aria-hidden={decorative ? "true" : undefined}
       className={`block shrink-0 ${className}`}
     >
       <path
@@ -53,7 +56,7 @@ export function BrandLogo({
 
   return (
     <div className={`inline-flex items-center ${cfg.gap} ${className}`}>
-      <EntMark size={cfg.icon} />
+      <EntMark size={cfg.icon} decorative />
       <div className="flex flex-col gap-[2px] leading-none">
         <span
           className={`${cfg.title} font-bold tracking-[-0.03em] text-[var(--text-primary)]`}
