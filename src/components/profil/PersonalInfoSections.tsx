@@ -20,14 +20,14 @@ function BooleanBadge({
 }) {
   if (value === null) {
     return (
-      <span className="inline-flex items-center rounded-full bg-[var(--bg-fill)] px-2.5 py-0.5 text-[12px] font-medium text-[var(--text-secondary)]">
+      <span className="inline-flex items-center rounded-full bg-[var(--bg-fill)] px-2.5 py-0.5 text-xs font-medium text-[var(--text-secondary)]">
         Non transmis
       </span>
     );
   }
   return (
     <span
-      className={`inline-flex items-center rounded-full px-2.5 py-0.5 text-[12px] font-semibold ${
+      className={`inline-flex items-center rounded-full px-2.5 py-0.5 text-xs font-semibold ${
         value
           ? "bg-[var(--status-success-soft)] text-[var(--status-success)]"
           : "bg-[var(--status-danger-soft)] text-[var(--tint-text)]"
@@ -52,11 +52,11 @@ function KeyValueRow({
   const display = value && value.trim() ? value.trim() : "—";
   return (
     <div
-      className={`flex flex-col gap-0.5 px-4 py-3 text-[14px] sm:flex-row sm:items-baseline sm:justify-between sm:gap-4 ${
+      className={`flex flex-col gap-0.5 px-4 py-3 text-sm sm:flex-row sm:items-baseline sm:justify-between sm:gap-4 ${
         isFirst ? "" : "border-t border-[var(--border-subtle)]/70"
       }`}
     >
-      <dt className="shrink-0 text-[13px] text-[var(--text-secondary)] sm:w-[210px] sm:text-[14px]">
+      <dt className="shrink-0 text-[0.8125rem] text-[var(--text-secondary)] sm:w-[210px] sm:text-sm">
         {label}
       </dt>
       <dd
@@ -84,11 +84,11 @@ function MultiValueRow({
   const cleanValues = values.map((v) => v.trim()).filter(Boolean);
   return (
     <div
-      className={`flex flex-col gap-0.5 px-4 py-3 text-[14px] sm:flex-row sm:items-start sm:justify-between sm:gap-4 ${
+      className={`flex flex-col gap-0.5 px-4 py-3 text-sm sm:flex-row sm:items-start sm:justify-between sm:gap-4 ${
         isFirst ? "" : "border-t border-[var(--border-subtle)]/70"
       }`}
     >
-      <dt className="shrink-0 text-[13px] text-[var(--text-secondary)] sm:w-[210px] sm:text-[14px]">
+      <dt className="shrink-0 text-[0.8125rem] text-[var(--text-secondary)] sm:w-[210px] sm:text-sm">
         {label}
       </dt>
       <dd
@@ -115,7 +115,7 @@ function AddressListCard({
 }) {
   return (
     <div className="overflow-hidden rounded-[12px] bg-[var(--bg-surface)] md:border md:border-[var(--border-desktop)]">
-      <div className="border-b border-[var(--border-subtle)]/70 px-4 py-2.5 text-[13px] font-semibold text-[var(--text-secondary)] md:bg-[var(--bg-elevated)]">
+      <div className="border-b border-[var(--border-subtle)]/70 px-4 py-2.5 text-[0.8125rem] font-semibold text-[var(--text-secondary)] md:bg-[var(--bg-elevated)]">
         {title}
       </div>
       <dl>
@@ -148,7 +148,7 @@ export function GeneralInfoCards({
   return (
     <div className="space-y-4">
       <div className="overflow-hidden rounded-[12px] bg-[var(--bg-surface)] md:border md:border-[var(--border-desktop)]">
-        <div className="border-b border-[var(--border-subtle)]/70 px-4 py-2.5 text-[13px] font-semibold text-[var(--text-secondary)] md:bg-[var(--bg-elevated)]">
+        <div className="border-b border-[var(--border-subtle)]/70 px-4 py-2.5 text-[0.8125rem] font-semibold text-[var(--text-secondary)] md:bg-[var(--bg-elevated)]">
           Identité
         </div>
         <dl>
@@ -188,7 +188,7 @@ export function GeneralInfoCards({
       </div>
 
       <div className="overflow-hidden rounded-[12px] bg-[var(--bg-surface)] md:border md:border-[var(--border-desktop)]">
-        <div className="border-b border-[var(--border-subtle)]/70 px-4 py-2.5 text-[13px] font-semibold text-[var(--text-secondary)] md:bg-[var(--bg-elevated)]">
+        <div className="border-b border-[var(--border-subtle)]/70 px-4 py-2.5 text-[0.8125rem] font-semibold text-[var(--text-secondary)] md:bg-[var(--bg-elevated)]">
           Coordonnées
         </div>
         <dl>
@@ -250,7 +250,7 @@ export function ComplementInfoCards({
       {normalized.isComplementTruncatedByApi && (
         <div
           role="status"
-          className="flex items-start gap-2.5 rounded-[12px] bg-[var(--isen-sky-soft)] px-4 py-3 text-[13px] text-[var(--text-primary)]"
+          className="flex items-start gap-2.5 rounded-[12px] bg-[var(--isen-sky-soft)] px-4 py-3 text-[0.8125rem] text-[var(--text-primary)]"
         >
           <Info className="mt-0.5 h-4 w-4 shrink-0 text-[var(--isen-sky)]" />
           <span>
@@ -263,7 +263,7 @@ export function ComplementInfoCards({
 
       <div className="grid grid-cols-1 gap-4 lg:grid-cols-2">
         <div className="overflow-hidden rounded-[12px] bg-[var(--bg-surface)] md:border md:border-[var(--border-desktop)]">
-          <div className="border-b border-[var(--border-subtle)]/70 px-4 py-2.5 text-[13px] font-semibold text-[var(--text-secondary)] md:bg-[var(--bg-elevated)]">
+          <div className="border-b border-[var(--border-subtle)]/70 px-4 py-2.5 text-[0.8125rem] font-semibold text-[var(--text-secondary)] md:bg-[var(--bg-elevated)]">
             Baccalauréat
           </div>
           <dl>
@@ -322,7 +322,7 @@ export function ComplementInfoCards({
         </div>
 
         <div className="overflow-hidden rounded-[12px] bg-[var(--bg-surface)] md:border md:border-[var(--border-desktop)]">
-          <div className="border-b border-[var(--border-subtle)]/70 px-4 py-2.5 text-[13px] font-semibold text-[var(--text-secondary)] md:bg-[var(--bg-elevated)]">
+          <div className="border-b border-[var(--border-subtle)]/70 px-4 py-2.5 text-[0.8125rem] font-semibold text-[var(--text-secondary)] md:bg-[var(--bg-elevated)]">
             Dernier diplôme obtenu
           </div>
           <dl>
@@ -350,7 +350,7 @@ export function ComplementInfoCards({
         </div>
 
         <div className="overflow-hidden rounded-[12px] bg-[var(--bg-surface)] md:border md:border-[var(--border-desktop)]">
-          <div className="border-b border-[var(--border-subtle)]/70 px-4 py-2.5 text-[13px] font-semibold text-[var(--text-secondary)] md:bg-[var(--bg-elevated)]">
+          <div className="border-b border-[var(--border-subtle)]/70 px-4 py-2.5 text-[0.8125rem] font-semibold text-[var(--text-secondary)] md:bg-[var(--bg-elevated)]">
             Responsables légaux
           </div>
           <dl>
@@ -383,12 +383,12 @@ export function ComplementInfoCards({
         </div>
 
         <div className="overflow-hidden rounded-[12px] bg-[var(--bg-surface)] md:border md:border-[var(--border-desktop)]">
-          <div className="border-b border-[var(--border-subtle)]/70 px-4 py-2.5 text-[13px] font-semibold text-[var(--text-secondary)] md:bg-[var(--bg-elevated)]">
+          <div className="border-b border-[var(--border-subtle)]/70 px-4 py-2.5 text-[0.8125rem] font-semibold text-[var(--text-secondary)] md:bg-[var(--bg-elevated)]">
             Autorisations &amp; Chartes
           </div>
           <div className="divide-y divide-[var(--border-subtle)]/70">
-            <div className="flex items-center justify-between gap-3 px-4 py-3 text-[14px]">
-              <span className="text-[13px] text-[var(--text-secondary)]">
+            <div className="flex items-center justify-between gap-3 px-4 py-3 text-sm">
+              <span className="text-[0.8125rem] text-[var(--text-secondary)]">
                 Droit à l&apos;image (promotion de l&apos;école)
               </span>
               <BooleanBadge
@@ -397,14 +397,14 @@ export function ComplementInfoCards({
                 falseLabel="Refuse"
               />
             </div>
-            <div className="flex items-center justify-between gap-3 px-4 py-3 text-[14px]">
-              <span className="text-[13px] text-[var(--text-secondary)]">
+            <div className="flex items-center justify-between gap-3 px-4 py-3 text-sm">
+              <span className="text-[0.8125rem] text-[var(--text-secondary)]">
                 Règlement intérieur
               </span>
               <BooleanBadge value={normalized.authorizations.globalRules} />
             </div>
-            <div className="flex items-center justify-between gap-3 px-4 py-3 text-[14px]">
-              <span className="text-[13px] text-[var(--text-secondary)]">
+            <div className="flex items-center justify-between gap-3 px-4 py-3 text-sm">
+              <span className="text-[0.8125rem] text-[var(--text-secondary)]">
                 Charte vie étudiante
               </span>
               <BooleanBadge
@@ -463,7 +463,7 @@ export function ThemeSegmentedButtons({
                 : undefined
             }
             onClick={() => onSelect(opt.value)}
-            className={`relative z-10 flex h-8 items-center justify-center gap-1.5 rounded-[7px] px-2 text-[13px] transition-colors cursor-pointer ${
+            className={`relative z-10 flex min-h-8 items-center justify-center gap-1.5 rounded-[7px] px-2 py-1 text-[0.8125rem] transition-colors cursor-pointer ${
               active
                 ? "font-semibold text-[var(--text-primary)]"
                 : "font-medium text-[var(--text-primary)]/80 hover:text-[var(--text-primary)]"
@@ -483,15 +483,15 @@ export function ProfilSyncRow() {
   return (
     <div className="flex flex-wrap items-center justify-between gap-3 border-t border-[var(--border-subtle)]/70 px-4 py-3.5">
       <div className="min-w-0 flex-1">
-        <div className="text-[14px] font-medium text-[var(--text-primary)]">
+        <div className="text-sm font-medium text-[var(--text-primary)]">
           Sync WebAurion
         </div>
-        <div className="mt-0.5 text-[13px] text-[var(--text-secondary)]">
+        <div className="mt-0.5 text-[0.8125rem] text-[var(--text-secondary)]">
           {lastSyncLabel}
         </div>
       </div>
       <div className="flex items-center gap-3">
-        <span className="inline-flex items-center gap-1.5 text-[13px] font-medium text-[var(--status-success)]">
+        <span className="inline-flex items-center gap-1.5 text-[0.8125rem] font-medium text-[var(--status-success)]">
           <span className="h-[7px] w-[7px] rounded-full bg-[var(--status-success-fill)]" />
           OK
         </span>
@@ -499,7 +499,7 @@ export function ProfilSyncRow() {
           type="button"
           onClick={() => void triggerRefresh()}
           disabled={isRefreshing}
-          className="inline-flex h-[34px] items-center gap-1.5 rounded-[8px] border border-[var(--border-desktop)] bg-[var(--bg-surface)] px-3 text-[13px] font-medium text-[var(--text-primary)] hover:bg-[var(--bg-elevated)] disabled:opacity-50 cursor-pointer"
+          className="inline-flex min-h-[34px] items-center gap-1.5 rounded-[8px] border border-[var(--border-desktop)] bg-[var(--bg-surface)] px-3 py-1 text-[0.8125rem] font-medium text-[var(--text-primary)] hover:bg-[var(--bg-elevated)] disabled:opacity-50 cursor-pointer"
         >
           <RefreshCw
             className={`h-3.5 w-3.5 ${isRefreshing ? "animate-spin" : ""}`}

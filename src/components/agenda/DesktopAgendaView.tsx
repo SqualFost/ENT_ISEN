@@ -171,7 +171,7 @@ export function DesktopAgendaView({
 
         {/* Course Type Filter Checkboxes */}
         <div>
-          <h2 className="mb-1.5 px-1.5 text-[12px] font-semibold text-[var(--text-secondary)]">
+          <h2 className="mb-1.5 px-1.5 text-[0.75rem] font-semibold text-[var(--text-secondary)]">
             Types de cours
           </h2>
           <div className="space-y-0.5">
@@ -179,34 +179,40 @@ export function DesktopAgendaView({
               const checked = !hiddenTypes.includes(t.key);
               const st = COURSE_TYPE_STYLES[t.key];
               return (
-                <button
+                <label
                   key={t.key}
-                  type="button"
-                  role="checkbox"
-                  aria-checked={checked}
-                  onClick={() => onToggleType(t.key)}
-                  className="flex h-8 w-full items-center gap-2.5 rounded-[7px] px-1.5 text-left text-[13px] text-[var(--text-primary)] transition-colors hover:bg-[var(--bg-elevated)] cursor-pointer"
+                  className="flex min-h-8 w-full items-center gap-2.5 rounded-[7px] px-1.5 text-left text-[0.8125rem] text-[var(--text-primary)] transition-colors hover:bg-[var(--bg-elevated)] cursor-pointer"
                 >
-                  <span
-                    style={{
-                      borderColor: st.hex,
-                      backgroundColor: checked ? st.hex : "transparent",
-                    }}
-                    className="flex h-4 w-4 shrink-0 items-center justify-center rounded-[4px] border-[1.5px] text-white"
-                  >
-                    {checked && <Check className="h-3 w-3" strokeWidth={3} />}
+                  <span className="relative flex h-4 w-4 shrink-0 items-center justify-center">
+                    <input
+                      type="checkbox"
+                      checked={checked}
+                      onChange={() => onToggleType(t.key)}
+                      style={{
+                        borderColor: st.hex,
+                        backgroundColor: checked ? st.hex : "transparent",
+                      }}
+                      className="peer h-4 w-4 appearance-none rounded-[4px] border-[1.5px] transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--tint)] focus-visible:ring-offset-1 focus-visible:ring-offset-[var(--bg-desktop)] forced-colors:appearance-auto cursor-pointer"
+                    />
+                    {checked && (
+                      <Check
+                        aria-hidden="true"
+                        className="pointer-events-none absolute h-3 w-3 text-white forced-colors:hidden"
+                        strokeWidth={3}
+                      />
+                    )}
                   </span>
                   <span className="flex-1 truncate">{t.label}</span>
-                  <span className="text-[12px] text-[var(--text-secondary)]">
+                  <span className="text-[0.75rem] text-[var(--text-secondary)]">
                     {t.code}
                   </span>
-                </button>
+                </label>
               );
             })}
           </div>
         </div>
 
-        <div className="px-1.5 text-[13px] leading-[1.5] text-[var(--text-secondary)]">
+        <div className="px-1.5 text-[0.8125rem] leading-[1.5] text-[var(--text-secondary)]">
           <p>{lastSyncLabel}.</p>
           <div className="mt-1 flex flex-col items-start gap-1">
             <button
@@ -221,7 +227,7 @@ export function DesktopAgendaView({
               type="button"
               onClick={onExportIcs}
               disabled={!canExport}
-              className="text-[12px] font-medium text-[var(--text-secondary)] hover:text-[var(--text-primary)] hover:underline disabled:opacity-40 cursor-pointer"
+              className="text-[0.75rem] font-medium text-[var(--text-secondary)] hover:text-[var(--text-primary)] hover:underline disabled:opacity-40 cursor-pointer"
             >
               Exporter la semaine (.ics)
             </button>
@@ -236,7 +242,7 @@ export function DesktopAgendaView({
           <button
             type="button"
             onClick={onGoToday}
-            className="inline-flex h-[34px] items-center rounded-[8px] border border-[var(--border-desktop)] bg-[var(--bg-surface)] px-3 text-[14px] font-medium text-[var(--text-primary)] transition-colors hover:bg-[var(--bg-elevated)] cursor-pointer"
+            className="inline-flex min-h-[34px] items-center rounded-[8px] border border-[var(--border-desktop)] bg-[var(--bg-surface)] px-3 text-[0.875rem] font-medium text-[var(--text-primary)] transition-colors hover:bg-[var(--bg-elevated)] cursor-pointer"
           >
             Aujourd&apos;hui
           </button>
@@ -259,18 +265,19 @@ export function DesktopAgendaView({
             </button>
           </div>
 
-          <h1 className="text-[20px] font-bold text-[var(--text-primary)]">
+          <h1 className="text-[1.25rem] font-bold text-[var(--text-primary)]">
             {desktopMode === "day"
               ? format(selectedDayDate, "EEEE d MMMM yyyy", { locale: fr })
               : weekRangeLabel}
           </h1>
-          <span className="text-[13px] text-[var(--text-secondary)] tabular-nums">
+          <span className="text-[0.8125rem] text-[var(--text-secondary)] tabular-nums">
             Semaine {isoWeekNumber}
           </span>
 
           <div className="ml-auto flex items-center gap-2.5">
             <SegmentedControl
               size="sm"
+              variant="group"
               ariaLabel="Mode d'affichage de l'agenda"
               value={desktopMode}
               onChange={onChangeMode}
@@ -284,7 +291,7 @@ export function DesktopAgendaView({
               type="button"
               onClick={onExportIcs}
               disabled={!canExport}
-              className="inline-flex h-[34px] items-center gap-1.5 rounded-[8px] border border-[var(--border-desktop)] bg-[var(--bg-surface)] px-3 text-[14px] font-medium text-[var(--text-primary)] transition-colors hover:bg-[var(--bg-elevated)] disabled:opacity-40 cursor-pointer"
+              className="inline-flex min-h-[34px] items-center gap-1.5 rounded-[8px] border border-[var(--border-desktop)] bg-[var(--bg-surface)] px-3 text-[0.875rem] font-medium text-[var(--text-primary)] transition-colors hover:bg-[var(--bg-elevated)] disabled:opacity-40 cursor-pointer"
             >
               <CalendarPlus className="h-4 w-4" />
               <span>Exporter</span>
@@ -294,7 +301,7 @@ export function DesktopAgendaView({
 
         {/* Empty Week Banner */}
         {!isFetching && !hasAnyEvents && (
-          <div className="flex items-center justify-center gap-2 border-b border-[var(--border-desktop)] bg-[var(--bg-elevated)] px-4 py-3 text-[14px] text-[var(--text-secondary)]">
+          <div className="flex items-center justify-center gap-2 border-b border-[var(--border-desktop)] bg-[var(--bg-elevated)] px-4 py-3 text-[0.875rem] text-[var(--text-secondary)]">
             <Calendar className="h-4 w-4 shrink-0" />
             <span>Aucun cours prévu cette semaine.</span>
           </div>
@@ -337,7 +344,7 @@ export function DesktopAgendaView({
                     className="flex items-center gap-1.5 border-l border-[var(--border-desktop)] px-2.5 py-2.5"
                   >
                     <span
-                      className={`text-[12px] font-semibold ${
+                      className={`text-[0.75rem] font-semibold ${
                         isToday
                           ? "text-[var(--tint-text)]"
                           : "text-[var(--text-secondary)]"
@@ -346,7 +353,7 @@ export function DesktopAgendaView({
                       {shortDay}
                     </span>
                     <span
-                      className={`tabular-nums text-[20px] ${
+                      className={`tabular-nums text-[1.25rem] ${
                         isToday
                           ? "inline-flex h-[30px] w-[30px] items-center justify-center rounded-full bg-[#E70021] font-semibold text-white"
                           : "font-normal text-[var(--text-primary)]"
@@ -393,7 +400,7 @@ export function DesktopAgendaView({
                   <span
                     key={hour}
                     style={{ top: `${i * DESKTOP_HOUR_HEIGHT + 1}px` }}
-                    className="tabular-nums absolute right-2 text-[12px] text-[var(--text-secondary)]"
+                    className="tabular-nums absolute right-2 text-[0.75rem] text-[var(--text-secondary)]"
                   >
                     {String(hour).padStart(2, "0")}:00
                   </span>
@@ -402,7 +409,7 @@ export function DesktopAgendaView({
                   desktopDays.some((d) => toDateKey(d) === todayKey) && (
                     <span
                       style={{ top: `${nowInfo.desktopTopPx + 1}px` }}
-                      className="tabular-nums absolute right-1.5 z-20 bg-[var(--bg-desktop)] px-0.5 text-[12px] font-semibold text-[var(--tint-text)]"
+                      className="tabular-nums absolute right-1.5 z-20 bg-[var(--bg-desktop)] px-0.5 text-[0.75rem] font-semibold text-[var(--tint-text)]"
                     >
                       {nowInfo.label}
                     </span>
@@ -484,16 +491,16 @@ export function DesktopAgendaView({
                             aria-hidden="true"
                             className={`absolute inset-y-0 left-0 w-[3px] ${st.rail}`}
                           />
-                          <span className="line-clamp-2 text-[13px] font-semibold leading-[1.3]">
+                          <span className="line-clamp-2 text-[0.8125rem] font-semibold leading-[1.3]">
                             {ev.courseName}
                           </span>
                           {heightPx >= 46 && (
-                            <span className="truncate text-[12px] leading-[1.35] opacity-90 tabular-nums">
+                            <span className="truncate text-[0.75rem] leading-[1.35] opacity-90 tabular-nums">
                               {ev.startTime} – {ev.endTime}
                             </span>
                           )}
                           {heightPx >= 64 && (
-                            <span className="truncate text-[11px] font-medium leading-[1.35] opacity-90">
+                            <span className="truncate text-[0.6875rem] font-medium leading-[1.35] opacity-90">
                               {[ev.type, ev.room].filter(Boolean).join(" · ")}
                             </span>
                           )}

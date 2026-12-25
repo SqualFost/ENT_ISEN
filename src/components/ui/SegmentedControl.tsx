@@ -14,6 +14,7 @@ export function SegmentedControl<T extends string>({
   ariaLabel,
   className = "",
   size = "md",
+  variant = "tabs",
 }: {
   options: readonly SegmentedOption<T>[];
   value: T;
@@ -21,6 +22,7 @@ export function SegmentedControl<T extends string>({
   ariaLabel: string;
   className?: string;
   size?: "sm" | "md";
+  variant?: "tabs" | "group";
 }) {
   const buttonRefs = useRef<Array<HTMLButtonElement | null>>([]);
   const activeIdx = Math.max(
@@ -28,7 +30,8 @@ export function SegmentedControl<T extends string>({
     options.findIndex((opt) => opt.value === value)
   );
   const count = Math.max(1, options.length);
-  const heightCls = size === "sm" ? "h-8" : "h-9";
+  const heightCls = size === "sm" ? "min-h-8" : "min-h-9";
+  const isTabs = variant === "tabs";
 
   const selectByIndex = (nextIdx: number) => {
     const wrapped = ((nextIdx % count) + count) % count;
@@ -56,7 +59,7 @@ export function SegmentedControl<T extends string>({
 
   return (
     <div
-      role="tablist"
+      role={isTabs ? "tablist" : "group"}
       aria-label={ariaLabel}
       style={{ gridTemplateColumns: `repeat(${count}, minmax(0, 1fr))` }}
       className={`relative grid rounded-[9px] bg-[var(--bg-fill)] p-[2px] ${className}`}
@@ -79,12 +82,13 @@ export function SegmentedControl<T extends string>({
               buttonRefs.current[idx] = el;
             }}
             type="button"
-            role="tab"
-            tabIndex={selected ? 0 : -1}
-            aria-selected={selected}
+            role={isTabs ? "tab" : undefined}
+            tabIndex={isTabs ? (selected ? 0 : -1) : undefined}
+            aria-selected={isTabs ? selected : undefined}
+            aria-pressed={!isTabs ? selected : undefined}
             onClick={() => onChange(opt.value)}
             onKeyDown={(e) => handleKeyDown(e, idx)}
-            className={`relative z-10 flex ${heightCls} items-center justify-center rounded-[7px] px-2.5 text-[13px] transition-colors cursor-pointer ${
+            className={`relative z-10 flex ${heightCls} items-center justify-center rounded-[7px] px-2.5 text-[0.8125rem] transition-colors cursor-pointer ${
               selected
                 ? "font-semibold text-[var(--text-primary)]"
                 : "font-medium text-[var(--text-primary)]/85 hover:text-[var(--text-primary)]"

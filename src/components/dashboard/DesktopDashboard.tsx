@@ -70,10 +70,10 @@ export function DesktopDashboard({
       {/* Desktop Greeting Header */}
       <header className="flex flex-wrap items-end justify-between gap-4">
         <div>
-          <p className="text-[13px] text-[var(--text-secondary)]">
+          <p className="text-[0.8125rem] text-[var(--text-secondary)]">
             {todayFormatted}
           </p>
-          <h1 className="mt-1 text-[28px] font-bold tracking-[-0.01em] text-[var(--text-primary)]">
+          <h1 className="mt-1 text-[1.75rem] font-bold tracking-[-0.01em] text-[var(--text-primary)]">
             {firstName ? `Bonjour ${firstName}` : "Bonjour"}
           </h1>
         </div>
@@ -82,7 +82,7 @@ export function DesktopDashboard({
           {activeCursus && (
             <Link
               href="/profil"
-              className="inline-flex h-[34px] items-center gap-1.5 rounded-[8px] border border-[var(--border-desktop)] bg-[var(--bg-surface)] px-3 text-[13px] font-medium text-[var(--text-secondary)] transition-colors hover:text-[var(--text-primary)]"
+              className="inline-flex min-h-[34px] items-center gap-1.5 rounded-[8px] border border-[var(--border-desktop)] bg-[var(--bg-surface)] px-3 py-1 text-[0.8125rem] font-medium text-[var(--text-secondary)] transition-colors hover:text-[var(--text-primary)]"
             >
               <GraduationCap className="h-4 w-4 text-[var(--text-secondary)]" />
               <span>
@@ -95,7 +95,7 @@ export function DesktopDashboard({
             onClick={onRefresh}
             disabled={isRefreshing}
             aria-label="Actualiser les données"
-            className="inline-flex h-[34px] items-center gap-1.5 rounded-[8px] border border-[var(--border-desktop)] bg-[var(--bg-surface)] px-3 text-[14px] font-medium text-[var(--text-primary)] transition-colors hover:bg-[var(--bg-elevated)] disabled:opacity-50 cursor-pointer"
+            className="inline-flex min-h-[34px] items-center gap-1.5 rounded-[8px] border border-[var(--border-desktop)] bg-[var(--bg-surface)] px-3 py-1 text-sm font-medium text-[var(--text-primary)] transition-colors hover:bg-[var(--bg-elevated)] disabled:opacity-50 cursor-pointer"
           >
             <RefreshCw
               className={`h-4 w-4 ${isRefreshing ? "animate-spin" : ""}`}
@@ -110,7 +110,7 @@ export function DesktopDashboard({
         aria-label="Résumé du jour"
         className="mt-5 rounded-[12px] bg-[var(--bg-elevated)] px-[22px] py-[18px]"
       >
-        <p className="max-w-[60em] text-[19px] leading-[1.5] tracking-[-0.005em] text-[var(--text-primary)]">
+        <p className="max-w-[60em] text-[1.1875rem] leading-[1.5] tracking-[-0.005em] text-[var(--text-primary)]">
           {heroEv ? (
             currentOrNext.status === "current" ? (
               <>
@@ -153,7 +153,7 @@ export function DesktopDashboard({
           )}
         </p>
 
-        <p className="mt-2 text-[14px] text-[var(--text-secondary)] tabular-nums">
+        <p className="mt-2 text-sm text-[var(--text-secondary)] tabular-nums">
           {gradeResult?.stats.moyenne !== null &&
           gradeResult?.stats.moyenne !== undefined ? (
             <>
@@ -187,12 +187,12 @@ export function DesktopDashboard({
         {/* Card 1: Aujourd'hui */}
         <section className="overflow-hidden rounded-[12px] border border-[var(--border-desktop)] bg-[var(--bg-surface)]">
           <div className="flex items-center justify-between border-b border-[var(--border-desktop)] px-4 py-3.5">
-            <h2 className="text-[14px] font-semibold text-[var(--text-primary)]">
+            <h2 className="text-sm font-semibold text-[var(--text-primary)]">
               Aujourd&apos;hui
             </h2>
             <Link
               href="/agenda"
-              className="text-[13px] font-medium text-[#E70021] hover:underline dark:text-[#FF6B7A]"
+              className="text-[0.8125rem] font-medium text-[#E70021] hover:underline dark:text-[#FF6B7A]"
             >
               Agenda
             </Link>
@@ -215,10 +215,10 @@ export function DesktopDashboard({
                     } ${isLive ? "bg-[var(--bg-elevated)]" : ""}`}
                   >
                     <div className="w-11 shrink-0 tabular-nums">
-                      <div className="text-[14px] font-semibold text-[var(--text-primary)]">
+                      <div className="text-sm font-semibold text-[var(--text-primary)]">
                         {ev.startTime}
                       </div>
-                      <div className="text-[13px] text-[var(--text-secondary)]">
+                      <div className="text-[0.8125rem] text-[var(--text-secondary)]">
                         {ev.endTime}
                       </div>
                     </div>
@@ -227,22 +227,22 @@ export function DesktopDashboard({
                       className={`w-[3px] shrink-0 rounded-[2px] ${st.rail}`}
                     />
                     <div className="min-w-0 flex-1">
-                      <div className="truncate text-[14px] font-semibold text-[var(--text-primary)]">
+                      <div className="truncate text-sm font-semibold text-[var(--text-primary)]">
                         {ev.courseName}
                       </div>
-                      <div className="mt-0.5 truncate text-[13px] text-[var(--text-secondary)]">
+                      <div className="mt-0.5 truncate text-[0.8125rem] text-[var(--text-secondary)]">
                         {[ev.room, ev.type, ev.teacher]
                           .filter(Boolean)
                           .join(", ")}
                       </div>
                       <div className="mt-1">
                         {isLive ? (
-                          <span className="inline-flex items-center gap-1.5 text-[13px] font-semibold text-[var(--text-primary)]">
+                          <span className="inline-flex items-center gap-1.5 text-[0.8125rem] font-semibold text-[var(--text-primary)]">
                             <span className="animate-live h-[7px] w-[7px] rounded-full bg-[#E70021]" />
                             En cours, fin {ev.endTime}
                           </span>
                         ) : (
-                          <span className="text-[13px] text-[var(--text-secondary)] tabular-nums">
+                          <span className="text-[0.8125rem] text-[var(--text-secondary)] tabular-nums">
                             {formatDurationShort(ev.start, ev.end)}
                           </span>
                         )}
@@ -253,7 +253,7 @@ export function DesktopDashboard({
               })}
             </div>
           ) : (
-            <div className="flex flex-col items-center justify-center gap-1.5 px-4 py-10 text-center text-[14px] text-[var(--text-secondary)]">
+            <div className="flex flex-col items-center justify-center gap-1.5 px-4 py-10 text-center text-sm text-[var(--text-secondary)]">
               <Calendar className="h-5 w-5 text-[var(--text-tertiary)]" />
               <span>Aucun cours prévu aujourd&apos;hui.</span>
             </div>
@@ -263,19 +263,19 @@ export function DesktopDashboard({
         {/* Card 2: Activité récente (Dernières notes & Absences) */}
         <section className="overflow-hidden rounded-[12px] border border-[var(--border-desktop)] bg-[var(--bg-surface)]">
           <div className="flex items-center justify-between border-b border-[var(--border-desktop)] px-4 py-3.5">
-            <h2 className="text-[14px] font-semibold text-[var(--text-primary)]">
+            <h2 className="text-sm font-semibold text-[var(--text-primary)]">
               Activité récente
             </h2>
             <Link
               href="/notes"
-              className="text-[13px] font-medium text-[var(--tint-text)] hover:underline"
+              className="text-[0.8125rem] font-medium text-[var(--tint-text)] hover:underline"
             >
               Tout voir
             </Link>
           </div>
 
           {recentGrades.length === 0 && recentAbsences.length === 0 ? (
-            <div className="px-4 py-10 text-center text-[14px] text-[var(--text-secondary)]">
+            <div className="px-4 py-10 text-center text-sm text-[var(--text-secondary)]">
               Aucune note ni absence récente.
             </div>
           ) : (
@@ -295,10 +295,10 @@ export function DesktopDashboard({
                     <BookOpen className="h-4 w-4" />
                   </span>
                   <div className="min-w-0 flex-1">
-                    <div className="truncate text-[14px] font-medium text-[var(--text-primary)]">
+                    <div className="truncate text-sm font-medium text-[var(--text-primary)]">
                       {item.notation.name}
                     </div>
-                    <div className="mt-0.5 truncate text-[13px] text-[var(--text-secondary)]">
+                    <div className="mt-0.5 truncate text-[0.8125rem] text-[var(--text-secondary)]">
                       {[
                         item.notation.date,
                         item.classAvg !== null
@@ -311,7 +311,7 @@ export function DesktopDashboard({
                   </div>
                   <div className="shrink-0 text-right tabular-nums">
                     <div
-                      className={`text-[15px] font-semibold ${
+                      className={`text-[0.9375rem] font-semibold ${
                         item.value >= 14
                           ? "text-[var(--status-success)]"
                           : item.value < 10
@@ -321,7 +321,7 @@ export function DesktopDashboard({
                     >
                       {formatFrenchNumber(item.value)}
                     </div>
-                    <div className="text-[12px] text-[var(--text-secondary)]">
+                    <div className="text-xs text-[var(--text-secondary)]">
                       /20
                     </div>
                   </div>
@@ -355,19 +355,19 @@ export function DesktopDashboard({
                       )}
                     </span>
                     <div className="min-w-0 flex-1">
-                      <div className="truncate text-[14px] font-medium text-[var(--text-primary)]">
+                      <div className="truncate text-sm font-medium text-[var(--text-primary)]">
                         {justified
                           ? "Absence justifiée"
                           : "Absence injustifiée"}
                       </div>
-                      <div className="mt-0.5 truncate text-[13px] text-[var(--text-secondary)]">
+                      <div className="mt-0.5 truncate text-[0.8125rem] text-[var(--text-secondary)]">
                         {[abs.course || abs.subject, abs.date]
                           .filter(Boolean)
                           .join(" · ")}
                       </div>
                     </div>
                     <span
-                      className={`shrink-0 tabular-nums text-[14px] font-semibold ${
+                      className={`shrink-0 tabular-nums text-sm font-semibold ${
                         justified
                           ? "text-[var(--text-primary)]"
                           : "text-[var(--tint-text)]"
@@ -385,12 +385,12 @@ export function DesktopDashboard({
         {/* Card 3: À venir */}
         <section className="overflow-hidden rounded-[12px] border border-[var(--border-desktop)] bg-[var(--bg-surface)]">
           <div className="flex items-center justify-between border-b border-[var(--border-desktop)] px-4 py-3.5">
-            <h2 className="text-[14px] font-semibold text-[var(--text-primary)]">
+            <h2 className="text-sm font-semibold text-[var(--text-primary)]">
               À venir cette semaine
             </h2>
             <Link
               href="/agenda"
-              className="text-[13px] font-medium text-[var(--tint-text)] hover:underline"
+              className="text-[0.8125rem] font-medium text-[var(--tint-text)] hover:underline"
             >
               Semaine
             </Link>
@@ -407,21 +407,21 @@ export function DesktopDashboard({
                     idx > 0 ? "border-t border-[var(--border-desktop)]" : ""
                   }`}
                 >
-                  <div className="flex h-[46px] w-[44px] shrink-0 flex-col items-center justify-center rounded-[8px] border border-[var(--border-desktop)] text-center">
-                    <span className="text-[11px] font-bold uppercase tracking-[0.04em] text-[var(--tint-text)]">
+                  <div className="flex min-h-[46px] w-[44px] shrink-0 flex-col items-center justify-center rounded-[8px] border border-[var(--border-desktop)] py-1 text-center">
+                    <span className="text-[0.6875rem] font-bold uppercase tracking-[0.04em] text-[var(--tint-text)]">
                       {format(ev.start, "EEE", { locale: fr })
                         .replace(".", "")
                         .slice(0, 3)}
                     </span>
-                    <span className="tabular-nums text-[18px] font-semibold leading-[1.15] text-[var(--text-primary)]">
+                    <span className="tabular-nums text-lg font-semibold leading-[1.15] text-[var(--text-primary)]">
                       {ev.start.getDate()}
                     </span>
                   </div>
                   <div className="min-w-0 flex-1">
-                    <div className="truncate text-[14px] font-medium text-[var(--text-primary)]">
+                    <div className="truncate text-sm font-medium text-[var(--text-primary)]">
                       {ev.courseName}
                     </div>
-                    <div className="mt-0.5 truncate text-[13px] text-[var(--text-secondary)] tabular-nums">
+                    <div className="mt-0.5 truncate text-[0.8125rem] text-[var(--text-secondary)] tabular-nums">
                       {[
                         `${ev.startTime} – ${ev.endTime}`,
                         ev.room,
@@ -435,7 +435,7 @@ export function DesktopDashboard({
               ))}
             </div>
           ) : (
-            <div className="px-4 py-10 text-center text-[14px] text-[var(--text-secondary)]">
+            <div className="px-4 py-10 text-center text-sm text-[var(--text-secondary)]">
               Rien d&apos;autre prévu cette semaine.
             </div>
           )}

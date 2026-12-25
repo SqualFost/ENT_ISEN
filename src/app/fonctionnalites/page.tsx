@@ -75,13 +75,13 @@ export default function FonctionnalitesPage() {
     >
       {/* Hero */}
       <header className="border-b border-[var(--border-desktop)] pb-8">
-        <p className="inline-flex items-center rounded-full bg-[var(--tint-soft)] px-3 py-1 text-[12px] font-semibold text-[var(--tint-text)]">
+        <p className="inline-flex items-center rounded-full bg-[var(--tint-soft)] px-3 py-1 text-xs font-semibold text-[var(--tint-text)]">
           Campus de Toulon
         </p>
-        <h1 className="mt-3 text-[28px] leading-[1.15] font-bold tracking-[-0.02em] text-[var(--text-primary)] sm:text-[36px]">
+        <h1 className="mt-3 text-[1.75rem] leading-[1.15] font-bold tracking-[-0.02em] text-[var(--text-primary)] sm:text-4xl">
           Toutes les fonctionnalités de l’ENT ISEN Méditerranée
         </h1>
-        <p className="mt-3 max-w-[700px] text-[16px] leading-[1.6] text-[var(--text-secondary)]">
+        <p className="mt-3 max-w-[700px] text-base leading-[1.6] text-[var(--text-secondary)]">
           Conçu comme une alternative rapide et installable à WebAurion, l’ENT
           réunit ton emploi du temps, ton relevé de notes avec calcul ECTS, tes
           annales de partiels et ton suivi d’absences dans une interface fluide
@@ -91,14 +91,14 @@ export default function FonctionnalitesPage() {
         <div className="mt-6 flex flex-wrap items-center gap-3">
           <Link
             href="/login"
-            className="inline-flex h-[44px] items-center justify-center gap-2 rounded-[10px] bg-[#E70021] px-4 text-[15px] font-semibold text-white transition-colors hover:bg-[var(--tint-hover)]"
+            className="inline-flex min-h-[44px] items-center justify-center gap-2 rounded-[10px] bg-[#E70021] px-4 py-2 text-[0.9375rem] font-semibold text-white transition-colors hover:bg-[var(--tint-hover)]"
           >
             <span>Se connecter ou tester la démo</span>
             <ArrowRight className="h-4 w-4" aria-hidden="true" />
           </Link>
           <Link
             href="/faq"
-            className="inline-flex h-[44px] items-center justify-center rounded-[10px] border border-[var(--border-desktop)] bg-[var(--bg-surface)] px-4 text-[14px] font-medium text-[var(--text-primary)] transition-colors hover:bg-[var(--bg-elevated)]"
+            className="inline-flex min-h-[44px] items-center justify-center rounded-[10px] border border-[var(--border-desktop)] bg-[var(--bg-surface)] px-4 py-2 text-sm font-medium text-[var(--text-primary)] transition-colors hover:bg-[var(--bg-elevated)]"
           >
             Consulter la FAQ
           </Link>
@@ -112,7 +112,7 @@ export default function FonctionnalitesPage() {
             <a
               key={anchor.href}
               href={anchor.href}
-              className="inline-flex min-h-[36px] items-center rounded-full border border-[var(--border-desktop)] bg-[var(--bg-surface)] px-3.5 text-[13px] font-medium text-[var(--text-secondary)] transition-colors hover:border-[var(--border-strong)] hover:text-[var(--text-primary)]"
+              className="inline-flex min-h-[36px] items-center rounded-full border border-[var(--border-desktop)] bg-[var(--bg-surface)] px-3.5 text-[0.8125rem] font-medium text-[var(--text-secondary)] transition-colors hover:border-[var(--border-strong)] hover:text-[var(--text-primary)]"
             >
               {anchor.label}
             </a>
@@ -129,12 +129,12 @@ export default function FonctionnalitesPage() {
             </span>
             <h2
               id="heading-agenda"
-              className="text-[22px] font-bold tracking-[-0.015em] text-[var(--text-primary)] sm:text-[25px]"
+              className="text-[1.375rem] font-bold tracking-[-0.015em] text-[var(--text-primary)] sm:text-[1.5625rem]"
             >
               Emploi du temps WebAurion &amp; synchronisation .ics
             </h2>
           </div>
-          <p className="mt-2.5 max-w-[720px] text-[15px] leading-[1.6] text-[var(--text-secondary)]">
+          <p className="mt-2.5 max-w-[720px] text-[0.9375rem] leading-[1.6] text-[var(--text-secondary)]">
             Dès l’accueil, une carte dédiée affiche ton cours en cours ou ton
             prochain cours avec la salle mise en avant et la progression horaire.
             L’onglet Agenda adapte ensuite l’affichage à ton écran.
@@ -142,19 +142,19 @@ export default function FonctionnalitesPage() {
 
           <div className="mt-5 grid gap-4 md:grid-cols-3">
             <article className="flex flex-col gap-2 rounded-[16px] border border-[var(--border-desktop)] bg-[var(--bg-surface)] p-5">
-              <h3 className="text-[16px] font-semibold text-[var(--text-primary)]">
+              <h3 className="text-base font-semibold text-[var(--text-primary)]">
                 Navigation tactile et clavier
               </h3>
-              <p className="text-[14px] leading-[1.6] text-[var(--text-secondary)]">
+              <p className="text-sm leading-[1.6] text-[var(--text-secondary)]">
                 Sur mobile, un carrousel 3 panneaux suit ton doigt en temps réel
                 (<span className="tabular-nums">J-1 / Jour / J+1</span>) avec
                 préchargement silencieux des jours et semaines adjacentes. Sur
                 ordinateur, profite du mini-calendrier mensuel, de la bascule
                 Jour / Semaine et des flèches{" "}
-                <kbd className="rounded bg-[var(--bg-fill)] px-1.5 py-0.5 font-mono text-[12px] text-[var(--text-primary)]">
+                <kbd className="rounded bg-[var(--bg-fill)] px-1.5 py-0.5 font-mono text-xs text-[var(--text-primary)]">
                   ←
                 </kbd>{" "}
-                <kbd className="rounded bg-[var(--bg-fill)] px-1.5 py-0.5 font-mono text-[12px] text-[var(--text-primary)]">
+                <kbd className="rounded bg-[var(--bg-fill)] px-1.5 py-0.5 font-mono text-xs text-[var(--text-primary)]">
                   →
                 </kbd>
                 .
@@ -162,10 +162,10 @@ export default function FonctionnalitesPage() {
             </article>
 
             <article className="flex flex-col gap-2 rounded-[16px] border border-[var(--border-desktop)] bg-[var(--bg-surface)] p-5">
-              <h3 className="text-[16px] font-semibold text-[var(--text-primary)]">
+              <h3 className="text-base font-semibold text-[var(--text-primary)]">
                 Filtres et détails de chaque créneau
               </h3>
-              <p className="text-[14px] leading-[1.6] text-[var(--text-secondary)]">
+              <p className="text-sm leading-[1.6] text-[var(--text-secondary)]">
                 Chaque cours est identifié par un code couleur filtrable et
                 s’ouvre en un clic pour consulter la salle, l’enseignant, les
                 groupes concernés et le module WebAurion associé.
@@ -174,7 +174,7 @@ export default function FonctionnalitesPage() {
                 {COURSE_TYPE_BADGES.map((badge) => (
                   <span
                     key={badge.code}
-                    className={`rounded-[6px] px-2 py-0.5 text-[11px] font-semibold tracking-[0.02em] ${badge.classes}`}
+                    className={`rounded-[6px] px-2 py-0.5 text-[0.6875rem] font-semibold tracking-[0.02em] ${badge.classes}`}
                   >
                     {badge.code}
                   </span>
@@ -188,13 +188,13 @@ export default function FonctionnalitesPage() {
                   className="h-4 w-4 shrink-0 text-[var(--tint-text)]"
                   aria-hidden="true"
                 />
-                <h3 className="text-[16px] font-semibold text-[var(--text-primary)]">
+                <h3 className="text-base font-semibold text-[var(--text-primary)]">
                   Export calendrier .ics
                 </h3>
               </div>
-              <p className="text-[14px] leading-[1.6] text-[var(--text-secondary)]">
+              <p className="text-sm leading-[1.6] text-[var(--text-secondary)]">
                 Exporte ton emploi du temps au format iCalendar standard (
-                <code className="font-mono text-[13px] text-[var(--text-primary)]">
+                <code className="font-mono text-[0.8125rem] text-[var(--text-primary)]">
                   .ics
                 </code>
                 ) depuis l’Agenda ou ton Profil pour l’importer directement dans
@@ -212,12 +212,12 @@ export default function FonctionnalitesPage() {
             </span>
             <h2
               id="heading-notes"
-              className="text-[22px] font-bold tracking-[-0.015em] text-[var(--text-primary)] sm:text-[25px]"
+              className="text-[1.375rem] font-bold tracking-[-0.015em] text-[var(--text-primary)] sm:text-[1.5625rem]"
             >
               Relevé de notes, maquettes ECTS &amp; simulateur de moyenne
             </h2>
           </div>
-          <p className="mt-2.5 max-w-[720px] text-[15px] leading-[1.6] text-[var(--text-secondary)]">
+          <p className="mt-2.5 max-w-[720px] text-[0.9375rem] leading-[1.6] text-[var(--text-secondary)]">
             Plus besoin de reconstruire un tableur à chaque semestre : l’ENT
             applique automatiquement la maquette pédagogique de ton cursus pour
             suivre tes Unités d’Enseignement, tes crédits ECTS et tes objectifs.
@@ -225,10 +225,10 @@ export default function FonctionnalitesPage() {
 
           <div className="mt-5 grid gap-4 md:grid-cols-2">
             <article className="flex flex-col gap-2 rounded-[16px] border border-[var(--border-desktop)] bg-[var(--bg-surface)] p-5">
-              <h3 className="text-[16px] font-semibold text-[var(--text-primary)]">
+              <h3 className="text-base font-semibold text-[var(--text-primary)]">
                 Calcul pondéré par UE, ECTS et rattrapages
               </h3>
-              <p className="text-[14px] leading-[1.6] text-[var(--text-secondary)]">
+              <p className="text-sm leading-[1.6] text-[var(--text-secondary)]">
                 Regroupement automatique des notes par UE selon la maquette de
                 ta filière, calcul pondéré de la moyenne générale et décompte
                 des crédits ECTS validés. Bascule en un geste le mode{" "}
@@ -246,11 +246,11 @@ export default function FonctionnalitesPage() {
                   className="h-4 w-4 shrink-0 text-[var(--tint-text)]"
                   aria-hidden="true"
                 />
-                <h3 className="text-[16px] font-semibold text-[var(--text-primary)]">
+                <h3 className="text-base font-semibold text-[var(--text-primary)]">
                   « Il te faut combien ? » et mode Simulation
                 </h3>
               </div>
-              <p className="text-[14px] leading-[1.6] text-[var(--text-secondary)]">
+              <p className="text-sm leading-[1.6] text-[var(--text-secondary)]">
                 Calcule la note minimale requise pour valider une UE ou atteindre
                 une moyenne cible. Active le{" "}
                 <strong className="font-semibold text-[var(--text-primary)]">
@@ -263,10 +263,10 @@ export default function FonctionnalitesPage() {
             </article>
 
             <article className="flex flex-col gap-2 rounded-[16px] border border-[var(--border-desktop)] bg-[var(--bg-surface)] p-5 md:col-span-2">
-              <h3 className="text-[16px] font-semibold text-[var(--text-primary)]">
+              <h3 className="text-base font-semibold text-[var(--text-primary)]">
                 Positionnement min / moyenne / max dans la promotion
               </h3>
-              <p className="text-[14px] leading-[1.6] text-[var(--text-secondary)]">
+              <p className="text-sm leading-[1.6] text-[var(--text-secondary)]">
                 Lorsque les statistiques de classe sont publiées sur WebAurion,
                 chaque matière affiche une barre de positionnement situant ta
                 note par rapport au minimum, à la moyenne et au maximum de la
@@ -286,12 +286,12 @@ export default function FonctionnalitesPage() {
             </span>
             <h2
               id="heading-annales"
-              className="text-[22px] font-bold tracking-[-0.015em] text-[var(--text-primary)] sm:text-[25px]"
+              className="text-[1.375rem] font-bold tracking-[-0.015em] text-[var(--text-primary)] sm:text-[1.5625rem]"
             >
               Annales de partiels filtrées par cursus
             </h2>
           </div>
-          <p className="mt-2.5 max-w-[720px] text-[15px] leading-[1.6] text-[var(--text-secondary)]">
+          <p className="mt-2.5 max-w-[720px] text-[0.9375rem] leading-[1.6] text-[var(--text-secondary)]">
             Révise avec les sujets, corrigés et fiches partagés par les
             étudiants de l’ISEN Méditerranée, dans un espace réservé aux comptes
             WebAurion vérifiés (avec un aperçu fictif accessible en Mode Démo).
@@ -299,10 +299,10 @@ export default function FonctionnalitesPage() {
 
           <div className="mt-5 grid gap-4 md:grid-cols-2">
             <article className="flex flex-col gap-2 rounded-[16px] border border-[var(--border-desktop)] bg-[var(--bg-surface)] p-5">
-              <h3 className="text-[16px] font-semibold text-[var(--text-primary)]">
+              <h3 className="text-base font-semibold text-[var(--text-primary)]">
                 Filtrage intelligent sur ton cursus
               </h3>
-              <p className="text-[14px] leading-[1.6] text-[var(--text-secondary)]">
+              <p className="text-sm leading-[1.6] text-[var(--text-secondary)]">
                 Les documents sont filtrés automatiquement selon ton année, ton
                 semestre, ta majeure et le tronc commun, avec téléchargement
                 direct sécurisé par session WebAurion.
@@ -310,10 +310,10 @@ export default function FonctionnalitesPage() {
             </article>
 
             <article className="flex flex-col gap-2 rounded-[16px] border border-[var(--border-desktop)] bg-[var(--bg-surface)] p-5">
-              <h3 className="text-[16px] font-semibold text-[var(--text-primary)]">
+              <h3 className="text-base font-semibold text-[var(--text-primary)]">
                 Dépôt PDF ou fusion multi-photos et modération
               </h3>
-              <p className="text-[14px] leading-[1.6] text-[var(--text-secondary)]">
+              <p className="text-sm leading-[1.6] text-[var(--text-secondary)]">
                 Partage un sujet en déposant directement un fichier PDF ou
                 jusqu’à <span className="tabular-nums font-medium text-[var(--text-primary)]">15</span>{" "}
                 photos fusionnées automatiquement en un seul PDF dans ton
@@ -336,7 +336,7 @@ export default function FonctionnalitesPage() {
             </span>
             <h2
               id="heading-quotidien"
-              className="text-[22px] font-bold tracking-[-0.015em] text-[var(--text-primary)] sm:text-[25px]"
+              className="text-[1.375rem] font-bold tracking-[-0.015em] text-[var(--text-primary)] sm:text-[1.5625rem]"
             >
               Absences, recherche ⌘K, mode sombre OLED &amp; hors-ligne
             </h2>
@@ -349,11 +349,11 @@ export default function FonctionnalitesPage() {
                   className="h-4 w-4 shrink-0 text-[var(--tint-text)]"
                   aria-hidden="true"
                 />
-                <h3 className="text-[16px] font-semibold text-[var(--text-primary)]">
+                <h3 className="text-base font-semibold text-[var(--text-primary)]">
                   Suivi clair des absences
                 </h3>
               </div>
-              <p className="text-[14px] leading-[1.6] text-[var(--text-secondary)]">
+              <p className="text-sm leading-[1.6] text-[var(--text-secondary)]">
                 Synthèse visuelle avec barre proportionnelle entre absences
                 justifiées et injustifiées, filtres segmentés (<em>Toutes</em>,{" "}
                 <em>Injustifiées</em>, <em>Justifiées</em>), recherche par
@@ -367,17 +367,17 @@ export default function FonctionnalitesPage() {
                   className="h-4 w-4 shrink-0 text-[var(--tint-text)]"
                   aria-hidden="true"
                 />
-                <h3 className="text-[16px] font-semibold text-[var(--text-primary)]">
+                <h3 className="text-base font-semibold text-[var(--text-primary)]">
                   Recherche globale ⌘K
                 </h3>
               </div>
-              <p className="text-[14px] leading-[1.6] text-[var(--text-secondary)]">
+              <p className="text-sm leading-[1.6] text-[var(--text-secondary)]">
                 Appuie sur{" "}
-                <kbd className="rounded bg-[var(--bg-fill)] px-1.5 py-0.5 font-mono text-[12px] text-[var(--text-primary)]">
+                <kbd className="rounded bg-[var(--bg-fill)] px-1.5 py-0.5 font-mono text-xs text-[var(--text-primary)]">
                   ⌘K
                 </kbd>{" "}
                 (ou{" "}
-                <kbd className="rounded bg-[var(--bg-fill)] px-1.5 py-0.5 font-mono text-[12px] text-[var(--text-primary)]">
+                <kbd className="rounded bg-[var(--bg-fill)] px-1.5 py-0.5 font-mono text-xs text-[var(--text-primary)]">
                   Ctrl+K
                 </kbd>
                 ) pour retrouver instantanément un cours, une salle, un
@@ -391,13 +391,13 @@ export default function FonctionnalitesPage() {
                   className="h-4 w-4 shrink-0 text-[var(--tint-text)]"
                   aria-hidden="true"
                 />
-                <h3 className="text-[16px] font-semibold text-[var(--text-primary)]">
+                <h3 className="text-base font-semibold text-[var(--text-primary)]">
                   Mode sombre OLED &amp; profil complet
                 </h3>
               </div>
-              <p className="text-[14px] leading-[1.6] text-[var(--text-secondary)]">
+              <p className="text-sm leading-[1.6] text-[var(--text-secondary)]">
                 Choisis entre les thèmes Clair, Sombre OLED (noir pur{" "}
-                <code className="font-mono text-[12px] text-[var(--text-primary)]">
+                <code className="font-mono text-xs text-[var(--text-primary)]">
                   #000000
                 </code>
                 ) ou Système sans flash lumineux au chargement. Retrouve aussi
@@ -412,11 +412,11 @@ export default function FonctionnalitesPage() {
                   className="h-4 w-4 shrink-0 text-[var(--tint-text)]"
                   aria-hidden="true"
                 />
-                <h3 className="text-[16px] font-semibold text-[var(--text-primary)]">
+                <h3 className="text-base font-semibold text-[var(--text-primary)]">
                   Cache hors-ligne SWR &amp; Mode Démo
                 </h3>
               </div>
-              <p className="text-[14px] leading-[1.6] text-[var(--text-secondary)]">
+              <p className="text-sm leading-[1.6] text-[var(--text-secondary)]">
                 Le cache <strong>Stale-While-Revalidate</strong> local affiche
                 instantanément tes dernières données même sans réseau en amphi,
                 puis les actualise en arrière-plan. Besoin d’essayer sans compte
@@ -434,11 +434,11 @@ export default function FonctionnalitesPage() {
         >
           <h2
             id="heading-cta"
-            className="text-[20px] font-bold tracking-[-0.01em] text-[var(--text-primary)]"
+            className="text-xl font-bold tracking-[-0.01em] text-[var(--text-primary)]"
           >
             Prêt à essayer l’ENT ISEN ?
           </h2>
-          <p className="mt-2 max-w-[640px] text-[14px] leading-[1.6] text-[var(--text-secondary)]">
+          <p className="mt-2 max-w-[640px] text-sm leading-[1.6] text-[var(--text-secondary)]">
             Connecte-toi avec tes identifiants WebAurion habituels ou explore
             toutes les vues immédiatement grâce au Mode Démo. Des questions sur
             la confidentialité ou l’installation en PWA ? Consulte notre{" "}
@@ -460,14 +460,14 @@ export default function FonctionnalitesPage() {
           <div className="mt-5 flex flex-wrap gap-3">
             <Link
               href="/login"
-              className="inline-flex h-[44px] items-center justify-center gap-2 rounded-[10px] bg-[#E70021] px-5 text-[15px] font-semibold text-white transition-colors hover:bg-[var(--tint-hover)]"
+              className="inline-flex min-h-[44px] items-center justify-center gap-2 rounded-[10px] bg-[#E70021] px-5 py-2 text-[0.9375rem] font-semibold text-white transition-colors hover:bg-[var(--tint-hover)]"
             >
               <span>Accéder à la connexion</span>
               <ArrowRight className="h-4 w-4" aria-hidden="true" />
             </Link>
             <Link
               href="/a-propos"
-              className="inline-flex h-[44px] items-center justify-center rounded-[10px] border border-[var(--border-desktop)] bg-[var(--bg-elevated)] px-4 text-[14px] font-medium text-[var(--text-primary)] transition-colors hover:bg-[var(--bg-fill)]"
+              className="inline-flex min-h-[44px] items-center justify-center rounded-[10px] border border-[var(--border-desktop)] bg-[var(--bg-elevated)] px-4 py-2 text-sm font-medium text-[var(--text-primary)] transition-colors hover:bg-[var(--bg-fill)]"
             >
               Sécurité &amp; open source
             </Link>
