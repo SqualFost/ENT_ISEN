@@ -64,6 +64,7 @@ export const DOC_TYPE_META: Record<
 };
 
 export const ACADEMIC_YEAR_OPTIONS = [
+  "2026-2027",
   "2025-2026",
   "2024-2025",
   "2023-2024",
