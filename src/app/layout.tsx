@@ -110,17 +110,34 @@ const themeInitScript = `
 })();
 `;
 
+function getApiPreconnectOrigin(): string | null {
+  const raw = process.env.NEXT_PUBLIC_ISEN_API_URL?.trim();
+  if (!raw) return null;
+  try {
+    const parsed = new URL(raw);
+    if (parsed.protocol === "http:" || parsed.protocol === "https:") {
+      return parsed.origin;
+    }
+    return null;
+  } catch {
+    return null;
+  }
+}
+
 export default function RootLayout({
   children,
 }: Readonly<{
   children: React.ReactNode;
 }>) {
+  const apiOrigin = getApiPreconnectOrigin();
   const webSiteJsonLd = serializeJsonLd(buildWebSiteJsonLd());
   const webApplicationJsonLd = serializeJsonLd(buildWebApplicationJsonLd());
 
   return (
     <html lang="fr" suppressHydrationWarning>
       <head>
+        <meta name="text-scale" content="scale" />
+        {apiOrigin && <link rel="preconnect" href={apiOrigin} />}
         <script dangerouslySetInnerHTML={{ __html: themeInitScript }} />
         <script
           type="application/ld+json"

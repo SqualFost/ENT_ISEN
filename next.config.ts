@@ -1,5 +1,9 @@
 import type { NextConfig } from "next";
 
+// SHA-256 hash of `themeInitScript` in `src/app/layout.tsx` (update if the inline script changes)
+const THEME_INIT_SCRIPT_SHA256 =
+  "sha256-tqZTHQ0+PZuQWSDwYj6/pduUwxV5AkZ4J3ZXh9W9i/M=";
+
 const securityHeaders = [
   { key: "X-Content-Type-Options", value: "nosniff" },
   { key: "Referrer-Policy", value: "strict-origin-when-cross-origin" },
@@ -12,6 +16,10 @@ const securityHeaders = [
     key: "Content-Security-Policy",
     value:
       "frame-ancestors 'none'; object-src 'none'; base-uri 'none'; form-action 'self'",
+  },
+  {
+    key: "Content-Security-Policy-Report-Only",
+    value: `script-src '${THEME_INIT_SCRIPT_SHA256}' 'strict-dynamic' 'report-sample'; object-src 'none'; base-uri 'none'; frame-ancestors 'none'; require-trusted-types-for 'script'`,
   },
   { key: "Cross-Origin-Opener-Policy", value: "same-origin-allow-popups" },
   { key: "Cross-Origin-Resource-Policy", value: "same-origin" },

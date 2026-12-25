@@ -20,6 +20,7 @@ import {
   verifyIsenRequestAuth,
   verifyPendingStorageObject,
 } from "@/lib/annales-server";
+import { withFetchMetadataGuard } from "@/lib/fetch-metadata";
 import { createRateLimiter, getClientIp } from "@/lib/rate-limit";
 
 const submitLimiter = createRateLimiter({
@@ -27,7 +28,7 @@ const submitLimiter = createRateLimiter({
   maxRequests: 8,
 });
 
-export async function GET(req: Request) {
+export const GET = withFetchMetadataGuard(async function GET(req: Request) {
   const auth = await verifyIsenRequestAuth(req);
   if (!auth.ok) {
     return NextResponse.json({ error: auth.error }, { status: auth.status });
@@ -100,9 +101,9 @@ export async function GET(req: Request) {
       { status: 502 }
     );
   }
-}
+});
 
-export async function POST(req: Request) {
+export const POST = withFetchMetadataGuard(async function POST(req: Request) {
   const auth = await verifyIsenRequestAuth(req);
   if (!auth.ok) {
     return NextResponse.json({ error: auth.error }, { status: auth.status });
@@ -258,4 +259,4 @@ export async function POST(req: Request) {
       { status: 502 }
     );
   }
-}
+});

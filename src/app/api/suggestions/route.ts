@@ -1,4 +1,5 @@
 import { NextResponse } from "next/server";
+import { withFetchMetadataGuard } from "@/lib/fetch-metadata";
 import { createRateLimiter, getClientIp } from "@/lib/rate-limit";
 
 const MAX_MESSAGE_LEN = 2000;
@@ -18,7 +19,7 @@ interface SuggestionPayload {
   website?: unknown; // honeypot
 }
 
-export async function POST(request: Request) {
+export const POST = withFetchMetadataGuard(async function POST(request: Request) {
   let body: SuggestionPayload;
   try {
     body = (await request.json()) as SuggestionPayload;
@@ -118,4 +119,4 @@ export async function POST(request: Request) {
       { status: 502 }
     );
   }
-}
+});

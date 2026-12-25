@@ -9,6 +9,7 @@ import {
   isSupabaseConfigured,
   verifyIsenRequestAuth,
 } from "@/lib/annales-server";
+import { withFetchMetadataGuard } from "@/lib/fetch-metadata";
 import { createRateLimiter, getClientIp } from "@/lib/rate-limit";
 
 const uploadUrlLimiter = createRateLimiter({
@@ -26,7 +27,7 @@ function sanitizeFileName(raw: string): string {
   return (normalized || "annale").slice(0, 80);
 }
 
-export async function POST(req: Request) {
+export const POST = withFetchMetadataGuard(async function POST(req: Request) {
   const auth = await verifyIsenRequestAuth(req);
   if (!auth.ok) {
     return NextResponse.json({ error: auth.error }, { status: auth.status });
@@ -113,4 +114,4 @@ export async function POST(req: Request) {
       { status: 502 }
     );
   }
-}
+});

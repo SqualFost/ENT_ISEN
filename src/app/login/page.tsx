@@ -105,10 +105,23 @@ export default function LoginPage() {
         <picture className="absolute inset-0 block h-full w-full">
           <source
             media="(min-width: 1024px)"
+            srcSet="/images/campus-toulon-desktop.avif"
+            type="image/avif"
+            width={1200}
+            height={800}
+          />
+          <source
+            media="(min-width: 1024px)"
             srcSet="/images/campus-toulon-desktop.webp"
             type="image/webp"
             width={1200}
             height={800}
+          />
+          <source
+            srcSet="/images/campus-toulon-mobile.avif"
+            type="image/avif"
+            width={820}
+            height={540}
           />
           <img
             src="/images/campus-toulon-mobile.webp"
@@ -125,7 +138,7 @@ export default function LoginPage() {
           aria-hidden="true"
           className="absolute inset-x-0 bottom-0 h-[62%] bg-gradient-to-b from-transparent to-[#F2F2F7] dark:to-[#000000] lg:hidden"
         />
-        <span className="absolute bottom-6 left-6 hidden rounded-full bg-black/55 px-3 py-1.5 text-[13px] font-medium text-white backdrop-blur-sm lg:inline-block">
+        <span className="absolute bottom-6 left-6 hidden rounded-full bg-black/55 px-3 py-1.5 text-[0.8125rem] font-medium text-white backdrop-blur-sm lg:inline-block">
           Campus de Toulon
         </span>
       </section>
@@ -155,10 +168,10 @@ export default function LoginPage() {
         <main className="flex flex-1 flex-col px-4 pt-4 pb-6 lg:items-center lg:justify-center lg:px-0 lg:py-8">
           <div className="mx-auto flex w-full max-w-[420px] flex-1 flex-col lg:max-w-[380px] lg:flex-initial">
             <div className="px-1 lg:px-0">
-              <h1 className="text-[26px] leading-[1.2] font-bold tracking-[-0.02em] text-[var(--text-primary)] lg:text-[28px]">
+              <h1 className="text-[1.625rem] leading-[1.2] font-bold tracking-[-0.02em] text-[var(--text-primary)] lg:text-[1.75rem]">
                 Connexion à l&apos;ENT ISEN
               </h1>
-              <p className="mt-1.5 text-[15px] leading-[1.4] text-[var(--text-secondary)] lg:text-[14px]">
+              <p className="mt-1.5 text-[0.9375rem] leading-[1.4] text-[var(--text-secondary)] lg:text-[0.875rem]">
                 Avec tes identifiants WebAurion ISEN Méditerranée.
               </p>
             </div>
@@ -166,7 +179,7 @@ export default function LoginPage() {
             {error && (
               <div
                 role="alert"
-                className="mt-4 flex items-start gap-2.5 rounded-[12px] bg-[var(--status-danger-soft)] px-3.5 py-3 text-[14px] leading-snug text-[var(--status-danger)] lg:rounded-[10px] lg:text-[13px] lg:leading-relaxed"
+                className="mt-4 flex items-start gap-2.5 rounded-[12px] bg-[var(--status-danger-soft)] px-3.5 py-3 text-[0.875rem] leading-snug text-[var(--status-danger)] lg:rounded-[10px] lg:text-[0.8125rem] lg:leading-relaxed"
               >
                 <AlertCircle className="mt-0.5 h-4 w-4 shrink-0" />
                 <span>{error}</span>
@@ -184,7 +197,7 @@ export default function LoginPage() {
                 <div className="flex items-center px-4 lg:flex-col lg:items-stretch lg:gap-1.5 lg:px-0">
                   <label
                     htmlFor="username"
-                    className="w-[116px] shrink-0 text-[16px] text-[var(--text-primary)] lg:w-auto lg:text-[14px] lg:font-medium"
+                    className="w-[116px] shrink-0 text-[1rem] text-[var(--text-primary)] lg:w-auto lg:text-[0.875rem] lg:font-medium"
                   >
                     Identifiant
                   </label>
@@ -208,7 +221,7 @@ export default function LoginPage() {
                       }
                     }}
                     disabled={isSubmitting}
-                    className="h-[46px] min-w-0 flex-1 border-0 bg-transparent text-[16px] text-[var(--text-primary)] placeholder:text-[var(--text-secondary)] focus:outline-none lg:h-[40px] lg:w-full lg:flex-none lg:rounded-[8px] lg:border lg:border-[var(--border-desktop)] lg:bg-[var(--bg-surface)] lg:px-3 lg:text-[14px] lg:focus:border-[#E70021]"
+                    className="min-h-[46px] min-w-0 flex-1 border-0 bg-transparent text-[1rem] text-[var(--text-primary)] placeholder:text-[var(--text-secondary)] focus:outline-none lg:min-h-[40px] lg:w-full lg:flex-none lg:rounded-[8px] lg:border lg:border-[var(--border-desktop)] lg:bg-[var(--bg-surface)] lg:px-3 lg:text-[0.875rem] lg:focus:border-[#E70021]"
                   />
                 </div>
 
@@ -220,7 +233,7 @@ export default function LoginPage() {
                 <div className="flex items-center pr-1 pl-4 lg:flex-col lg:items-stretch lg:gap-1.5 lg:px-0">
                   <label
                     htmlFor="password"
-                    className="w-[116px] shrink-0 text-[16px] text-[var(--text-primary)] lg:w-auto lg:text-[14px] lg:font-medium"
+                    className="w-[116px] shrink-0 text-[1rem] text-[var(--text-primary)] lg:w-auto lg:text-[0.875rem] lg:font-medium"
                   >
                     Mot de passe
                   </label>
@@ -238,7 +251,7 @@ export default function LoginPage() {
                       onChange={(e) => setPassword(e.target.value)}
                       disabled={isSubmitting}
                       aria-invalid={Boolean(formError)}
-                      className="h-[46px] min-w-0 flex-1 border-0 bg-transparent text-[16px] text-[var(--text-primary)] placeholder:text-[var(--text-secondary)] focus:outline-none lg:h-[40px] lg:w-full lg:rounded-[8px] lg:border lg:border-[var(--border-desktop)] lg:bg-[var(--bg-surface)] lg:pr-10 lg:pl-3 lg:text-[14px] lg:focus:border-[#E70021]"
+                      className="min-h-[46px] min-w-0 flex-1 border-0 bg-transparent text-[1rem] text-[var(--text-primary)] placeholder:text-[var(--text-secondary)] focus:outline-none lg:min-h-[40px] lg:w-full lg:rounded-[8px] lg:border lg:border-[var(--border-desktop)] lg:bg-[var(--bg-surface)] lg:pr-10 lg:pl-3 lg:text-[0.875rem] lg:focus:border-[#E70021]"
                     />
                     <button
                       type="button"
@@ -265,7 +278,7 @@ export default function LoginPage() {
                 <button
                   type="button"
                   onClick={() => setHelpOpen(true)}
-                  className="inline-flex h-[44px] cursor-pointer items-center px-1 text-[15px] text-[var(--tint-text)] hover:underline lg:h-auto lg:px-0 lg:text-[13px]"
+                  className="inline-flex min-h-[44px] cursor-pointer items-center px-1 text-[0.9375rem] text-[var(--tint-text)] hover:underline lg:min-h-0 lg:px-0 lg:text-[0.8125rem]"
                 >
                   Mot de passe oublié ?
                 </button>
@@ -274,7 +287,7 @@ export default function LoginPage() {
               <button
                 type="submit"
                 disabled={isSubmitting}
-                className="mt-2 flex h-[50px] w-full cursor-pointer items-center justify-center gap-2 rounded-[12px] bg-[#E70021] text-[17px] font-semibold text-white transition-colors hover:bg-[var(--tint-hover)] disabled:opacity-60 lg:mt-0 lg:h-[40px] lg:rounded-[8px] lg:text-[14px]"
+                className="mt-2 flex min-h-[50px] w-full cursor-pointer items-center justify-center gap-2 rounded-[12px] bg-[#E70021] py-2 text-[1.0625rem] font-semibold text-white transition-colors hover:bg-[var(--tint-hover)] disabled:opacity-60 lg:mt-0 lg:min-h-[40px] lg:rounded-[8px] lg:py-1.5 lg:text-[0.875rem]"
               >
                 {isSubmitting ? (
                   <>
@@ -286,7 +299,7 @@ export default function LoginPage() {
                 )}
               </button>
 
-              <div className="hidden items-center gap-3 text-[13px] text-[var(--text-secondary)] lg:flex">
+              <div className="hidden items-center gap-3 text-[0.8125rem] text-[var(--text-secondary)] lg:flex">
                 <span className="h-px flex-1 bg-[var(--border-desktop)]" />
                 <span>ou</span>
                 <span className="h-px flex-1 bg-[var(--border-desktop)]" />
@@ -295,12 +308,12 @@ export default function LoginPage() {
               <button
                 type="button"
                 onClick={handleDemo}
-                className="mt-1 flex h-[44px] w-full cursor-pointer items-center justify-center text-[17px] font-medium text-[var(--tint-text)] transition-colors lg:mt-0 lg:h-[40px] lg:rounded-[8px] lg:border lg:border-[var(--border-desktop)] lg:bg-[var(--bg-surface)] lg:text-[14px] lg:text-[var(--text-primary)] lg:hover:bg-[var(--bg-elevated)]"
+                className="mt-1 flex min-h-[44px] w-full cursor-pointer items-center justify-center py-2 text-[1.0625rem] font-medium text-[var(--tint-text)] transition-colors lg:mt-0 lg:min-h-[40px] lg:rounded-[8px] lg:border lg:border-[var(--border-desktop)] lg:bg-[var(--bg-surface)] lg:py-1.5 lg:text-[0.875rem] lg:text-[var(--text-primary)] lg:hover:bg-[var(--bg-elevated)]"
               >
                 Explorer en mode démo
               </button>
 
-              <p className="mt-3 flex items-start gap-2 px-1 text-[13px] leading-[1.45] text-[var(--text-secondary)] lg:mt-1 lg:px-0">
+              <p className="mt-3 flex items-start gap-2 px-1 text-[0.8125rem] leading-[1.45] text-[var(--text-secondary)] lg:mt-1 lg:px-0">
                 <Lock className="mt-0.5 h-3.5 w-3.5 shrink-0" aria-hidden="true" />
                 <span>
                   Ton mot de passe part directement à WebAurion. L&apos;ENT ne le
@@ -318,11 +331,11 @@ export default function LoginPage() {
             <section aria-labelledby="login-overview-heading">
               <h2
                 id="login-overview-heading"
-                className="text-[13px] font-semibold text-[var(--text-primary)]"
+                className="text-[0.8125rem] font-semibold text-[var(--text-primary)]"
               >
                 Ton espace étudiant ISEN Méditerranée
               </h2>
-              <p className="mt-1 text-[13px] leading-[1.45] text-[var(--text-secondary)]">
+              <p className="mt-1 text-[0.8125rem] leading-[1.45] text-[var(--text-secondary)]">
                 Emploi du temps WebAurion synchronisable (.ics), relevé de notes
                 avec simulateur ECTS, suivi des absences et annales de partiels.
               </p>
@@ -331,7 +344,7 @@ export default function LoginPage() {
             <div className="flex flex-col gap-1.5 sm:flex-row sm:items-center sm:justify-between">
               <nav
                 aria-label="Découvrir l'ENT ISEN"
-                className="flex flex-wrap items-center gap-x-4 gap-y-1 text-[13px] font-medium"
+                className="flex flex-wrap items-center gap-x-4 gap-y-1 text-[0.8125rem] font-medium"
               >
                 <Link
                   href="/fonctionnalites"
@@ -365,10 +378,10 @@ export default function LoginPage() {
           backdropClassName="fixed inset-0 z-50 flex items-end justify-center bg-black/35 sm:items-center sm:p-4 dark:bg-black/60"
           panelClassName="flex w-full flex-col gap-3 rounded-t-[14px] bg-[var(--bg-surface)] px-5 pt-5 pb-8 sm:max-w-[400px] sm:rounded-[14px] sm:border sm:border-[var(--border-desktop)] sm:pb-5"
         >
-          <h2 className="text-[20px] font-bold text-[var(--text-primary)]">
+          <h2 className="text-[1.25rem] font-bold text-[var(--text-primary)]">
             Mot de passe oublié
           </h2>
-          <p className="text-[15px] leading-[1.45] text-[var(--text-secondary)]">
+          <p className="text-[0.9375rem] leading-[1.45] text-[var(--text-secondary)]">
             L&apos;ENT utilise ton compte WebAurion : il n&apos;a pas de mot de
             passe à lui. Réinitialise-le sur WebAurion, ou contacte le support
             informatique du campus.
@@ -377,14 +390,14 @@ export default function LoginPage() {
             href="https://ent.isen-mediterranee.fr/faces/Login.xhtml"
             target="_blank"
             rel="noopener noreferrer"
-            className="mt-1 flex h-[46px] items-center justify-center rounded-[12px] bg-[var(--bg-fill)] text-[15px] font-semibold text-[var(--text-primary)] transition-colors hover:bg-[var(--bg-fill-strong)]"
+            className="mt-1 flex min-h-[46px] items-center justify-center rounded-[12px] bg-[var(--bg-fill)] py-2 text-[0.9375rem] font-semibold text-[var(--text-primary)] transition-colors hover:bg-[var(--bg-fill-strong)]"
           >
             Ouvrir WebAurion
           </a>
           <button
             type="button"
             onClick={() => setHelpOpen(false)}
-            className="h-[44px] cursor-pointer text-[15px] font-medium text-[var(--tint-text)]"
+            className="min-h-[44px] cursor-pointer py-2 text-[0.9375rem] font-medium text-[var(--tint-text)]"
           >
             Fermer
           </button>
