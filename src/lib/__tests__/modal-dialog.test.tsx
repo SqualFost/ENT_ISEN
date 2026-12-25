@@ -563,4 +563,329 @@ describe("ModalDialog", () => {
       expect(isPointerOutsideRect(150, 251, rect)).toBe(true);
     });
   });
+
+  describe("iOS Safari touch scroll lock", () => {
+    interface FakeTouchEvent {
+      touches: Array<{ clientY: number }>;
+      target: unknown;
+      cancelable?: boolean;
+      preventDefault: ReturnType<typeof vi.fn>;
+    }
+
+    interface FakeDomNode {
+      tagName?: string;
+      nodeType?: number;
+      scrollHeight: number;
+      clientHeight: number;
+      scrollTop: number;
+      overflowY?: string;
+      parentElement: FakeDomNode | FakeDialogElement | null;
+    }
+
+    const originalDocument = globalThis.document;
+    const originalGetComputedStyle = globalThis.getComputedStyle;
+
+    let docListeners: Map<string, Set<(e: FakeTouchEvent) => void>>;
+    let docAddEventListener: ReturnType<typeof vi.fn>;
+    let docRemoveEventListener: ReturnType<typeof vi.fn>;
+    let fakeBody: FakeDomNode;
+    let fakeDocEl: FakeDomNode;
+
+    const emitDocTouch = (type: "touchstart" | "touchmove", event: FakeTouchEvent) => {
+      for (const handler of docListeners.get(type) ?? []) {
+        handler(event);
+      }
+    };
+
+    const makeTouchEvent = (
+      clientY: number,
+      target: unknown,
+      cancelable = true
+    ): FakeTouchEvent => ({
+      touches: [{ clientY }],
+      target,
+      cancelable,
+      preventDefault: vi.fn(),
+    });
+
+    beforeEach(() => {
+      docListeners = new Map();
+      docAddEventListener = vi.fn(
+        (type: string, handler: (e: FakeTouchEvent) => void) => {
+          if (!docListeners.has(type)) {
+            docListeners.set(type, new Set());
+          }
+          docListeners.get(type)!.add(handler);
+        }
+      );
+      docRemoveEventListener = vi.fn(
+        (type: string, handler: (e: FakeTouchEvent) => void) => {
+          docListeners.get(type)?.delete(handler);
+        }
+      );
+
+      fakeDocEl = {
+        tagName: "HTML",
+        nodeType: 1,
+        scrollHeight: 2000,
+        clientHeight: 800,
+        scrollTop: 100,
+        overflowY: "auto",
+        parentElement: null,
+      };
+      fakeBody = {
+        tagName: "BODY",
+        nodeType: 1,
+        scrollHeight: 2000,
+        clientHeight: 800,
+        scrollTop: 100,
+        overflowY: "auto",
+        parentElement: fakeDocEl,
+      };
+
+      Object.defineProperty(globalThis, "document", {
+        value: {
+          body: fakeBody,
+          documentElement: fakeDocEl,
+          addEventListener: docAddEventListener,
+          removeEventListener: docRemoveEventListener,
+        },
+        configurable: true,
+        writable: true,
+      });
+
+      Object.defineProperty(globalThis, "getComputedStyle", {
+        value: (el: FakeDomNode) => ({
+          overflowY: el.overflowY ?? "visible",
+        }),
+        configurable: true,
+        writable: true,
+      });
+    });
+
+    afterEach(() => {
+      if (originalDocument === undefined) {
+        Reflect.deleteProperty(globalThis, "document");
+      } else {
+        Object.defineProperty(globalThis, "document", {
+          value: originalDocument,
+          configurable: true,
+          writable: true,
+        });
+      }
+      if (originalGetComputedStyle === undefined) {
+        Reflect.deleteProperty(globalThis, "getComputedStyle");
+      } else {
+        Object.defineProperty(globalThis, "getComputedStyle", {
+          value: originalGetComputedStyle,
+          configurable: true,
+          writable: true,
+        });
+      }
+    });
+
+    it("registers passive touchstart and non-passive touchmove on document and cleans up on unmount", () => {
+      const mounted = mountModalDialog();
+
+      expect(docAddEventListener).toHaveBeenCalledWith(
+        "touchstart",
+        expect.any(Function),
+        { passive: true }
+      );
+      expect(docAddEventListener).toHaveBeenCalledWith(
+        "touchmove",
+        expect.any(Function),
+        { passive: false }
+      );
+      expect(docListeners.get("touchstart")?.size).toBe(1);
+      expect(docListeners.get("touchmove")?.size).toBe(1);
+
+      mounted.unmount();
+
+      expect(docRemoveEventListener).toHaveBeenCalledWith(
+        "touchstart",
+        expect.any(Function)
+      );
+      expect(docRemoveEventListener).toHaveBeenCalledWith(
+        "touchmove",
+        expect.any(Function)
+      );
+      expect(docListeners.get("touchstart")?.size).toBe(0);
+      expect(docListeners.get("touchmove")?.size).toBe(0);
+    });
+
+    it("calls preventDefault() on touchmove over the dialog backdrop and non-scrollable content", () => {
+      const mounted = mountModalDialog();
+      const dialogNode = Object.assign(mounted.dialog, {
+        tagName: "DIALOG",
+        nodeType: 1,
+        scrollHeight: 400,
+        clientHeight: 400,
+        scrollTop: 0,
+        overflowY: "visible",
+        parentElement: fakeBody,
+      });
+      const header: FakeDomNode = {
+        tagName: "DIV",
+        nodeType: 1,
+        scrollHeight: 56,
+        clientHeight: 56,
+        scrollTop: 0,
+        overflowY: "visible",
+        parentElement: dialogNode,
+      };
+      const nonOverflowingBody: FakeDomNode = {
+        tagName: "DIV",
+        nodeType: 1,
+        scrollHeight: 200,
+        clientHeight: 200,
+        scrollTop: 0,
+        overflowY: "auto",
+        parentElement: dialogNode,
+      };
+
+      // Touch drag on dialog::backdrop (target is <dialog> itself)
+      emitDocTouch("touchstart", makeTouchEvent(300, dialogNode));
+      const backdropMove = makeTouchEvent(250, dialogNode);
+      emitDocTouch("touchmove", backdropMove);
+      expect(backdropMove.preventDefault).toHaveBeenCalledTimes(1);
+
+      // Touch drag on non-scrollable header
+      emitDocTouch("touchstart", makeTouchEvent(100, header));
+      const headerMove = makeTouchEvent(140, header);
+      emitDocTouch("touchmove", headerMove);
+      expect(headerMove.preventDefault).toHaveBeenCalledTimes(1);
+
+      // Touch drag on overflow-y: auto container that does NOT overflow
+      emitDocTouch("touchstart", makeTouchEvent(200, nonOverflowingBody));
+      const nonOverflowMove = makeTouchEvent(160, nonOverflowingBody);
+      emitDocTouch("touchmove", nonOverflowMove);
+      expect(nonOverflowMove.preventDefault).toHaveBeenCalledTimes(1);
+
+      mounted.unmount();
+    });
+
+    it("allows native scroll inside an overflowing scrollable child when not at boundary", () => {
+      const mounted = mountModalDialog();
+      const dialogNode = Object.assign(mounted.dialog, {
+        tagName: "DIALOG",
+        nodeType: 1,
+        scrollHeight: 400,
+        clientHeight: 400,
+        scrollTop: 0,
+        overflowY: "visible",
+        parentElement: fakeBody,
+      });
+      const scrollBody: FakeDomNode = {
+        tagName: "DIV",
+        nodeType: 1,
+        scrollHeight: 800,
+        clientHeight: 300,
+        scrollTop: 100,
+        overflowY: "auto",
+        parentElement: dialogNode,
+      };
+      const innerItem: FakeDomNode = {
+        tagName: "BUTTON",
+        nodeType: 1,
+        scrollHeight: 44,
+        clientHeight: 44,
+        scrollTop: 0,
+        overflowY: "visible",
+        parentElement: scrollBody,
+      };
+
+      // Drag finger up (scroll down)
+      emitDocTouch("touchstart", makeTouchEvent(300, innerItem));
+      const scrollDownMove = makeTouchEvent(260, innerItem);
+      emitDocTouch("touchmove", scrollDownMove);
+      expect(scrollDownMove.preventDefault).not.toHaveBeenCalled();
+
+      // Drag finger down (scroll up)
+      const scrollUpMove = makeTouchEvent(290, innerItem);
+      emitDocTouch("touchmove", scrollUpMove);
+      expect(scrollUpMove.preventDefault).not.toHaveBeenCalled();
+
+      // Overflowing <textarea> inside dialog also scrolls natively
+      const textarea: FakeDomNode = {
+        tagName: "TEXTAREA",
+        nodeType: 1,
+        scrollHeight: 240,
+        clientHeight: 100,
+        scrollTop: 40,
+        overflowY: "visible",
+        parentElement: scrollBody,
+      };
+      emitDocTouch("touchstart", makeTouchEvent(200, textarea));
+      const textareaMove = makeTouchEvent(170, textarea);
+      emitDocTouch("touchmove", textareaMove);
+      expect(textareaMove.preventDefault).not.toHaveBeenCalled();
+
+      mounted.unmount();
+    });
+
+    it("calls preventDefault() when pulling past top or bottom boundary of a scrollable child", () => {
+      const mounted = mountModalDialog();
+      const dialogNode = Object.assign(mounted.dialog, {
+        tagName: "DIALOG",
+        nodeType: 1,
+        scrollHeight: 400,
+        clientHeight: 400,
+        scrollTop: 0,
+        overflowY: "visible",
+        parentElement: fakeBody,
+      });
+      const scrollBody: FakeDomNode = {
+        tagName: "DIV",
+        nodeType: 1,
+        scrollHeight: 600,
+        clientHeight: 300,
+        scrollTop: 0,
+        overflowY: "auto",
+        parentElement: dialogNode,
+      };
+
+      // At top (scrollTop === 0), pulling down (deltaY > 0) MUST preventDefault()
+      emitDocTouch("touchstart", makeTouchEvent(200, scrollBody));
+      const pullDownAtTop = makeTouchEvent(240, scrollBody);
+      emitDocTouch("touchmove", pullDownAtTop);
+      expect(pullDownAtTop.preventDefault).toHaveBeenCalledTimes(1);
+
+      // At top (scrollTop === 0), pulling up (deltaY < 0) scrolls content natively
+      emitDocTouch("touchstart", makeTouchEvent(240, scrollBody));
+      const pullUpAtTop = makeTouchEvent(200, scrollBody);
+      emitDocTouch("touchmove", pullUpAtTop);
+      expect(pullUpAtTop.preventDefault).not.toHaveBeenCalled();
+
+      // At bottom (scrollTop + clientHeight >= scrollHeight - 1), pulling up (deltaY < 0) MUST preventDefault()
+      scrollBody.scrollTop = 300;
+      emitDocTouch("touchstart", makeTouchEvent(240, scrollBody));
+      const pullUpAtBottom = makeTouchEvent(200, scrollBody);
+      emitDocTouch("touchmove", pullUpAtBottom);
+      expect(pullUpAtBottom.preventDefault).toHaveBeenCalledTimes(1);
+
+      // At bottom, pulling down (deltaY > 0) scrolls back up natively
+      emitDocTouch("touchstart", makeTouchEvent(200, scrollBody));
+      const pullDownAtBottom = makeTouchEvent(240, scrollBody);
+      emitDocTouch("touchmove", pullDownAtBottom);
+      expect(pullDownAtBottom.preventDefault).not.toHaveBeenCalled();
+
+      // Touch targeting a scrollable element outside <dialog> still calls preventDefault()
+      const outsideScrollable: FakeDomNode = {
+        tagName: "MAIN",
+        nodeType: 1,
+        scrollHeight: 2000,
+        clientHeight: 800,
+        scrollTop: 200,
+        overflowY: "auto",
+        parentElement: fakeBody,
+      };
+      emitDocTouch("touchstart", makeTouchEvent(300, outsideScrollable));
+      const outsideMove = makeTouchEvent(250, outsideScrollable);
+      emitDocTouch("touchmove", outsideMove);
+      expect(outsideMove.preventDefault).toHaveBeenCalledTimes(1);
+
+      mounted.unmount();
+    });
+  });
 });

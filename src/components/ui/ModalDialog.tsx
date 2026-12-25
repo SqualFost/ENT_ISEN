@@ -32,6 +32,53 @@ export function isPointerOutsideRect(
   );
 }
 
+function isVerticallyScrollable(el: HTMLElement): boolean {
+  if (el.scrollHeight <= el.clientHeight + 1) {
+    return false;
+  }
+  if (el.tagName?.toUpperCase() === "TEXTAREA") {
+    return true;
+  }
+  if (typeof getComputedStyle !== "function") {
+    return false;
+  }
+  const overflowY = getComputedStyle(el).overflowY;
+  return (
+    overflowY === "auto" || overflowY === "scroll" || overflowY === "overlay"
+  );
+}
+
+function findScrollableAncestor(
+  target: EventTarget | null,
+  dialog: HTMLDialogElement
+): HTMLElement | null {
+  let current: Node | null = target as Node | null;
+  if (current && current.nodeType !== undefined && current.nodeType !== 1) {
+    current = current.parentElement ?? null;
+  }
+
+  const body = typeof document !== "undefined" ? document.body : null;
+  const docEl =
+    typeof document !== "undefined" ? document.documentElement : null;
+
+  let el = current as HTMLElement | null;
+  let firstScrollable: HTMLElement | null = null;
+  let reachedDialog = false;
+
+  while (el && el !== body && el !== docEl) {
+    if (!firstScrollable && isVerticallyScrollable(el)) {
+      firstScrollable = el;
+    }
+    if (el === dialog) {
+      reachedDialog = true;
+      break;
+    }
+    el = el.parentElement ?? null;
+  }
+
+  return reachedDialog ? firstScrollable : null;
+}
+
 export function buildDialogClassName(
   backdropClassName: string,
   panelClassName: string
@@ -175,12 +222,60 @@ export function ModalDialog({
       dialog.addEventListener("pointercancel", handlePointerCancel);
     }
 
+    // Prevent iOS Safari / mobile browsers from chaining touch scrolls on
+    // ::backdrop, non-scrollable areas, or scroll boundaries to the page behind.
+    let lastTouchY: number | null = null;
+
+    const handleTouchStart = (e: TouchEvent) => {
+      if (e.touches.length === 1) {
+        lastTouchY = e.touches[0].clientY;
+      } else {
+        lastTouchY = null;
+      }
+    };
+
+    const handleTouchMove = (e: TouchEvent) => {
+      if (!dialog.open || e.touches.length !== 1) return;
+      const currentY = e.touches[0].clientY;
+      const deltaY = lastTouchY === null ? 0 : currentY - lastTouchY;
+      lastTouchY = currentY;
+
+      const scrollable = findScrollableAncestor(e.target, dialog);
+      if (scrollable) {
+        const pullingDownFromTop = scrollable.scrollTop <= 0 && deltaY > 0;
+        const pullingUpFromBottom =
+          scrollable.scrollTop + scrollable.clientHeight >=
+            scrollable.scrollHeight - 1 && deltaY < 0;
+        if (!pullingDownFromTop && !pullingUpFromBottom) {
+          return;
+        }
+      }
+
+      if (e.cancelable !== false) {
+        e.preventDefault();
+      }
+    };
+
+    const hasDocument = typeof document !== "undefined";
+    if (hasDocument) {
+      document.addEventListener("touchstart", handleTouchStart, {
+        passive: true,
+      });
+      document.addEventListener("touchmove", handleTouchMove, {
+        passive: false,
+      });
+    }
+
     return () => {
       isUnmountingRef.current = true;
       if (!supportsClosedBy) {
         dialog.removeEventListener("pointerdown", handlePointerDown);
         dialog.removeEventListener("pointerup", handlePointerUp);
         dialog.removeEventListener("pointercancel", handlePointerCancel);
+      }
+      if (hasDocument) {
+        document.removeEventListener("touchstart", handleTouchStart);
+        document.removeEventListener("touchmove", handleTouchMove);
       }
       if (typeof dialog.close === "function" && dialog.open) {
         dialog.close();

@@ -1,6 +1,6 @@
 "use client";
 
-import React, { useEffect, useState, useSyncExternalStore } from "react";
+import React, { useEffect, useRef, useState, useSyncExternalStore } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import {
@@ -43,6 +43,7 @@ export default function LoginPage() {
   const [helpOpen, setHelpOpen] = useState(false);
   const [formError, setFormError] = useState<string | null>(null);
   const [dismissedExpiredError, setDismissedExpiredError] = useState(false);
+  const passwordInputRef = useRef<HTMLInputElement | null>(null);
 
   const error =
     formError ??
@@ -200,6 +201,12 @@ export default function LoginPage() {
                     placeholder="prenom.nom"
                     value={username}
                     onChange={(e) => setUsername(e.target.value)}
+                    onKeyDown={(e) => {
+                      if (e.key === "Enter" && !e.nativeEvent.isComposing) {
+                        e.preventDefault();
+                        passwordInputRef.current?.focus();
+                      }
+                    }}
                     disabled={isSubmitting}
                     className="h-[46px] min-w-0 flex-1 border-0 bg-transparent text-[16px] text-[var(--text-primary)] placeholder:text-[var(--text-secondary)] focus:outline-none lg:h-[40px] lg:w-full lg:flex-none lg:rounded-[8px] lg:border lg:border-[var(--border-desktop)] lg:bg-[var(--bg-surface)] lg:px-3 lg:text-[14px] lg:focus:border-[#E70021]"
                   />
@@ -219,6 +226,7 @@ export default function LoginPage() {
                   </label>
                   <div className="relative flex min-w-0 flex-1 items-center lg:flex-none">
                     <input
+                      ref={passwordInputRef}
                       id="password"
                       name="password"
                       type={showPassword ? "text" : "password"}
