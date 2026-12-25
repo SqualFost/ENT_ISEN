@@ -65,8 +65,18 @@ interface FakePointerEvent {
   target?: unknown;
 }
 
+interface FakeDialogStyle {
+  transition: string;
+  translate: string;
+  setProperty: ReturnType<typeof vi.fn>;
+  removeProperty: ReturnType<typeof vi.fn>;
+  customProps: Map<string, string>;
+}
+
 interface FakeDialogElement {
   open: boolean;
+  returnValue: string;
+  style: FakeDialogStyle;
   showModal: ReturnType<typeof vi.fn>;
   close: ReturnType<typeof vi.fn>;
   addEventListener: ReturnType<typeof vi.fn>;
@@ -92,7 +102,7 @@ interface RenderedDialogElement {
     "aria-label"?: string;
     "aria-labelledby"?: string;
     onCancel: (e: { preventDefault: () => void }) => void;
-    onClose: (e: { currentTarget: { open: boolean } }) => void;
+    onClose: (e: { currentTarget: { open: boolean; returnValue?: string } }) => void;
     children: {
       type: string;
       props: {
@@ -124,11 +134,27 @@ function makeRect(
 }
 
 function createFakeDialog(
-  onNativeCloseRef: { current: ((e: { currentTarget: { open: boolean } }) => void) | null }
+  onNativeCloseRef: {
+    current: ((e: { currentTarget: { open: boolean; returnValue?: string } }) => void) | null;
+  }
 ): FakeDialogElement {
   const listeners = new Map<string, Set<(e: FakePointerEvent) => void>>();
+  const customProps = new Map<string, string>();
+  const style: FakeDialogStyle = {
+    transition: "",
+    translate: "",
+    customProps,
+    setProperty: vi.fn((key: string, value: string) => {
+      customProps.set(key, value);
+    }),
+    removeProperty: vi.fn((key: string) => {
+      customProps.delete(key);
+    }),
+  };
   const dialog: FakeDialogElement = {
     open: false,
+    returnValue: "",
+    style,
     listeners,
     showModal: vi.fn(() => {
       dialog.open = true;
@@ -288,9 +314,11 @@ describe("ModalDialog", () => {
     mounted.element.props.onCancel({ preventDefault });
     expect(preventDefault).not.toHaveBeenCalled();
 
-    // Simulate browser closing dialog and firing native close event
+    // Simulate browser closing dialog with a non-empty returnValue and firing native close event
+    mounted.dialog.returnValue = "confirm";
     mounted.dialog.open = false;
     mounted.element.props.onClose({ currentTarget: mounted.dialog });
+    expect(mounted.dialog.returnValue).toBe("");
     expect(mounted.onClose).toHaveBeenCalledTimes(1);
 
     // Guard against duplicate close notifications
@@ -591,9 +619,12 @@ describe("ModalDialog", () => {
     let fakeBody: FakeDomNode;
     let fakeDocEl: FakeDomNode;
 
-    const emitDocTouch = (type: "touchstart" | "touchmove", event: FakeTouchEvent) => {
+    const emitDocTouch = (
+      type: "touchstart" | "touchmove" | "touchend" | "touchcancel",
+      event?: FakeTouchEvent
+    ) => {
       for (const handler of docListeners.get(type) ?? []) {
-        handler(event);
+        handler(event as FakeTouchEvent);
       }
     };
 
@@ -886,6 +917,134 @@ describe("ModalDialog", () => {
       expect(outsideMove.preventDefault).toHaveBeenCalledTimes(1);
 
       mounted.unmount();
+    });
+
+    it("handles nested scrollables, drag-handle override, translate/backdrop fade, and transition cleanup", () => {
+      vi.useFakeTimers();
+      const originalWindow = globalThis.window;
+      const originalNode = globalThis.Node;
+
+      class FakeNode {}
+      Object.defineProperty(globalThis, "Node", {
+        value: FakeNode,
+        configurable: true,
+        writable: true,
+      });
+      Object.defineProperty(globalThis, "window", {
+        value: {
+          innerWidth: 390,
+          setTimeout: globalThis.setTimeout.bind(globalThis),
+          clearTimeout: globalThis.clearTimeout.bind(globalThis),
+          matchMedia: () => ({ matches: false }),
+        },
+        configurable: true,
+        writable: true,
+      });
+      Object.assign(globalThis.document, {
+        documentElement: Object.assign(fakeDocEl, {
+          classList: { contains: () => false },
+        }),
+      });
+
+      try {
+        const mounted = mountModalDialog();
+        const dialogNode = Object.assign(mounted.dialog, {
+          tagName: "DIALOG",
+          nodeType: 1,
+          scrollHeight: 600,
+          clientHeight: 600,
+          scrollTop: 0,
+          overflowY: "hidden",
+          parentElement: fakeBody,
+        });
+        const outerScrollBody: FakeDomNode = {
+          tagName: "DIV",
+          nodeType: 1,
+          scrollHeight: 1000,
+          clientHeight: 400,
+          scrollTop: 120,
+          overflowY: "auto",
+          parentElement: dialogNode,
+        };
+        const innerList = Object.assign(new FakeNode(), {
+          tagName: "UL",
+          nodeType: 1,
+          scrollHeight: 500,
+          clientHeight: 150,
+          scrollTop: 0,
+          overflowY: "auto",
+          parentElement: outerScrollBody,
+        });
+        const dragHandle = Object.assign(new FakeNode(), {
+          tagName: "DIV",
+          nodeType: 1,
+          scrollHeight: 48,
+          clientHeight: 48,
+          scrollTop: 0,
+          overflowY: "visible",
+          parentElement: dialogNode,
+          hasAttribute: (name: string) => name === "data-dialog-drag-handle",
+        });
+
+        mounted.panel.contains = (node: unknown) =>
+          node === innerList || node === dragHandle;
+
+        // Nested scrollable: innerList is at scrollTop 0, outerScrollBody is scrolled (120).
+        // Pulling down MUST scroll the outer body natively instead of dismissing the sheet.
+        emitDocTouch("touchstart", makeTouchEvent(200, innerList));
+        const nestedMove = makeTouchEvent(240, innerList);
+        emitDocTouch("touchmove", nestedMove);
+        expect(nestedMove.preventDefault).not.toHaveBeenCalled();
+        expect(mounted.dialog.style.translate).toBe("");
+        emitDocTouch("touchend");
+
+        // Drag handle: starts swipe-down even when inside a handle container
+        emitDocTouch("touchstart", makeTouchEvent(100, dragHandle));
+        const handleMove = makeTouchEvent(150, dragHandle);
+        emitDocTouch("touchmove", handleMove);
+        expect(handleMove.preventDefault).toHaveBeenCalledTimes(1);
+        expect(mounted.dialog.style.transition).toBe("none");
+        expect(mounted.dialog.style.translate).toBe("0 50px");
+        expect(
+          mounted.dialog.style.customProps.get("--mwg-backdrop-alpha")
+        ).toBe((0.35 * (1 - 50 / 320)).toFixed(3));
+
+        // Advance time so velocity (50 / 200 = 0.25) is below fast-flick threshold (0.45)
+        vi.advanceTimersByTime(200);
+        // Release below dismiss threshold -> snaps back and clears transition after animation
+        emitDocTouch("touchend");
+        expect(mounted.dialog.style.translate).toBe("");
+        expect(mounted.dialog.style.transition).toContain("translate 0.24s");
+        expect(
+          mounted.dialog.style.customProps.has("--mwg-backdrop-alpha")
+        ).toBe(false);
+        expect(mounted.onClose).not.toHaveBeenCalled();
+
+        vi.advanceTimersByTime(250);
+        expect(mounted.dialog.style.transition).toBe("");
+
+        mounted.unmount();
+      } finally {
+        vi.useRealTimers();
+        if (originalWindow === undefined) {
+          Reflect.deleteProperty(globalThis, "window");
+        } else {
+          Object.defineProperty(globalThis, "window", {
+            value: originalWindow,
+            configurable: true,
+            writable: true,
+          });
+        }
+        if (originalNode === undefined) {
+          Reflect.deleteProperty(globalThis, "Node");
+        } else {
+          Object.defineProperty(globalThis, "Node", {
+            value: originalNode,
+            configurable: true,
+            writable: true,
+          });
+        }
+      }
     });
   });
 });
