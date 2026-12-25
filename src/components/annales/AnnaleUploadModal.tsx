@@ -137,9 +137,17 @@ function AnnaleUploadModalContent({
   const [isUploading, setIsUploading] = useState(false);
   const [uploadStep, setUploadStep] = useState<string>("");
   const [error, setError] = useState<string | null>(null);
+  const [fieldErrors, setFieldErrors] = useState<{
+    file?: string;
+    customSubject?: string;
+    title?: string;
+  }>({});
   const [submitted, setSubmitted] = useState(false);
 
   const fileInputRef = useRef<HTMLInputElement | null>(null);
+  const fileButtonRef = useRef<HTMLButtonElement | null>(null);
+  const customSubjectRef = useRef<HTMLInputElement | null>(null);
+  const titleInputRef = useRef<HTMLInputElement | null>(null);
 
   const handleSemesterChange = (nextSem: string) => {
     setSemester(nextSem);
@@ -153,6 +161,7 @@ function AnnaleUploadModalContent({
 
   const handleFilesPick = (pickedList: FileList | null) => {
     setError(null);
+    setFieldErrors((prev) => ({ ...prev, file: undefined }));
     if (!pickedList || pickedList.length === 0) return;
 
     const picked = Array.from(pickedList);
@@ -257,20 +266,43 @@ function AnnaleUploadModalContent({
       return;
     }
 
+    const nextFieldErrors: {
+      file?: string;
+      customSubject?: string;
+      title?: string;
+    } = {};
+
     if (files.length === 0) {
-      setError("Sélectionne un fichier PDF ou une ou plusieurs photos avant d'envoyer.");
-      return;
+      nextFieldErrors.file =
+        "Sélectionne un fichier PDF ou une ou plusieurs photos avant d'envoyer.";
     }
     if (!resolvedSubject) {
-      setError("Indique le nom de la matière concernée.");
-      return;
+      nextFieldErrors.customSubject = "Indique le nom de la matière concernée.";
     }
     const cleanTitle = title.trim();
     if (cleanTitle.length < 3) {
-      setError("Ajoute un titre descriptif (au moins 3 caractères).");
+      nextFieldErrors.title =
+        "Ajoute un titre descriptif (au moins 3 caractères).";
+    }
+
+    if (
+      nextFieldErrors.file ||
+      nextFieldErrors.customSubject ||
+      nextFieldErrors.title
+    ) {
+      setError(null);
+      setFieldErrors(nextFieldErrors);
+      if (nextFieldErrors.file) {
+        fileButtonRef.current?.focus();
+      } else if (nextFieldErrors.customSubject) {
+        customSubjectRef.current?.focus();
+      } else if (nextFieldErrors.title) {
+        titleInputRef.current?.focus();
+      }
       return;
     }
 
+    setFieldErrors({});
     setError(null);
     setIsUploading(true);
     try {
@@ -412,7 +444,7 @@ function AnnaleUploadModalContent({
             <Upload className="h-[18px] w-[18px] text-[#E70021]" />
             <h2
               id="annale-upload-title"
-              className="text-[17px] font-semibold text-[var(--text-primary)] sm:text-[15px]"
+              className="text-[1.0625rem] font-semibold text-[var(--text-primary)] sm:text-[0.9375rem]"
             >
               Déposer une annale
             </h2>
@@ -422,7 +454,7 @@ function AnnaleUploadModalContent({
             onClick={onClose}
             disabled={isUploading}
             aria-label="Fermer"
-            className="flex min-h-[40px] items-center justify-center px-1 text-[16px] font-semibold text-[var(--tint-text)] disabled:opacity-50 sm:min-h-[32px] sm:min-w-[32px] sm:rounded-lg sm:text-[var(--text-secondary)] sm:hover:bg-[var(--bg-fill)] sm:hover:text-[var(--text-primary)] cursor-pointer"
+            className="flex min-h-[40px] items-center justify-center px-1 text-[1rem] font-semibold text-[var(--tint-text)] disabled:opacity-50 sm:min-h-[32px] sm:min-w-[32px] sm:rounded-lg sm:text-[var(--text-secondary)] sm:hover:bg-[var(--bg-fill)] sm:hover:text-[var(--text-primary)] cursor-pointer"
           >
             <span className="sm:hidden">Fermer</span>
             <X className="hidden h-[18px] w-[18px] sm:block" />
@@ -436,17 +468,17 @@ function AnnaleUploadModalContent({
               <span className="flex h-12 w-12 items-center justify-center rounded-full bg-[var(--status-success-soft)] text-[var(--status-success)]">
                 <CheckCircle2 className="h-6 w-6" />
               </span>
-              <h3 className="text-[18px] font-semibold text-[var(--text-primary)]">
+              <h3 className="text-[1.125rem] font-semibold text-[var(--text-primary)]">
                 Annale envoyée pour validation !
               </h3>
-              <p className="max-w-[340px] text-[14px] leading-relaxed text-[var(--text-secondary)]">
+              <p className="max-w-[340px] text-[0.875rem] leading-relaxed text-[var(--text-secondary)]">
                 Merci pour ta contribution. Elle apparaîtra dans la liste dès
                 qu&apos;elle aura été vérifiée.
               </p>
               <button
                 type="button"
                 onClick={onClose}
-                className="mt-2 flex h-[42px] w-full items-center justify-center rounded-[10px] bg-[#E70021] text-[14px] font-semibold text-white transition-colors hover:bg-[var(--tint-hover)] cursor-pointer"
+                className="mt-2 flex min-h-[42px] w-full items-center justify-center rounded-[10px] bg-[#E70021] text-[0.875rem] font-semibold text-white transition-colors hover:bg-[var(--tint-hover)] cursor-pointer"
               >
                 Fermer
               </button>
@@ -466,7 +498,7 @@ function AnnaleUploadModalContent({
               />
 
               {isDemo && (
-                <div className="rounded-[10px] bg-[var(--status-warning-soft)] px-3.5 py-2.5 text-[13px] text-[var(--status-warning)]">
+                <div className="rounded-[10px] bg-[var(--status-warning-soft)] px-3.5 py-2.5 text-[0.8125rem] text-[var(--status-warning)]">
                   En Mode Démo, le dépôt est en lecture seule. Connecte-toi avec
                   WebAurion pour partager une annale.
                 </div>
@@ -475,7 +507,7 @@ function AnnaleUploadModalContent({
               {error && (
                 <div
                   role="alert"
-                  className="flex items-start gap-2 rounded-[10px] bg-[var(--status-danger-soft)] px-3.5 py-2.5 text-[13px] text-[var(--status-danger)]"
+                  className="flex items-start gap-2 rounded-[10px] bg-[var(--status-danger-soft)] px-3.5 py-2.5 text-[0.8125rem] text-[var(--status-danger)]"
                 >
                   <AlertCircle className="mt-0.5 h-4 w-4 shrink-0" />
                   <span>{error}</span>
@@ -484,14 +516,23 @@ function AnnaleUploadModalContent({
 
               {/* File Picker (1 PDF or 1..15 photos auto-merged into a single PDF) */}
               <div>
-                <label className="mb-1.5 block text-[13px] font-medium text-[var(--text-secondary)]">
+                <label
+                  htmlFor="annale-file-input"
+                  className="mb-1.5 block text-[0.8125rem] font-medium text-[var(--text-secondary)]"
+                >
                   Fichier(s) — 1 PDF ou plusieurs photos (max 10 Mo)
                 </label>
                 <input
                   ref={fileInputRef}
+                  id="annale-file-input"
                   type="file"
+                  required
                   multiple
                   accept=".pdf,image/jpeg,image/png,image/webp"
+                  aria-invalid={fieldErrors.file ? true : undefined}
+                  aria-describedby={
+                    fieldErrors.file ? "annale-file-error" : undefined
+                  }
                   onChange={(e) => {
                     handleFilesPick(e.target.files);
                     if (fileInputRef.current) fileInputRef.current.value = "";
@@ -502,7 +543,7 @@ function AnnaleUploadModalContent({
                 {files.length > 0 ? (
                   <div className="space-y-2">
                     {files.length > 1 && (
-                      <div className="flex items-center justify-between gap-2 rounded-[9px] bg-[var(--status-success-soft)] px-3 py-1.5 text-[12px] font-medium text-[var(--status-success)]">
+                      <div className="flex items-center justify-between gap-2 rounded-[9px] bg-[var(--status-success-soft)] px-3 py-1.5 text-[0.75rem] font-medium text-[var(--status-success)]">
                         <span>
                           {files.length} photos sélectionnées — fusionnées
                           automatiquement en un seul PDF
@@ -523,11 +564,11 @@ function AnnaleUploadModalContent({
                             )}
                           </span>
                           <div className="min-w-0 flex-1">
-                            <p className="truncate text-[13px] font-medium text-[var(--text-primary)]">
+                            <p className="truncate text-[0.8125rem] font-medium text-[var(--text-primary)]">
                               {files.length > 1 ? `Page ${idx + 1} · ` : ""}
                               {item.name}
                             </p>
-                            <p className="text-[11px] text-[var(--text-secondary)]">
+                            <p className="text-[0.6875rem] text-[var(--text-secondary)]">
                               {getFileFormatLabel(item.type)} ·{" "}
                               {formatFileSize(item.size)}
                             </p>
@@ -574,7 +615,7 @@ function AnnaleUploadModalContent({
                         type="button"
                         onClick={() => fileInputRef.current?.click()}
                         disabled={isUploading || isDemo}
-                        className="flex h-[36px] w-full items-center justify-center gap-1.5 rounded-[9px] border border-dashed border-[var(--border-strong)] text-[13px] font-medium text-[var(--text-primary)] hover:border-[#E70021] disabled:opacity-50 cursor-pointer"
+                        className="flex min-h-[36px] w-full items-center justify-center gap-1.5 rounded-[9px] border border-dashed border-[var(--border-strong)] text-[0.8125rem] font-medium text-[var(--text-primary)] hover:border-[#E70021] disabled:opacity-50 cursor-pointer"
                       >
                         <Plus className="h-3.5 w-3.5" />
                         <span>
@@ -586,30 +627,48 @@ function AnnaleUploadModalContent({
                   </div>
                 ) : (
                   <button
+                    ref={fileButtonRef}
                     type="button"
                     onClick={() => fileInputRef.current?.click()}
                     disabled={isUploading || isDemo}
-                    className="flex w-full flex-col items-center justify-center gap-1.5 rounded-[12px] border border-dashed border-[var(--border-strong)] bg-[var(--bg-surface)] px-4 py-5 text-center transition-colors hover:border-[#E70021] disabled:opacity-50 sm:bg-[var(--bg-elevated)] cursor-pointer"
+                    aria-describedby={
+                      fieldErrors.file ? "annale-file-error" : undefined
+                    }
+                    className={`flex w-full flex-col items-center justify-center gap-1.5 rounded-[12px] border border-dashed bg-[var(--bg-surface)] px-4 py-5 text-center transition-colors hover:border-[#E70021] disabled:opacity-50 sm:bg-[var(--bg-elevated)] cursor-pointer ${
+                      fieldErrors.file
+                        ? "border-[var(--status-danger)]"
+                        : "border-[var(--border-strong)]"
+                    }`}
                   >
                     <Upload className="h-5 w-5 text-[var(--text-secondary)]" />
-                    <span className="text-[14px] font-medium text-[var(--text-primary)]">
+                    <span className="text-[0.875rem] font-medium text-[var(--text-primary)]">
                       Choisir un PDF ou plusieurs photos
                     </span>
-                    <span className="text-[12px] text-[var(--text-secondary)]">
+                    <span className="text-[0.75rem] text-[var(--text-secondary)]">
                       Jusqu&apos;à {MAX_MULTI_PHOTOS} photos fusionnées
                       automatiquement en un seul PDF
                     </span>
                   </button>
+                )}
+                {fieldErrors.file && (
+                  <p
+                    id="annale-file-error"
+                    role="alert"
+                    className="mt-1.5 flex items-center gap-1.5 text-[0.8125rem] text-[var(--status-danger)]"
+                  >
+                    <AlertCircle className="h-3.5 w-3.5 shrink-0" />
+                    <span>{fieldErrors.file}</span>
+                  </p>
                 )}
               </div>
 
               {/* Cursus Summary (locked to student's year + major) + Semester */}
               <div className="grid grid-cols-2 gap-2.5">
                 <div className="space-y-1">
-                  <span className="block text-[12px] font-medium text-[var(--text-secondary)]">
+                  <span className="block text-[0.75rem] font-medium text-[var(--text-secondary)]">
                     Cursus
                   </span>
-                  <div className="flex h-[38px] items-center truncate rounded-[10px] border border-[var(--border-desktop)] bg-[var(--bg-fill)] px-3 text-[13px] font-semibold text-[var(--text-primary)]">
+                  <div className="flex min-h-[38px] items-center truncate rounded-[10px] border border-[var(--border-desktop)] bg-[var(--bg-fill)] px-3 text-[0.8125rem] font-semibold text-[var(--text-primary)]">
                     <span className="truncate">
                       {year} · {major}
                     </span>
@@ -619,7 +678,7 @@ function AnnaleUploadModalContent({
                 <div className="space-y-1">
                   <label
                     htmlFor="annale-semester"
-                    className="block text-[12px] font-medium text-[var(--text-secondary)]"
+                    className="block text-[0.75rem] font-medium text-[var(--text-secondary)]"
                   >
                     Semestre
                   </label>
@@ -628,7 +687,7 @@ function AnnaleUploadModalContent({
                     value={semester}
                     onChange={(e) => handleSemesterChange(e.target.value)}
                     disabled={isUploading || isDemo}
-                    className="h-[38px] w-full rounded-[10px] border border-[var(--border-desktop)] bg-[var(--bg-surface)] px-2.5 text-[13px] font-medium text-[var(--text-primary)] focus:border-[#E70021] focus:outline-none sm:bg-[var(--bg-elevated)] cursor-pointer"
+                    className="min-h-[38px] w-full rounded-[10px] border border-[var(--border-desktop)] bg-[var(--bg-surface)] px-2.5 text-[0.8125rem] font-medium text-[var(--text-primary)] focus:border-[#E70021] focus:outline-none sm:bg-[var(--bg-elevated)] cursor-pointer"
                   >
                     {semestersForYear.map((s) => (
                       <option key={s} value={s}>
@@ -643,16 +702,24 @@ function AnnaleUploadModalContent({
               <div className="space-y-1.5">
                 <label
                   htmlFor="annale-subject"
-                  className="block text-[13px] font-medium text-[var(--text-secondary)]"
+                  className="block text-[0.8125rem] font-medium text-[var(--text-secondary)]"
                 >
                   Matière
                 </label>
                 <select
                   id="annale-subject"
                   value={subjectChoice}
-                  onChange={(e) => setSubjectChoice(e.target.value)}
+                  onChange={(e) => {
+                    setSubjectChoice(e.target.value);
+                    if (fieldErrors.customSubject) {
+                      setFieldErrors((prev) => ({
+                        ...prev,
+                        customSubject: undefined,
+                      }));
+                    }
+                  }}
                   disabled={isUploading || isDemo}
-                  className="h-[40px] w-full rounded-[10px] border border-[var(--border-desktop)] bg-[var(--bg-surface)] px-3 text-[14px] font-medium text-[var(--text-primary)] focus:border-[#E70021] focus:outline-none sm:bg-[var(--bg-elevated)] cursor-pointer"
+                  className="min-h-[40px] w-full rounded-[10px] border border-[var(--border-desktop)] bg-[var(--bg-surface)] px-3 text-[0.875rem] font-medium text-[var(--text-primary)] focus:border-[#E70021] focus:outline-none sm:bg-[var(--bg-elevated)] cursor-pointer"
                 >
                   {subjectsForCursus.map((sub) => (
                     <option key={sub} value={sub}>
@@ -664,15 +731,53 @@ function AnnaleUploadModalContent({
                   </option>
                 </select>
                 {subjectChoice === CUSTOM_SUBJECT_VALUE && (
-                  <input
-                    type="text"
-                    maxLength={100}
-                    value={customSubject}
-                    onChange={(e) => setCustomSubject(e.target.value)}
-                    disabled={isUploading || isDemo}
-                    placeholder="Ex. Traitement du signal, Maths discrètes…"
-                    className="h-[40px] w-full rounded-[10px] border border-[var(--border-desktop)] bg-[var(--bg-surface)] px-3 text-[14px] text-[var(--text-primary)] placeholder:text-[var(--text-secondary)] focus:border-[#E70021] focus:outline-none sm:bg-[var(--bg-elevated)]"
-                  />
+                  <>
+                    <label htmlFor="annale-custom-subject" className="sr-only">
+                      Nom de la matière
+                    </label>
+                    <input
+                      ref={customSubjectRef}
+                      id="annale-custom-subject"
+                      type="text"
+                      required
+                      maxLength={100}
+                      value={customSubject}
+                      onChange={(e) => {
+                        setCustomSubject(e.target.value);
+                        if (fieldErrors.customSubject) {
+                          setFieldErrors((prev) => ({
+                            ...prev,
+                            customSubject: undefined,
+                          }));
+                        }
+                      }}
+                      disabled={isUploading || isDemo}
+                      aria-invalid={
+                        fieldErrors.customSubject ? true : undefined
+                      }
+                      aria-describedby={
+                        fieldErrors.customSubject
+                          ? "annale-custom-subject-error"
+                          : undefined
+                      }
+                      placeholder="Ex. Traitement du signal, Maths discrètes…"
+                      className={`min-h-[40px] w-full rounded-[10px] border bg-[var(--bg-surface)] px-3 text-[0.875rem] text-[var(--text-primary)] placeholder:text-[var(--text-secondary)] focus:border-[#E70021] focus:outline-none sm:bg-[var(--bg-elevated)] ${
+                        fieldErrors.customSubject
+                          ? "border-[var(--status-danger)]"
+                          : "border-[var(--border-desktop)]"
+                      }`}
+                    />
+                    {fieldErrors.customSubject && (
+                      <p
+                        id="annale-custom-subject-error"
+                        role="alert"
+                        className="flex items-center gap-1.5 text-[0.8125rem] text-[var(--status-danger)]"
+                      >
+                        <AlertCircle className="h-3.5 w-3.5 shrink-0" />
+                        <span>{fieldErrors.customSubject}</span>
+                      </p>
+                    )}
+                  </>
                 )}
               </div>
 
@@ -681,7 +786,7 @@ function AnnaleUploadModalContent({
                 <div className="space-y-1">
                   <label
                     htmlFor="annale-type"
-                    className="block text-[13px] font-medium text-[var(--text-secondary)]"
+                    className="block text-[0.8125rem] font-medium text-[var(--text-secondary)]"
                   >
                     Type de document
                   </label>
@@ -692,7 +797,7 @@ function AnnaleUploadModalContent({
                       setDocType(e.target.value as AnnaleDocType)
                     }
                     disabled={isUploading || isDemo}
-                    className="h-[40px] w-full rounded-[10px] border border-[var(--border-desktop)] bg-[var(--bg-surface)] px-3 text-[14px] font-medium text-[var(--text-primary)] focus:border-[#E70021] focus:outline-none sm:bg-[var(--bg-elevated)] cursor-pointer"
+                    className="min-h-[40px] w-full rounded-[10px] border border-[var(--border-desktop)] bg-[var(--bg-surface)] px-3 text-[0.875rem] font-medium text-[var(--text-primary)] focus:border-[#E70021] focus:outline-none sm:bg-[var(--bg-elevated)] cursor-pointer"
                   >
                     {DOC_TYPE_OPTIONS.map((t) => (
                       <option key={t} value={t}>
@@ -705,7 +810,7 @@ function AnnaleUploadModalContent({
                 <div className="space-y-1">
                   <label
                     htmlFor="annale-academic-year"
-                    className="block text-[13px] font-medium text-[var(--text-secondary)]"
+                    className="block text-[0.8125rem] font-medium text-[var(--text-secondary)]"
                   >
                     Année du partiel
                   </label>
@@ -714,7 +819,7 @@ function AnnaleUploadModalContent({
                     value={academicYear}
                     onChange={(e) => setAcademicYear(e.target.value)}
                     disabled={isUploading || isDemo}
-                    className="h-[40px] w-full rounded-[10px] border border-[var(--border-desktop)] bg-[var(--bg-surface)] px-3 text-[14px] font-medium text-[var(--text-primary)] focus:border-[#E70021] focus:outline-none sm:bg-[var(--bg-elevated)] cursor-pointer"
+                    className="min-h-[40px] w-full rounded-[10px] border border-[var(--border-desktop)] bg-[var(--bg-surface)] px-3 text-[0.875rem] font-medium text-[var(--text-primary)] focus:border-[#E70021] focus:outline-none sm:bg-[var(--bg-elevated)] cursor-pointer"
                   >
                     {ACADEMIC_YEAR_OPTIONS.map((ay) => (
                       <option key={ay} value={ay}>
@@ -729,29 +834,58 @@ function AnnaleUploadModalContent({
               <div className="space-y-1.5">
                 <label
                   htmlFor="annale-title"
-                  className="block text-[13px] font-medium text-[var(--text-secondary)]"
+                  className="block text-[0.8125rem] font-medium text-[var(--text-secondary)]"
                 >
                   Titre descriptif
                 </label>
                 <input
+                  ref={titleInputRef}
                   id="annale-title"
                   type="text"
+                  required
+                  minLength={3}
                   maxLength={140}
                   value={title}
-                  onChange={(e) => setTitle(e.target.value)}
+                  onChange={(e) => {
+                    setTitle(e.target.value);
+                    if (fieldErrors.title) {
+                      setFieldErrors((prev) => ({
+                        ...prev,
+                        title: undefined,
+                      }));
+                    }
+                  }}
                   disabled={isUploading || isDemo}
+                  aria-invalid={fieldErrors.title ? true : undefined}
+                  aria-describedby={
+                    fieldErrors.title ? "annale-title-error" : undefined
+                  }
                   placeholder="Ex. Partiel S7 — Sujet complet + barème"
-                  className="h-[40px] w-full rounded-[10px] border border-[var(--border-desktop)] bg-[var(--bg-surface)] px-3 text-[14px] text-[var(--text-primary)] placeholder:text-[var(--text-secondary)] focus:border-[#E70021] focus:outline-none sm:bg-[var(--bg-elevated)]"
+                  className={`min-h-[40px] w-full rounded-[10px] border bg-[var(--bg-surface)] px-3 text-[0.875rem] text-[var(--text-primary)] placeholder:text-[var(--text-secondary)] focus:border-[#E70021] focus:outline-none sm:bg-[var(--bg-elevated)] ${
+                    fieldErrors.title
+                      ? "border-[var(--status-danger)]"
+                      : "border-[var(--border-desktop)]"
+                  }`}
                 />
+                {fieldErrors.title && (
+                  <p
+                    id="annale-title-error"
+                    role="alert"
+                    className="flex items-center gap-1.5 text-[0.8125rem] text-[var(--status-danger)]"
+                  >
+                    <AlertCircle className="h-3.5 w-3.5 shrink-0" />
+                    <span>{fieldErrors.title}</span>
+                  </p>
+                )}
               </div>
 
               {/* Anonymity toggle */}
               <label className="flex items-center justify-between gap-3 rounded-[10px] bg-[var(--bg-surface)] px-3.5 py-2.5 sm:bg-[var(--bg-elevated)] cursor-pointer">
                 <div className="min-w-0">
-                  <div className="text-[14px] font-medium text-[var(--text-primary)]">
+                  <div className="text-[0.875rem] font-medium text-[var(--text-primary)]">
                     Publier en anonyme
                   </div>
-                  <div className="text-[12px] text-[var(--text-secondary)]">
+                  <div className="text-[0.75rem] text-[var(--text-secondary)]">
                     {anonymous
                       ? "Affiché comme « Anonyme » sur le site"
                       : `Affiché comme « ${studentName || "Étudiant ISEN"} »`}
@@ -759,6 +893,7 @@ function AnnaleUploadModalContent({
                 </div>
                 <input
                   type="checkbox"
+                  {...({ switch: "" } as Record<string, string>)}
                   checked={anonymous}
                   onChange={(e) => setAnonymous(e.target.checked)}
                   disabled={isUploading || isDemo}
@@ -766,7 +901,7 @@ function AnnaleUploadModalContent({
                 />
               </label>
 
-              <p className="text-[12px] leading-relaxed text-[var(--text-secondary)]">
+              <p className="text-[0.75rem] leading-relaxed text-[var(--text-secondary)]">
                 Chaque annale est vérifiée avant publication afin de garantir
                 la qualité des documents partagés.
               </p>
@@ -774,7 +909,7 @@ function AnnaleUploadModalContent({
               <button
                 type="submit"
                 disabled={isUploading || isDemo}
-                className="flex h-[44px] w-full items-center justify-center gap-2 rounded-[10px] bg-[#E70021] px-4 text-[14px] font-semibold text-white transition-colors hover:bg-[var(--tint-hover)] disabled:opacity-55 cursor-pointer"
+                className="flex min-h-[44px] w-full items-center justify-center gap-2 rounded-[10px] bg-[#E70021] px-4 text-[0.875rem] font-semibold text-white transition-colors hover:bg-[var(--tint-hover)] disabled:opacity-55 cursor-pointer"
               >
                 {isUploading ? (
                   <>

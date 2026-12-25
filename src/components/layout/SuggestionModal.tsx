@@ -1,6 +1,6 @@
 "use client";
 
-import React, { useState } from "react";
+import React, { useRef, useState } from "react";
 import {
   AlertCircle,
   Bug,
@@ -105,15 +105,20 @@ function SuggestionModalContent({
   const [isSending, setIsSending] = useState(false);
   const [sent, setSent] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  const [messageError, setMessageError] = useState<string | null>(null);
+  const messageRef = useRef<HTMLTextAreaElement | null>(null);
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
     const trimmed = message.trim();
     if (trimmed.length < 4) {
-      setError("Merci d'écrire au moins quelques mots avant d'envoyer.");
+      setError(null);
+      setMessageError("Merci d'écrire au moins quelques mots avant d'envoyer.");
+      messageRef.current?.focus();
       return;
     }
 
+    setMessageError(null);
     setError(null);
     setIsSending(true);
     try {
@@ -170,7 +175,7 @@ function SuggestionModalContent({
             )}
             <h2
               id="suggestion-modal-title"
-              className="text-[17px] font-semibold text-[var(--text-primary)] sm:text-[15px]"
+              className="text-[1.0625rem] font-semibold text-[var(--text-primary)] sm:text-[0.9375rem]"
             >
               Suggestions &amp; Retours
             </h2>
@@ -179,7 +184,7 @@ function SuggestionModalContent({
             type="button"
             onClick={onClose}
             aria-label="Fermer"
-            className="flex min-h-[40px] items-center justify-center px-1 text-[16px] font-semibold text-[var(--tint-text)] sm:min-h-[32px] sm:min-w-[32px] sm:rounded-lg sm:text-[var(--text-secondary)] sm:hover:bg-[var(--bg-fill)] sm:hover:text-[var(--text-primary)] cursor-pointer"
+            className="flex min-h-[40px] items-center justify-center px-1 text-[1rem] font-semibold text-[var(--tint-text)] sm:min-h-[32px] sm:min-w-[32px] sm:rounded-lg sm:text-[var(--text-secondary)] sm:hover:bg-[var(--bg-fill)] sm:hover:text-[var(--text-primary)] cursor-pointer"
           >
             <span className="sm:hidden">Fermer</span>
             <X className="hidden h-[18px] w-[18px] sm:block" />
@@ -193,10 +198,10 @@ function SuggestionModalContent({
               <span className="flex h-12 w-12 items-center justify-center rounded-full bg-[var(--status-success-soft)] text-[var(--status-success)]">
                 <CheckCircle2 className="h-6 w-6" />
               </span>
-              <h3 className="text-[18px] font-semibold text-[var(--text-primary)]">
+              <h3 className="text-[1.125rem] font-semibold text-[var(--text-primary)]">
                 Merci pour ton retour !
               </h3>
-              <p className="max-w-[320px] text-[14px] leading-relaxed text-[var(--text-secondary)]">
+              <p className="max-w-[320px] text-[0.875rem] leading-relaxed text-[var(--text-secondary)]">
                 Ton message a bien été transmis directement à l&apos;équipe de
                 l&apos;ENT.
               </p>
@@ -204,7 +209,7 @@ function SuggestionModalContent({
                 <button
                   type="button"
                   onClick={onClose}
-                  className="flex h-[42px] w-full items-center justify-center rounded-[10px] bg-[#E70021] text-[14px] font-semibold text-white transition-colors hover:bg-[var(--tint-hover)] cursor-pointer"
+                  className="flex min-h-[42px] w-full items-center justify-center rounded-[10px] bg-[#E70021] text-[0.875rem] font-semibold text-white transition-colors hover:bg-[var(--tint-hover)] cursor-pointer"
                 >
                   Fermer
                 </button>
@@ -214,8 +219,9 @@ function SuggestionModalContent({
                     setSent(false);
                     setMessage("");
                     setError(null);
+                    setMessageError(null);
                   }}
-                  className="h-[38px] text-[13px] font-medium text-[var(--tint-text)] hover:underline cursor-pointer"
+                  className="min-h-[38px] text-[0.8125rem] font-medium text-[var(--tint-text)] hover:underline cursor-pointer"
                 >
                   Envoyer un autre retour
                 </button>
@@ -236,6 +242,7 @@ function SuggestionModalContent({
               />
 
               <SegmentedControl
+                variant="group"
                 ariaLabel="Type de retour"
                 value={kind}
                 onChange={setKind}
@@ -248,7 +255,7 @@ function SuggestionModalContent({
               {error && (
                 <div
                   role="alert"
-                  className="flex items-start gap-2 rounded-[10px] bg-[var(--status-danger-soft)] px-3.5 py-2.5 text-[13px] text-[var(--status-danger)]"
+                  className="flex items-start gap-2 rounded-[10px] bg-[var(--status-danger-soft)] px-3.5 py-2.5 text-[0.8125rem] text-[var(--status-danger)]"
                 >
                   <AlertCircle className="mt-0.5 h-4 w-4 shrink-0" />
                   <span>{error}</span>
@@ -258,7 +265,7 @@ function SuggestionModalContent({
               <div className="space-y-1.5">
                 <label
                   htmlFor="suggestion-page-select"
-                  className="block text-[13px] font-medium text-[var(--text-secondary)]"
+                  className="block text-[0.8125rem] font-medium text-[var(--text-secondary)]"
                 >
                   Page concernée
                 </label>
@@ -267,7 +274,7 @@ function SuggestionModalContent({
                   value={page}
                   onChange={(e) => setPage(e.target.value)}
                   disabled={isSending}
-                  className="h-[40px] w-full rounded-[10px] border border-[var(--border-desktop)] bg-[var(--bg-surface)] px-3 text-[14px] font-medium text-[var(--text-primary)] focus:border-[#E70021] focus:outline-none sm:bg-[var(--bg-elevated)] cursor-pointer"
+                  className="min-h-[40px] w-full rounded-[10px] border border-[var(--border-desktop)] bg-[var(--bg-surface)] px-3 text-[0.875rem] font-medium text-[var(--text-primary)] focus:border-[#E70021] focus:outline-none sm:bg-[var(--bg-elevated)] cursor-pointer"
                 >
                   {PAGE_OPTIONS.map((opt) => (
                     <option key={opt} value={opt}>
@@ -281,36 +288,60 @@ function SuggestionModalContent({
                 <div className="flex items-baseline justify-between">
                   <label
                     htmlFor="suggestion-message"
-                    className="block text-[13px] font-medium text-[var(--text-secondary)]"
+                    className="block text-[0.8125rem] font-medium text-[var(--text-secondary)]"
                   >
                     {kind === "bug"
                       ? "Décris le problème rencontré"
                       : "Décris ton idée ou amélioration"}
                   </label>
-                  <span className="tabular-nums text-[12px] text-[var(--text-tertiary)]">
+                  <span className="tabular-nums text-[0.75rem] text-[var(--text-tertiary)]">
                     {message.length}/2000
                   </span>
                 </div>
                 <textarea
+                  ref={messageRef}
                   id="suggestion-message"
                   rows={4}
+                  required
+                  minLength={4}
                   maxLength={2000}
                   value={message}
-                  onChange={(e) => setMessage(e.target.value)}
+                  onChange={(e) => {
+                    setMessage(e.target.value);
+                    if (messageError) setMessageError(null);
+                  }}
                   disabled={isSending}
+                  aria-invalid={messageError ? true : undefined}
+                  aria-describedby={
+                    messageError ? "suggestion-message-error" : undefined
+                  }
                   placeholder={
                     kind === "bug"
                       ? "Ex. Sur l'agenda mobile, quand je glisse vers..."
                       : "Ex. Ce serait top de pouvoir..."
                   }
-                  className="min-h-[104px] w-full resize-y [field-sizing:content] rounded-[10px] border border-[var(--border-desktop)] bg-[var(--bg-surface)] p-3 text-[14px] leading-relaxed text-[var(--text-primary)] placeholder:text-[var(--text-secondary)] focus:border-[#E70021] focus:outline-none sm:bg-[var(--bg-elevated)]"
+                  className={`min-h-[104px] w-full resize-y [field-sizing:content] rounded-[10px] border bg-[var(--bg-surface)] p-3 text-[0.875rem] leading-relaxed text-[var(--text-primary)] placeholder:text-[var(--text-secondary)] focus:border-[#E70021] focus:outline-none sm:bg-[var(--bg-elevated)] ${
+                    messageError
+                      ? "border-[var(--status-danger)]"
+                      : "border-[var(--border-desktop)]"
+                  }`}
                 />
+                {messageError && (
+                  <p
+                    id="suggestion-message-error"
+                    role="alert"
+                    className="flex items-center gap-1.5 text-[0.8125rem] text-[var(--status-danger)]"
+                  >
+                    <AlertCircle className="h-3.5 w-3.5 shrink-0" />
+                    <span>{messageError}</span>
+                  </p>
+                )}
               </div>
 
               <div className="space-y-1.5">
                 <label
                   htmlFor="suggestion-contact"
-                  className="block text-[13px] font-medium text-[var(--text-secondary)]"
+                  className="block text-[0.8125rem] font-medium text-[var(--text-secondary)]"
                 >
                   Prénom ou contact{" "}
                   <span className="font-normal text-[var(--text-tertiary)]">
@@ -325,14 +356,14 @@ function SuggestionModalContent({
                   onChange={(e) => setContact(e.target.value)}
                   disabled={isSending}
                   placeholder="Laisse vide pour rester anonyme"
-                  className="h-[40px] w-full rounded-[10px] border border-[var(--border-desktop)] bg-[var(--bg-surface)] px-3 text-[14px] text-[var(--text-primary)] placeholder:text-[var(--text-secondary)] focus:border-[#E70021] focus:outline-none sm:bg-[var(--bg-elevated)]"
+                  className="min-h-[40px] w-full rounded-[10px] border border-[var(--border-desktop)] bg-[var(--bg-surface)] px-3 text-[0.875rem] text-[var(--text-primary)] placeholder:text-[var(--text-secondary)] focus:border-[#E70021] focus:outline-none sm:bg-[var(--bg-elevated)]"
                 />
               </div>
 
               <button
                 type="submit"
                 disabled={isSending}
-                className="flex h-[44px] w-full items-center justify-center gap-2 rounded-[10px] bg-[#E70021] px-4 text-[14px] font-semibold text-white transition-colors hover:bg-[var(--tint-hover)] disabled:opacity-60 cursor-pointer"
+                className="flex min-h-[44px] w-full items-center justify-center gap-2 rounded-[10px] bg-[#E70021] px-4 text-[0.875rem] font-semibold text-white transition-colors hover:bg-[var(--tint-hover)] disabled:opacity-60 cursor-pointer"
               >
                 {isSending ? (
                   <>

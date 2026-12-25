@@ -348,6 +348,9 @@ export function GlobalSearchModal({
     }
   };
 
+  const listboxId = "global-search-listbox";
+  const hasResults = query.trim().length > 0 && flatResults.length > 0;
+
   return (
     <ModalDialog
       onClose={onClose}
@@ -360,13 +363,17 @@ export function GlobalSearchModal({
         <search className="flex items-center gap-2 px-4 pt-3.5 pb-3 md:border-b md:border-[var(--border-desktop)] md:py-3">
           <label
             htmlFor="global-search-input"
-            className="flex h-[44px] min-w-0 flex-1 items-center gap-2.5 rounded-[12px] bg-[var(--bg-fill)] px-3 text-[var(--text-secondary)] md:h-9 md:bg-transparent md:px-1"
+            className="flex min-h-[44px] min-w-0 flex-1 items-center gap-2.5 rounded-[12px] bg-[var(--bg-fill)] px-3 text-[var(--text-secondary)] md:min-h-9 md:bg-transparent md:px-1"
           >
             <Search className="h-[18px] w-[18px] shrink-0" />
             <input
               ref={inputRef}
               id="global-search-input"
               type="search"
+              role="combobox"
+              aria-expanded={hasResults}
+              aria-controls={listboxId}
+              aria-autocomplete="list"
               value={query}
               onChange={(e) => {
                 setQuery(e.target.value);
@@ -379,7 +386,7 @@ export function GlobalSearchModal({
                   : undefined
               }
               placeholder="Prof, salle, cours, note, annale…"
-              className="h-full min-w-0 flex-1 border-0 bg-transparent text-[17px] text-[var(--text-primary)] placeholder:text-[var(--text-secondary)] focus:outline-none md:text-[15px]"
+              className="min-h-full min-w-0 flex-1 border-0 bg-transparent text-[1.0625rem] text-[var(--text-primary)] placeholder:text-[var(--text-secondary)] focus:outline-none md:text-[0.9375rem]"
             />
             {query && (
               <button
@@ -398,7 +405,7 @@ export function GlobalSearchModal({
           <button
             type="button"
             onClick={onClose}
-            className="flex h-[44px] shrink-0 items-center px-1 text-[17px] text-[var(--tint-text)] md:h-8 md:rounded-md md:border md:border-[var(--border-desktop)] md:px-2 md:text-[12px] md:text-[var(--text-secondary)] cursor-pointer"
+            className="flex min-h-[44px] shrink-0 items-center px-1 text-[1.0625rem] text-[var(--tint-text)] md:min-h-8 md:rounded-md md:border md:border-[var(--border-desktop)] md:px-2 md:text-[0.75rem] md:text-[var(--text-secondary)] cursor-pointer"
           >
             <span className="md:hidden">Annuler</span>
             <span className="hidden md:inline">Échap</span>
@@ -416,76 +423,98 @@ export function GlobalSearchModal({
         {/* Results */}
         <div className="noscroll flex-1 space-y-4 overflow-y-auto px-4 pb-8 md:p-4">
           {query.trim().length === 0 ? (
-            <p className="px-2 pt-1 text-[13px] text-[var(--text-secondary)]">
+            <p className="px-2 pt-1 text-[0.8125rem] text-[var(--text-secondary)]">
               Essaie un nom de prof, une salle, une matière, une note ou une
               annale.
             </p>
           ) : groupedResults.length === 0 ? (
             <div className="flex flex-col items-center gap-1.5 py-12 text-center">
               <Search className="h-7 w-7 text-[var(--text-secondary)]" />
-              <p className="text-[17px] font-semibold text-[var(--text-primary)]">
+              <p className="text-[1.0625rem] font-semibold text-[var(--text-primary)]">
                 Aucun résultat pour « {query.trim()} »
               </p>
-              <p className="text-[14px] text-[var(--text-secondary)]">
+              <p className="text-[0.875rem] text-[var(--text-secondary)]">
                 Cherche un nom de prof, une salle ou une matière.
               </p>
             </div>
-          ) : (
-            (() => {
-              let runningIdx = 0;
-              return groupedResults.map((section) => (
-                <div key={section.group} className="space-y-1.5">
-                  <h2 className="px-3 text-[13px] font-semibold text-[var(--text-secondary)] md:px-1">
-                    {section.group}
-                  </h2>
-                  <div className="overflow-hidden rounded-[12px] bg-[var(--bg-surface)] md:border md:border-[var(--border-desktop)]">
-                    {section.items.map((item, idx) => {
-                      const flatIdx = runningIdx++;
-                      const isActive = flatIdx === clampedActiveIndex;
-                      return (
-                        <button
-                          key={item.id}
-                          ref={(el) => {
-                            optionRefs.current[flatIdx] = el;
-                          }}
-                          id={`global-search-opt-${flatIdx}`}
-                          type="button"
-                          onMouseEnter={() => setActiveIndex(flatIdx)}
-                          onClick={() => handleSelect(item.href)}
-                          className={`flex min-h-[54px] w-full items-center gap-3 px-4 py-2 text-left transition-colors hover:bg-[var(--bg-elevated)] cursor-pointer ${
-                            isActive
-                              ? "bg-[var(--bg-elevated)] ring-1 ring-inset ring-[var(--tint)]/40"
-                              : ""
-                          } ${
-                            idx > 0
-                              ? "border-t border-[var(--border-subtle)]/70"
-                              : ""
-                          }`}
-                        >
-                          <span
-                            aria-hidden="true"
-                            className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-[var(--bg-fill)] text-[var(--text-primary)]"
-                          >
-                            {renderGroupIcon(item.group)}
-                          </span>
-                          <span className="min-w-0 flex-1">
-                            <span className="block truncate text-[16px] font-medium text-[var(--text-primary)] md:text-[14px]">
-                              {item.title}
-                            </span>
-                            {item.subtitle && (
-                              <span className="mt-0.5 block truncate text-[13px] text-[var(--text-secondary)]">
-                                {item.subtitle}
+          ) : null}
+
+          <div
+            id={listboxId}
+            role="listbox"
+            aria-label="Résultats de recherche"
+            className={hasResults ? "space-y-4" : "sr-only"}
+          >
+            {hasResults &&
+              (() => {
+                let runningIdx = 0;
+                return groupedResults.map((section) => {
+                  const groupHeadingId = `global-search-group-${section.group}`;
+                  return (
+                    <div
+                      key={section.group}
+                      role="group"
+                      aria-labelledby={groupHeadingId}
+                      className="space-y-1.5"
+                    >
+                      <h2
+                        id={groupHeadingId}
+                        className="px-3 text-[0.8125rem] font-semibold text-[var(--text-secondary)] md:px-1"
+                      >
+                        {section.group}
+                      </h2>
+                      <div className="overflow-hidden rounded-[12px] bg-[var(--bg-surface)] md:border md:border-[var(--border-desktop)]">
+                        {section.items.map((item, idx) => {
+                          const flatIdx = runningIdx++;
+                          const isActive = flatIdx === clampedActiveIndex;
+                          return (
+                            <button
+                              key={item.id}
+                              ref={(el) => {
+                                optionRefs.current[flatIdx] = el;
+                              }}
+                              id={`global-search-opt-${flatIdx}`}
+                              type="button"
+                              role="option"
+                              tabIndex={-1}
+                              aria-selected={isActive}
+                              onMouseEnter={() => setActiveIndex(flatIdx)}
+                              onClick={() => handleSelect(item.href)}
+                              className={`flex min-h-[54px] w-full items-center gap-3 px-4 py-2 text-left transition-colors hover:bg-[var(--bg-elevated)] cursor-pointer ${
+                                isActive
+                                  ? "bg-[var(--bg-elevated)] ring-1 ring-inset ring-[var(--tint)]/40"
+                                  : ""
+                              } ${
+                                idx > 0
+                                  ? "border-t border-[var(--border-subtle)]/70"
+                                  : ""
+                              }`}
+                            >
+                              <span
+                                aria-hidden="true"
+                                className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-[var(--bg-fill)] text-[var(--text-primary)]"
+                              >
+                                {renderGroupIcon(item.group)}
                               </span>
-                            )}
-                          </span>
-                        </button>
-                      );
-                    })}
-                  </div>
-                </div>
-              ));
-            })()
-          )}
+                              <span className="min-w-0 flex-1">
+                                <span className="block truncate text-[1rem] font-medium text-[var(--text-primary)] md:text-[0.875rem]">
+                                  {item.title}
+                                </span>
+                                {item.subtitle && (
+                                  <span className="mt-0.5 block truncate text-[0.8125rem] text-[var(--text-secondary)]">
+                                    {item.subtitle}
+                                  </span>
+                                )}
+                              </span>
+                            </button>
+                          );
+                        })}
+                      </div>
+                    </div>
+                  );
+                });
+              })()}
+          </div>
         </div>
     </ModalDialog>
   );
