@@ -6,10 +6,21 @@ import { PublicThemeToggle } from "@/components/public/PublicThemeToggle";
 import {
   GITHUB_API_URL,
   GITHUB_ENT_URL,
+  PUBLIC_SEO_PATHS,
   SITE_NAME,
   buildBreadcrumbJsonLd,
   serializeJsonLd,
 } from "@/lib/seo";
+
+const SPECULATION_RULES_JSON = serializeJsonLd({
+  prerender: [
+    {
+      source: "list",
+      urls: [...PUBLIC_SEO_PATHS],
+      eagerness: "moderate",
+    },
+  ],
+});
 
 export type PublicPagePath = "/fonctionnalites" | "/faq" | "/a-propos";
 
@@ -41,6 +52,12 @@ export function PublicPageLayout({
         type="application/ld+json"
         dangerouslySetInnerHTML={{
           __html: serializeJsonLd(breadcrumbJsonLd),
+        }}
+      />
+      <script
+        type="speculationrules"
+        dangerouslySetInnerHTML={{
+          __html: SPECULATION_RULES_JSON,
         }}
       />
 

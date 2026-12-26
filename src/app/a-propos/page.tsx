@@ -15,7 +15,9 @@ import {
   GITHUB_ENT_URL,
   GITHUB_NITROZER_URL,
   GITHUB_SQUALFOST_URL,
+  buildAboutPageJsonLd,
   buildPublicMetadata,
+  serializeJsonLd,
 } from "@/lib/seo";
 
 export const metadata: Metadata = buildPublicMetadata({
@@ -36,8 +38,16 @@ export const metadata: Metadata = buildPublicMetadata({
 });
 
 export default function AProposPage() {
+  const aboutJsonLd = buildAboutPageJsonLd();
+
   return (
     <PublicPageLayout currentPath="/a-propos" breadcrumbLabel="À propos">
+      <script
+        type="application/ld+json"
+        dangerouslySetInnerHTML={{
+          __html: serializeJsonLd(aboutJsonLd),
+        }}
+      />
       {/* Hero */}
       <header className="border-b border-[var(--border-desktop)] pb-8">
         <p className="inline-flex items-center rounded-full bg-[var(--tint-soft)] px-3 py-1 text-xs font-semibold text-[var(--tint-text)]">

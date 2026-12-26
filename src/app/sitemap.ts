@@ -1,33 +1,24 @@
 import type { MetadataRoute } from "next";
 import { absoluteUrl } from "@/lib/seo";
 
-export default function sitemap(): MetadataRoute.Sitemap {
-  const lastModified = new Date();
+/**
+ * Only include canonical public URLs with accurate substantive `lastModified`
+ * dates (W3C Datetime with UTC timezone). `<priority>` and `<changefreq>` are
+ * omitted since Google ignores them.
+ */
+const PUBLIC_SITEMAP_ENTRIES: ReadonlyArray<{
+  path: string;
+  lastModified: string;
+}> = [
+  { path: "/login", lastModified: "2026-12-26T00:00:00.000Z" },
+  { path: "/fonctionnalites", lastModified: "2026-12-26T00:00:00.000Z" },
+  { path: "/faq", lastModified: "2026-12-26T00:00:00.000Z" },
+  { path: "/a-propos", lastModified: "2026-12-26T00:00:00.000Z" },
+];
 
-  return [
-    {
-      url: absoluteUrl("/login"),
-      lastModified,
-      changeFrequency: "weekly",
-      priority: 1.0,
-    },
-    {
-      url: absoluteUrl("/fonctionnalites"),
-      lastModified,
-      changeFrequency: "monthly",
-      priority: 0.9,
-    },
-    {
-      url: absoluteUrl("/faq"),
-      lastModified,
-      changeFrequency: "monthly",
-      priority: 0.8,
-    },
-    {
-      url: absoluteUrl("/a-propos"),
-      lastModified,
-      changeFrequency: "monthly",
-      priority: 0.7,
-    },
-  ];
+export default function sitemap(): MetadataRoute.Sitemap {
+  return PUBLIC_SITEMAP_ENTRIES.map(({ path, lastModified }) => ({
+    url: absoluteUrl(path),
+    lastModified: new Date(lastModified),
+  }));
 }

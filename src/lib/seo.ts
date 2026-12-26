@@ -7,6 +7,14 @@ export const GITHUB_ENT_URL = "https://github.com/SqualFost/ENT_ISEN";
 export const GITHUB_API_URL = "https://github.com/SqualFost/API_ISEN";
 export const GITHUB_SQUALFOST_URL = "https://github.com/SqualFost";
 export const GITHUB_NITROZER_URL = "https://github.com/Nitrozer";
+export const INDEXNOW_KEY = "4f8e2c9a1b6d3e7f5a0c8d2e9b4f1a6c";
+
+export const PUBLIC_SEO_PATHS = [
+  "/login",
+  "/fonctionnalites",
+  "/faq",
+  "/a-propos",
+] as const;
 
 const DEFAULT_SITE_URL = "https://ent-isen.vercel.app";
 const OG_IMAGE_ALT =
@@ -93,6 +101,8 @@ export function buildPublicMetadata(opts: PublicMetadataOptions): Metadata {
     robots: {
       index: true,
       follow: true,
+      "max-image-preview": "large",
+      "max-snippet": -1,
       googleBot: {
         index: true,
         follow: true,
@@ -226,5 +236,36 @@ export function buildFaqJsonLd(
         text: item.answer,
       },
     })),
+  };
+}
+
+export function buildAboutPageJsonLd(): Record<string, unknown> {
+  return {
+    "@context": "https://schema.org",
+    "@type": "AboutPage",
+    name: `À propos — ${SITE_NAME}`,
+    url: absoluteUrl("/a-propos"),
+    inLanguage: "fr-FR",
+    mainEntity: {
+      "@type": "Organization",
+      name: SITE_NAME,
+      url: getSiteUrl(),
+      logo: absoluteUrl("/icons/icon-512x512.png"),
+      sameAs: [GITHUB_ENT_URL, GITHUB_API_URL],
+      member: [
+        {
+          "@type": "Person",
+          name: "SqualFost",
+          url: GITHUB_SQUALFOST_URL,
+          sameAs: [GITHUB_SQUALFOST_URL],
+        },
+        {
+          "@type": "Person",
+          name: "Nitrozer",
+          url: GITHUB_NITROZER_URL,
+          sameAs: [GITHUB_NITROZER_URL],
+        },
+      ],
+    },
   };
 }

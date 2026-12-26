@@ -2,10 +2,13 @@ import { afterEach, beforeEach, describe, expect, it } from "vitest";
 import {
   GITHUB_API_URL,
   GITHUB_ENT_URL,
+  INDEXNOW_KEY,
   OG_IMAGE_PATH,
+  PUBLIC_SEO_PATHS,
   SITE_NAME,
   SITE_SHORT_NAME,
   absoluteUrl,
+  buildAboutPageJsonLd,
   buildBreadcrumbJsonLd,
   buildFaqJsonLd,
   buildPrivateMetadata,
@@ -107,6 +110,8 @@ describe("SEO utilities (src/lib/seo.ts)", () => {
       expect(meta.robots).toEqual({
         index: true,
         follow: true,
+        "max-image-preview": "large",
+        "max-snippet": -1,
         googleBot: {
           index: true,
           follow: true,
@@ -275,45 +280,55 @@ describe("SEO utilities (src/lib/seo.ts)", () => {
   });
 
   describe("robots() and sitemap()", () => {
-    it("allows public pages, disallows private routes and /api/, and references sitemap.xml", () => {
+    it("allows search & AI search bots, keeps private noindex routes crawlable, disallows /api/, and references sitemap.xml", () => {
       process.env.APP_ORIGIN = "https://ent.isen.fr";
       const result = robots();
-      const rules = Array.isArray(result.rules) ? result.rules[0] : result.rules;
+      const rules = Array.isArray(result.rules) ? result.rules : [result.rules];
 
-      expect(rules.userAgent).toBe("*");
-      expect(rules.allow).toEqual([
-        "/",
-        "/login",
-        "/fonctionnalites",
-        "/faq",
-        "/a-propos",
+      const agents = rules.map((r) => r.userAgent);
+      expect(agents).toEqual([
+        "*",
+        "Googlebot",
+        "Bingbot",
+        "OAI-SearchBot",
+        "PerplexityBot",
+        "Claude-SearchBot",
       ]);
-      expect(rules.disallow).toEqual([
-        "/api/",
-        "/agenda",
-        "/notes",
-        "/absences",
-        "/annales",
-        "/profil",
-      ]);
+
+      for (const rule of rules) {
+        expect(rule.allow).toBe("/");
+        expect(rule.disallow).toBe("/api/");
+      }
+
       expect(result.sitemap).toBe("https://ent.isen.fr/sitemap.xml");
     });
 
-    it("includes only public routes in sitemap with expected priorities", () => {
+    it("includes only public routes in sitemap with substantive UTC lastModified and no ignored fields", () => {
       process.env.APP_ORIGIN = "https://ent.isen.fr";
       const entries = sitemap();
 
-      expect(entries.map((entry) => ({ url: entry.url, priority: entry.priority }))).toEqual([
-        { url: "https://ent.isen.fr/login", priority: 1.0 },
-        { url: "https://ent.isen.fr/fonctionnalites", priority: 0.9 },
-        { url: "https://ent.isen.fr/faq", priority: 0.8 },
-        { url: "https://ent.isen.fr/a-propos", priority: 0.7 },
-      ]);
+      expect(entries.map((entry) => entry.url)).toEqual(
+        PUBLIC_SEO_PATHS.map((p) => `https://ent.isen.fr${p}`)
+      );
 
       for (const entry of entries) {
         expect(entry.lastModified).toBeInstanceOf(Date);
-        expect(entry.changeFrequency).toBeTruthy();
+        expect(entry.priority).toBeUndefined();
+        expect(entry.changeFrequency).toBeUndefined();
       }
+    });
+
+    it("builds valid AboutPage + Organization entity JSON-LD and exposes a valid IndexNow key", () => {
+      process.env.APP_ORIGIN = "https://ent.isen.fr";
+      const about = buildAboutPageJsonLd();
+      expect(about["@type"]).toBe("AboutPage");
+      expect(about.url).toBe("https://ent.isen.fr/a-propos");
+      expect(about.mainEntity).toMatchObject({
+        "@type": "Organization",
+        name: SITE_NAME,
+        sameAs: [GITHUB_ENT_URL, GITHUB_API_URL],
+      });
+      expect(INDEXNOW_KEY).toMatch(/^[a-f0-9]{32}$/);
     });
   });
 });
